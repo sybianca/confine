@@ -23,8 +23,7 @@
     },
     {
       "name": "windows-release",
-      "displayName": "Windows, Visual Studio, Release",
-      "generator": "Visual Studio 17 2022",
+      "displayName": "Windows, latest installed Visual Studio, Release",
       "binaryDir": "${sourceDir}/build/windows-release",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
     }
