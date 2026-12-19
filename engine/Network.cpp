@@ -9,10 +9,13 @@ namespace confine
 namespace
 {
 constexpr double kFadeMs = 50.0;          // Size or Spread change: crossfade between two read heads.
-constexpr double kRampMs = 20.0;          // Decay and Density smoothing.
+constexpr double kRampMs = 20.0;          // Decay, Low decay, High decay and Density smoothing.
 constexpr double kSpreadRatio = 12.0;     // At Spread 100 % the shortest line is Size / 12.
 constexpr int kMinLengthSamples = 8;
 constexpr double kDecayDropDb = 60.0;
+constexpr double kLowCornerHz = 250.0;    // SPEC.md rule 4
+constexpr double kHighCornerHz = 4000.0;
+constexpr double kMaxCutDb = 100.0;       // per pass: keeps the filter coefficients in float range
 constexpr double kQuarterPi = 0.78539816339744830962; // matrix angle at Density 100 %
 constexpr float kTapGain = 0.35355339059327376f;      // 1 / sqrt(8): eight lines per channel
 
@@ -51,6 +54,23 @@ float Network::gainFor (int length) const noexcept
     return static_cast<float> (std::pow (10.0, -(kDecayDropDb / 20.0) * seconds / decaySeconds_));
 }
 
+// SPEC.md rule 4: the band gain is the loop gain of a Decay shortened to decayPercent. The shelf
+// makes up the difference with the mid gain, so it is a cut, never a boost.
+float Network::cutFor (int length, double decayPercent) const noexcept
+{
+    const double midDb = kDecayDropDb * static_cast<double> (length) / sampleRate_ / decaySeconds_;
+    return static_cast<float> (-std::min (midDb * (100.0 / decayPercent - 1.0), kMaxCutDb));
+}
+
+void Network::retargetShelves (const Lengths& lengths, int samples) noexcept
+{
+    for (std::size_t i = 0; i < tone_.size(); ++i)
+    {
+        tone_[i].lowDb.setTarget (cutFor (lengths[i], lowDecayPercent_), samples);
+        tone_[i].highDb.setTarget (cutFor (lengths[i], highDecayPercent_), samples);
+    }
+}
+
 void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
 {
     sampleRate_ = sampleRate;
@@ -63,7 +83,19 @@ void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
     fadePosition_ = 0;
 
     decaySeconds_ = s.decaySeconds;
+    lowDecayPercent_ = s.lowDecayPercent;
+    highDecayPercent_ = s.highDecayPercent;
     current_ = next_ = wanted_ = lengthsFor (s);
+    for (std::size_t i = 0; i < tone_.size(); ++i)
+    {
+        auto& tone = tone_[i];
+        tone.low.prepare (Shelf::Type::low, kLowCornerHz, sampleRate);
+        tone.high.prepare (Shelf::Type::high, kHighCornerHz, sampleRate);
+        tone.lowDb.reset (cutFor (current_[i], lowDecayPercent_));
+        tone.highDb.reset (cutFor (current_[i], highDecayPercent_));
+        tone.low.setCut (tone.lowDb.value());
+        tone.high.setCut (tone.highDb.value());
+    }
     for (std::size_t i = 0; i < current_.size(); ++i)
     {
         currentGain_[i].reset (gainFor (current_[i]));
@@ -79,6 +111,10 @@ void Network::setTargets (const Settings& s) noexcept
 {
     angle_.setTarget (static_cast<float> (kQuarterPi * s.densityPercent / 100.0), rampLength_);
     wanted_ = lengthsFor (s);
+    const bool toneChanged = s.decaySeconds != decaySeconds_ || s.lowDecayPercent != lowDecayPercent_
+                             || s.highDecayPercent != highDecayPercent_;
+    lowDecayPercent_ = s.lowDecayPercent;
+    highDecayPercent_ = s.highDecayPercent;
     if (s.decaySeconds != decaySeconds_)
     {
         decaySeconds_ = s.decaySeconds;
@@ -89,6 +125,8 @@ void Network::setTargets (const Settings& s) noexcept
                 nextGain_[i].setTarget (gainFor (next_[i]), rampLength_);
         }
     }
+    if (toneChanged)
+        retargetShelves (fading_ ? next_ : current_, rampLength_);
 }
 
 void Network::startFade() noexcept
@@ -98,6 +136,7 @@ void Network::startFade() noexcept
         nextGain_[i].reset (gainFor (next_[i])); // the new head fades in with its own gain
     fadePosition_ = 0;
     fading_ = true;
+    retargetShelves (next_, fadeLength_); // the cuts follow the lengths over the same fade
 }
 
 void Network::process (float inLeft, float inRight, float& outLeft, float& outRight) noexcept
@@ -135,7 +174,13 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
             looped += mix * (incoming * nextGain_[line].next() - looped);
         }
         out[i & 1] += lineSign (i) * tap;
-        feedback[i] = looped;
+
+        auto& tone = tone_[line];
+        if (tone.lowDb.moving())
+            tone.low.setCut (tone.lowDb.next());
+        if (tone.highDb.moving())
+            tone.high.setCut (tone.highDb.next());
+        feedback[i] = tone.high.process (tone.low.process (looped));
     }
 
     applyFeedbackMatrix (feedback, cos_, sin_);

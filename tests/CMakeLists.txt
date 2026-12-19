@@ -8,7 +8,7 @@ if(APPLE)
     COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_bundles.cmake)
 endif()
 
-add_executable(confine_engine_tests engine/ParamTableTests.cpp engine/NetworkTests.cpp engine/DecayTests.cpp)
+add_executable(confine_engine_tests engine/ParamTableTests.cpp engine/NetworkTests.cpp engine/DecayTests.cpp engine/ToneTests.cpp engine/ShelfTests.cpp)
 # confine_render_lib: decay times are measured with the code confine-render uses.
 target_link_libraries(confine_engine_tests PRIVATE confine_render_lib Catch2::Catch2WithMain)
 confine_enable_warnings(confine_engine_tests)

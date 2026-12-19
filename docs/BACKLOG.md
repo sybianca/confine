@@ -70,10 +70,11 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - À Spread 0 et Density 0, chaque écho est au niveau attendu à 0,1 dB près
   - À Spread 0 et Density au-delà de 0, aucun écho ne dépasse l'enveloppe de Decay de plus de 0,5 dB
   - Mesure à 44,1, 48, 96 et 192 kHz
-- [ ] **CONF-12 Écourter les graves et les aigus**
+- [x] **CONF-12 Écourter les graves et les aigus**
 
   En tant que mixeur, je veux une longue traîne qui n’encombre pas le bas du spectre.
-  - La durée mesurée à 100 Hz et à 10 kHz suit le réglage à 15 % près
+  - De 25 à 100 %, la durée mesurée à 100 Hz et à 10 kHz suit le réglage à 15 % près, si Decay × réglage ≥ 8 × Size ([ADR 0005](adr/0005-duree-des-bandes.md))
+  - Spread au moins 1 % à 10 kHz, au moins 25 % à 100 Hz
   - Aucune combinaison ne fait croître le niveau
 - [ ] **CONF-13 Adoucir l’attaque par la diffusion**
 

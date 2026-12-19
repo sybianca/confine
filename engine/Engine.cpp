@@ -23,6 +23,8 @@ constexpr auto kSize = indexOf ("size");
 constexpr auto kSpread = indexOf ("spread");
 constexpr auto kDensity = indexOf ("density");
 constexpr auto kDecay = indexOf ("decay");
+constexpr auto kLowDecay = indexOf ("low_decay");
+constexpr auto kHighDecay = indexOf ("high_decay");
 constexpr auto kMix = indexOf ("mix");
 constexpr auto kBypass = indexOf ("bypass");
 
@@ -52,7 +54,8 @@ Network::Settings Engine::networkSettings() const noexcept
 {
     const double decay = std::get<kDecay> (values_);
     return { std::get<kSize> (values_), std::get<kSpread> (values_), std::get<kDensity> (values_),
-             decay >= params::kDecayInfiniteFromS ? params::kAll[kDecay].max : decay };
+             decay >= params::kDecayInfiniteFromS ? params::kAll[kDecay].max : decay,
+             std::get<kLowDecay> (values_), std::get<kHighDecay> (values_) };
 }
 
 void Engine::prepare (double sampleRate, int)

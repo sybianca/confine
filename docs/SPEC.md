@@ -62,7 +62,7 @@ Le son direct contourne l’effet. À Shape négatif, la montée rejoint la sort
 1. **Longueur des lignes.** `D_i = Size × exp(−Spread × ln(12) × u_i)`, avec `u_0 = 0` et les autres `u_i` répartis de 0 à 1, légèrement décalés par un tirage fixe. À Spread 0, les 16 lignes sont égales. À 100 %, la plus courte vaut un douzième de Size.
 2. **Gain de retour.** `g_i = 10^(−3 × D_i / Decay)`. La durée reste juste quelle que soit la taille.
 3. **Matrice de retour.** Quatre étages de rotations 2×2 d’angle `Density × π/4`. Elle est orthogonale à tout réglage : identité à 0 %, mélange complet à 100 %.
-4. **Amortissement.** Dans la boucle, les graves (sous 250 Hz) et les aigus (au-dessus de 4 kHz) reçoivent leur propre gain, jamais supérieur à `g_i`. La boucle reste donc stable.
+4. **Amortissement.** Dans la boucle, les graves (sous 250 Hz) et les aigus (au-dessus de 4 kHz) reçoivent leur propre gain, jamais supérieur à `g_i`, par des filtres en plateau du second ordre. La boucle reste donc stable.
 5. **Montée (Shape).** 128 prises aléatoires par canal sous une enveloppe montante, sur `min(Decay, 4 s)`. À −100, seule la montée sort, puis le son s’arrête. Entre 0 et +100, la montée alimente la boucle.
 6. **Freeze.** L’entrée de l’effet se ferme (le son direct passe toujours), les gains passent à 1, l’amortissement et la modulation s’effacent en 50 ms. Les retards s’arrêtent sur des valeurs entières, sinon l’interpolation use les aigus.
 7. **Decay infini.** Les gains passent à 1 et l’entrée reste ouverte. Un écrêtage doux dans chaque ligne borne l’énergie.
@@ -150,6 +150,7 @@ Une machine vérifie les seuils ; vous validez le son. Aucun test ne remplace l�
 | Exigence | Seuil | Vérifié par |
 | --- | --- | --- |
 | Justesse de Decay | 5 % dès 2 s, 12 % en dessous, si Decay ≥ 8 × Size et Spread ≥ 1 % ([ADR 0004](adr/0004-mesure-de-la-duree.md)) | Rendu d’impulsion |
+| Justesse de Low et High decay | 15 % à 100 Hz et 10 kHz, dans le domaine de l’[ADR 0005](adr/0005-duree-des-bandes.md) | Rendu d’impulsion filtré |
 | Tenue de Freeze | 0,5 dB sur 60 s | Rendu long |
 | Crête en infini | +6 dBFS avant Output | Bruit à pleine échelle, 10 min |
 | Charge sur M4, 48 kHz, 128 échantillons | 5 % d’un cœur performant | Banc de mesure |

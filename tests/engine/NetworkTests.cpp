@@ -100,7 +100,8 @@ TEST_CASE ("Spread 0, Density 0: one echo every Size, within one sample")
             const double period = sizeMs * sr / 1000.0;
             const int echoes = 3;
             const auto n = static_cast<std::size_t> (period * (echoes + 0.5));
-            const auto out = render ({ { "mix", 100 }, { "spread", 0 }, { "density", 0 }, { "size", sizeMs }, { "decay", 8 } },
+            const auto out = render ({ { "mix", 100 }, { "spread", 0 }, { "density", 0 }, { "size", sizeMs }, { "decay", 8 },
+                                       { "low_decay", 100 }, { "high_decay", 100 } },
                                      impulse (n), sr);
             std::vector<std::size_t> hits;
             for (std::size_t i = 0; i < n; ++i)

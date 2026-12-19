@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The feedback delay network: 16 delay lines with their loop gains and the feedback matrix.
+// The feedback delay network: 16 delay lines with their loop gains, tone filters and feedback matrix.
 // prepare() allocates; everything else is safe on the audio thread.
 #pragma once
 
@@ -9,6 +9,7 @@
 
 #include "FdnMatrix.h"
 #include "Ramp.h"
+#include "Shelf.h"
 
 namespace confine
 {
@@ -22,6 +23,8 @@ public:
         double spreadPercent;
         double densityPercent;
         double decaySeconds;
+        double lowDecayPercent;  // duration below 250 Hz, relative to decaySeconds
+        double highDecayPercent; // duration above 4 kHz, relative to decaySeconds
     };
 
     // Reserves the delay memory for the longest Size and starts from silence with `s` already in place.
@@ -40,12 +43,23 @@ private:
     Lengths lengthsFor (const Settings& s) const noexcept;
     float gainFor (int length) const noexcept;
     void startFade() noexcept;
+    float cutFor (int length, double decayPercent) const noexcept;
+    void retargetShelves (const Lengths& lengths, int samples) noexcept;
+
+    // The two cuts of one line, in dB, smoothed.
+    struct Tone
+    {
+        Shelf low, high;
+        Ramp lowDb, highDb;
+    };
 
     std::vector<float> memory_; // kNumLines consecutive ring buffers of capacity_ samples
     int capacity_ = 0;
     int write_ = 0;
     double sampleRate_ = 48000.0;
     double decaySeconds_ = 1.0;
+    double lowDecayPercent_ = 100.0, highDecayPercent_ = 100.0;
+    std::array<Tone, kNumLines> tone_ {};
 
     Lengths current_ {}, next_ {}, wanted_ {};
     Gains currentGain_ {}, nextGain_ {};

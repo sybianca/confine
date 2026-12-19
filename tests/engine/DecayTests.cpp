@@ -33,6 +33,8 @@ Audio impulseResponse (const Setting& s, double seconds)
     engine.setParameter ("spread", s.spreadPercent);
     engine.setParameter ("density", s.densityPercent);
     engine.setParameter ("decay", s.decayS);
+    engine.setParameter ("low_decay", 100.0); // Decay is the duration with both bands at 100 % (ADR 0004)
+    engine.setParameter ("high_decay", 100.0);
     engine.setParameter ("mix", 100.0);
     engine.prepare (s.sampleRate, kBlockSize);
 
