@@ -55,7 +55,9 @@ clap_juce_extensions_plugin(TARGET Confine
   CLAP_ID "org.confine.confine"
   CLAP_FEATURES audio-effect reverb stereo)
 
-confine_enable_warnings(Confine)
+confine_enable_source_warnings(PluginProcessor.cpp Parameters.cpp PluginEntry.cpp)
+# Warnings inside JUCE headers are not ours to fix (GCC -Wconversion fails on juce_UMPUtils.h).
+target_include_directories(Confine SYSTEM PRIVATE ${CMAKE_SOURCE_DIR}/libs/JUCE/modules)
 include(${CMAKE_SOURCE_DIR}/cmake/ConfineSign.cmake)
 if(APPLE)
   confine_adhoc_sign(Confine_All Confine_CLAP)

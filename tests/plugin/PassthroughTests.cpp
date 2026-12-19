@@ -12,8 +12,6 @@
 
 namespace
 {
-juce::ScopedJuceInitialiser_GUI gJuce;
-
 bool sameBits (float a, float b) { return std::memcmp (&a, &b, sizeof (float)) == 0; }
 
 std::vector<float> noise (int n, unsigned seed)

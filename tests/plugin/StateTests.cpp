@@ -11,8 +11,6 @@
 
 namespace
 {
-juce::ScopedJuceInitialiser_GUI gJuce;
-
 juce::RangedAudioParameter* param (ConfineProcessor& p, std::string_view id)
 {
     auto* r = p.getAPVTS().getParameter (juce::String (id.data(), id.size()));

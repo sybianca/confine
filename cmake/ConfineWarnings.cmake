@@ -7,3 +7,14 @@ function(confine_enable_warnings target)
     target_compile_options(${target} PRIVATE /W4 /WX)
   endif()
 endfunction()
+
+# Same rule, limited to the given files. For targets that also compile third-party sources (JUCE
+# modules are built inside the plug-in target), which must not inherit our warning flags.
+function(confine_enable_source_warnings)
+  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    set(flags -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror)
+  elseif(MSVC)
+    set(flags /W4 /WX)
+  endif()
+  set_source_files_properties(${ARGN} PROPERTIES COMPILE_OPTIONS "${flags}")
+endfunction()

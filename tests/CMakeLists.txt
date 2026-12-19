@@ -13,11 +13,11 @@ target_link_libraries(confine_engine_tests PRIVATE confine_engine Catch2::Catch2
 confine_enable_warnings(confine_engine_tests)
 catch_discover_tests(confine_engine_tests)
 
-add_executable(confine_plugin_tests plugin/StateTests.cpp plugin/PassthroughTests.cpp ${CONFINE_PLUGIN_CORE_SOURCES})
+add_executable(confine_plugin_tests plugin/Main.cpp plugin/StateTests.cpp plugin/PassthroughTests.cpp ${CONFINE_PLUGIN_CORE_SOURCES})
 target_include_directories(confine_plugin_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugin)
 target_compile_definitions(confine_plugin_tests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1)
 target_link_libraries(confine_plugin_tests PRIVATE
-  confine_engine juce::juce_audio_utils juce::juce_recommended_config_flags Catch2::Catch2WithMain)
+  confine_engine juce::juce_audio_utils juce::juce_recommended_config_flags Catch2::Catch2)
 catch_discover_tests(confine_plugin_tests)
 
 add_executable(confine_tools_tests tools/RenderTests.cpp)
