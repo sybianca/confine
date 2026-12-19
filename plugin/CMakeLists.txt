@@ -1,18 +1,26 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+# AU and the install-after-build step exist on macOS only.
+set(CONFINE_FORMATS VST3)
+set(CONFINE_COPY FALSE)
+if(APPLE)
+  list(APPEND CONFINE_FORMATS AU)
+  set(CONFINE_COPY TRUE)
+endif()
+
 juce_add_plugin(Confine
   PRODUCT_NAME "Confine"
   COMPANY_NAME "Confine Project"
   BUNDLE_ID "org.confine.confine"
   PLUGIN_MANUFACTURER_CODE Cnfp
   PLUGIN_CODE Cnfn
-  FORMATS VST3 AU
+  FORMATS ${CONFINE_FORMATS}
   VST3_CATEGORIES Fx Reverb
   AU_MAIN_TYPE kAudioUnitType_Effect
   IS_SYNTH FALSE
   NEEDS_MIDI_INPUT FALSE
   NEEDS_MIDI_OUTPUT FALSE
   IS_MIDI_EFFECT FALSE
-  COPY_PLUGIN_AFTER_BUILD TRUE
+  COPY_PLUGIN_AFTER_BUILD ${CONFINE_COPY}
   VST3_AUTO_MANIFEST FALSE)
 
 # Shared with the plug-in tests, which compile them without the plug-in wrappers.
@@ -33,8 +41,7 @@ target_sources(Confine PRIVATE
 target_compile_definitions(Confine PUBLIC
   JUCE_WEB_BROWSER=0
   JUCE_USE_CURL=0
-  JUCE_VST3_CAN_REPLACE_VST2=0
-  JUCE_DISPLAY_SPLASH_SCREEN=0)
+  JUCE_VST3_CAN_REPLACE_VST2=0)
 
 target_link_libraries(Confine
   PRIVATE
@@ -50,4 +57,6 @@ clap_juce_extensions_plugin(TARGET Confine
 
 confine_enable_warnings(Confine)
 include(${CMAKE_SOURCE_DIR}/cmake/ConfineSign.cmake)
-confine_adhoc_sign(Confine_All Confine_CLAP)
+if(APPLE)
+  confine_adhoc_sign(Confine_All Confine_CLAP)
+endif()

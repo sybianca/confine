@@ -1,0 +1,95 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Builds and tests Confine on every push and pull request.
+# macOS is the supported platform: its job is the required check (see docs/ci.md).
+# Windows and Linux report without blocking (continue-on-error).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install Ninja
+        run: brew install ninja
+      - name: Configure
+        run: cmake --preset macos-release
+      - name: Build
+        run: cmake --build --preset macos-release
+      - name: Test
+        run: ctest --preset macos-release
+      - name: Collect binaries
+        run: |
+          mkdir -p dist
+          ditto -c -k --keepParent "$HOME/Library/Audio/Plug-Ins/VST3/Confine.vst3" dist/Confine.vst3.zip
+          ditto -c -k --keepParent "$HOME/Library/Audio/Plug-Ins/Components/Confine.component" dist/Confine.component.zip
+          ditto -c -k --keepParent "$HOME/Library/Audio/Plug-Ins/CLAP/Confine.clap" dist/Confine.clap.zip
+          cp build/macos-release/tools/confine-render/confine-render dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: confine-macos
+          path: dist/*
+
+  linux:
+    name: Linux (not blocking)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libasound2-dev libfreetype-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev \
+            libxrender-dev libgl1-mesa-dev
+      - name: Configure
+        run: cmake --preset linux-release
+      - name: Build
+        run: cmake --build --preset linux-release
+      - name: Test
+        run: ctest --preset linux-release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: confine-linux
+          path: |
+            build/linux-release/plugin/Confine_artefacts/Release/VST3
+            build/linux-release/plugin/Confine_artefacts/Release/CLAP
+            build/linux-release/tools/confine-render/confine-render
+
+  windows:
+    name: Windows (not blocking)
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Configure
+        run: cmake --preset windows-release
+      - name: Build
+        run: cmake --build --preset windows-release
+      - name: Test
+        run: ctest --preset windows-release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: confine-windows
+          path: |
+            build/windows-release/plugin/Confine_artefacts/Release/VST3
+            build/windows-release/plugin/Confine_artefacts/Release/CLAP
+            build/windows-release/tools/confine-render/Release/confine-render.exe
