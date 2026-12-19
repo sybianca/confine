@@ -90,7 +90,7 @@ std::string toText (const Info& p, double v)
     switch (p.format)
     {
         case Format::Milliseconds:
-            return v >= 1000.0 ? format ("%.2f s", v / 1000.0) : format ("%.0f ms", v);
+            return std::round (v) >= 1000.0 ? format ("%.2f s", v / 1000.0) : format ("%.0f ms", v);
         case Format::Shape:
             if (std::abs (v) < kShapeDirectBelow)
                 return "Direct";
@@ -99,17 +99,17 @@ std::string toText (const Info& p, double v)
         case Format::Decay:
             if (v >= kDecayInfiniteFromS)
                 return std::string (kInfinity);
-            return v < 10.0 ? format ("%.1f s", v) : format ("%.0f s", v);
+            return std::round (v * 10.0) / 10.0 < 10.0 ? format ("%.1f s", v) : format ("%.0f s", v);
         case Format::Hertz:     return format ("%.2f Hz", v);
         case Format::Cents:     return format ("%.0f cents", v);
         case Format::LowCut:
             if (v < kLowCutOffBelowHz)
                 return "Off";
-            return v >= 1000.0 ? format ("%.1f kHz", v / 1000.0) : format ("%.0f Hz", v);
+            return std::round (v) >= 1000.0 ? format ("%.1f kHz", v / 1000.0) : format ("%.0f Hz", v);
         case Format::HighCut:
             if (v > kHighCutOffAboveHz)
                 return "Off";
-            return v >= 1000.0 ? format ("%.1f kHz", v / 1000.0) : format ("%.0f Hz", v);
+            return std::round (v) >= 1000.0 ? format ("%.1f kHz", v / 1000.0) : format ("%.0f Hz", v);
         case Format::Decibels:  return (v > 0.05 ? "+" : "") + format ("%.1f dB", v);
         case Format::Sync:
         {

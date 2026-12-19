@@ -85,7 +85,16 @@ bool ConfineProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
         && (in == juce::AudioChannelSet::mono() || in == juce::AudioChannelSet::stereo());
 }
 
-void ConfineProcessor::processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) {}
+void ConfineProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    juce::ScopedNoDenormals noDenormals;
+
+    // J0: strict passthrough. Stereo is processed in place. A mono input arrives on channel 0 and the
+    // host may leave anything in channel 1, so the input is copied there. Mix and Output are declared
+    // but not applied until the engine exists (J1).
+    if (getTotalNumInputChannels() == 1 && buffer.getNumChannels() >= 2)
+        buffer.copyFrom (1, 0, buffer, 0, 0, buffer.getNumSamples());
+}
 
 juce::AudioProcessorEditor* ConfineProcessor::createEditor()
 {

@@ -21,7 +21,7 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - Un clone neuf compile avec un preset CMake, en binaire universel arm64 et x86\_64
   - JUCE et clap-juce-extensions sont des sous-modules figés sur un commit
   - Les plug-ins s’installent dans les dossiers utilisateur de macOS, signés localement (*ad hoc*)
-- [ ] **CONF-02 Se charger dans un hôte**
+- [x] **CONF-02 Se charger dans un hôte**
 
   En tant que musicien, je veux insérer Confine sur une piste sans qu’il altère le son.
   - La sortie est identique à l’entrée, bit à bit

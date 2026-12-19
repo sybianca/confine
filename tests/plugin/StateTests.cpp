@@ -67,6 +67,18 @@ TEST_CASE ("19 parameters with SPEC ids, ranges, defaults and versionHint 1")
     }
 }
 
+TEST_CASE ("range ends map exactly to 0 and 1 in float (AU reports it otherwise)")
+{
+    ConfineProcessor p;
+    for (const auto& info : confine::params::kAll)
+    {
+        CAPTURE (info.id);
+        auto* r = param (p, info.id);
+        CHECK (r->convertTo0to1 (static_cast<float> (info.min)) == 0.0f);
+        CHECK (r->convertTo0to1 (static_cast<float> (info.max)) == 1.0f);
+    }
+}
+
 TEST_CASE ("value texts come from the table")
 {
     ConfineProcessor p;
@@ -153,4 +165,26 @@ TEST_CASE ("out-of-range and unknown entries do not crash and are clamped")
     CHECK (real (p, "mix") == 100.f);
     CHECK (real (p, "decay") == Catch::Approx (8.f).margin (1e-4)); // unparsable: default
     CHECK (real (p, "size_sync") == 0.f);
+}
+
+TEST_CASE ("JUCE text conversions round-trip for every parameter (clap-validator param-conversions)")
+{
+    ConfineProcessor p;
+    for (auto* prm : p.getParameters())
+        for (float n : { 0.0f, 0.13f, 0.5f, 0.77f, 1.0f })
+        {
+            const auto text = prm->getText (n, 0);
+            const auto back = prm->getValueForText (text);
+            CAPTURE (prm->getName (64), n, text, back);
+            CHECK (prm->getText (back, 0) == text);
+        }
+}
+
+TEST_CASE ("infinity text survives a host that hands UTF-8 bytes to juce::String(const char*)")
+{
+    ConfineProcessor p;
+    auto* decay = param (p, "decay");
+    const char* bytes = "\xE2\x88\x9E";
+    CHECK (decay->getValueForText (juce::String (juce::CharPointer_ASCII (bytes))) == 1.0f);
+    CHECK (decay->getValueForText (juce::String::fromUTF8 (bytes)) == 1.0f);
 }

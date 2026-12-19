@@ -3,6 +3,8 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
+#include <cmath>
+
 #include "ParamTable.h"
 
 using namespace confine::params;
@@ -82,6 +84,7 @@ TEST_CASE ("text input: unit optional, comma or point")
     CHECK (parse ("decay", "1,2").value() == 1.2);
     CHECK (parse ("decay", "500 ms").value() == 0.5);
     CHECK (parse ("decay", "inf").value() == 60.0);
+    CHECK (parse ("decay", "\xE2\x88\x9E").value() == 60.0);
     CHECK (parse ("pre_delay", "1.2 s").value() == 1200.0);
     CHECK (parse ("pre_delay", "35").value() == 35.0);
     CHECK (parse ("high_cut", "8 kHz").value() == 8000.0);
@@ -102,4 +105,18 @@ TEST_CASE ("find")
 {
     CHECK (find ("decay") != nullptr);
     CHECK (find ("nope") == nullptr);
+}
+
+TEST_CASE ("every displayed text parses back to a value that displays the same")
+{
+    for (const auto& p : kAll)
+        for (int i = 0; i <= 200; ++i)
+        {
+            const double v = p.kind == Kind::Float ? fromNormalized (p, i / 200.0) : std::round (fromNormalized (p, i / 200.0));
+            const auto text = toText (p, v);
+            const auto back = fromText (p, text);
+            CAPTURE (p.id, v, text);
+            REQUIRE (back.has_value());
+            CHECK (toText (p, *back) == text);
+        }
 }
