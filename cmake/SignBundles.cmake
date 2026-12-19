@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+string(REPLACE "|" ";" bundle_list "${BUNDLE_DIRS}")
+foreach(bundle IN LISTS bundle_list)
+  if(EXISTS "${bundle}")
+    execute_process(COMMAND codesign --force --deep --sign - "${bundle}" RESULT_VARIABLE rc)
+    if(NOT rc EQUAL 0)
+      message(FATAL_ERROR "ad hoc signature failed for ${bundle}")
+    endif()
+  endif()
+endforeach()

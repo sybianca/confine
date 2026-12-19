@@ -15,7 +15,7 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
 
 ## J0 Socle
 
-- [ ] **CONF-01 Compiler les trois formats**
+- [x] **CONF-01 Compiler les trois formats**
 
   En tant que développeur, je veux obtenir VST3, AU et CLAP avec une seule commande.
   - Un clone neuf compile avec un preset CMake, en binaire universel arm64 et x86\_64

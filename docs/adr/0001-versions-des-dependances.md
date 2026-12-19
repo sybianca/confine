@@ -1,6 +1,6 @@
 # ADR 0001 : versions des dépendances
 
-Statut : proposé le 19 décembre 2026. À confirmer par CONF-01, une fois les trois formats compilés.
+Statut : confirmé le 19 décembre 2026 par CONF-01 : les trois commits s'assemblent et produisent VST3, AU et CLAP en binaire universel. Les validateurs (CONF-02) restent à passer.
 
 ## Décision
 
@@ -18,5 +18,5 @@ Statut : proposé le 19 décembre 2026. À confirmer par CONF-01, une fois les t
 
 ## Conséquences
 
-- L'assemblage exact de ces trois commits n'a pas encore été compilé.
+- L'assemblage exact de ces trois commits a été compilé le 19 décembre 2026 (macOS 26.6, Xcode 27.3, arm64 et x86_64), sans avertissement dans nos cibles. L'extension CLAP embarque clap 1.2.10 (`195b42a0`) et clap-helpers (`a380c978`).
 - Une mise à jour se fait dans un commit séparé, après passage de tous les validateurs.
