@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Expected values are copied from docs/SPEC.md on purpose, not derived from the table under test.
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
+
+#include "ParamTable.h"
+
+using namespace confine::params;
+
+namespace
+{
+struct Expected { const char* id; double min, max, def; };
+// Order is the order of SPEC.md.
+constexpr Expected kSpec[] = {
+    { "pre_delay", 0, 2000, 40 },     { "pre_delay_sync", 0, 14, 0 }, { "shape", -100, 100, 0 },
+    { "size", 10, 2000, 320 },        { "size_sync", 0, 14, 0 },      { "spread", 0, 100, 62 },
+    { "density", 0, 100, 80 },        { "decay", 0.2, 60, 8 },        { "freeze", 0, 1, 0 },
+    { "mod_rate", 0.01, 10, 0.3 },    { "mod_depth", 0, 50, 8 },      { "low_decay", 10, 100, 80 },
+    { "high_decay", 10, 100, 50 },    { "low_cut", 20, 1000, 20 },    { "high_cut", 1000, 20000, 20000 },
+    { "width", 0, 200, 100 },         { "mix", 0, 100, 35 },          { "output", -24, 12, 0 },
+    { "bypass", 0, 1, 0 },
+};
+} // namespace
+
+TEST_CASE ("table matches SPEC.md: ids, ranges, defaults")
+{
+    REQUIRE (kAll.size() == std::size (kSpec));
+    for (std::size_t i = 0; i < kAll.size(); ++i)
+    {
+        CAPTURE (kSpec[i].id);
+        CHECK (kAll[i].id == kSpec[i].id);
+        CHECK (kAll[i].min == kSpec[i].min);
+        CHECK (kAll[i].max == kSpec[i].max);
+        CHECK (kAll[i].def == kSpec[i].def);
+    }
+}
+
+TEST_CASE ("normalisation round-trips and hits the ends")
+{
+    for (const auto& p : kAll)
+    {
+        CAPTURE (p.id);
+        CHECK_THAT (fromNormalized (p, 0.0), Catch::Matchers::WithinRel (p.min, 1e-12) || Catch::Matchers::WithinAbs (p.min, 1e-12));
+        CHECK_THAT (fromNormalized (p, 1.0), Catch::Matchers::WithinRel (p.max, 1e-12));
+        for (double n : { 0.0, 0.1, 0.37, 0.5, 0.9, 1.0 })
+            CHECK_THAT (toNormalized (p, fromNormalized (p, n)), Catch::Matchers::WithinAbs (n, 1e-9));
+        CHECK_THAT (fromNormalized (p, toNormalized (p, p.def)), Catch::Matchers::WithinRel (p.def, 1e-9) || Catch::Matchers::WithinAbs (p.def, 1e-9));
+    }
+}
+
+TEST_CASE ("default texts follow the mockup")
+{
+    auto text = [] (const char* id, double v) { return toText (*find (id), v); };
+    CHECK (text ("pre_delay", 40) == "40 ms");
+    CHECK (text ("pre_delay", 1500) == "1.50 s");
+    CHECK (text ("shape", 0) == "Direct");
+    CHECK (text ("shape", -50) == "Reverse 50");
+    CHECK (text ("shape", 60) == "Bloom 60");
+    CHECK (text ("size", 320) == "320 ms");
+    CHECK (text ("spread", 62) == "62 %");
+    CHECK (text ("decay", 8) == "8.0 s");
+    CHECK (text ("decay", 12) == "12 s");
+    CHECK (text ("decay", 60) == "\xE2\x88\x9E");
+    CHECK (text ("mod_rate", 0.3) == "0.30 Hz");
+    CHECK (text ("mod_depth", 8) == "8 cents");
+    CHECK (text ("low_cut", 20) == "Off");
+    CHECK (text ("low_cut", 120) == "120 Hz");
+    CHECK (text ("high_cut", 20000) == "Off");
+    CHECK (text ("high_cut", 8000) == "8.0 kHz");
+    CHECK (text ("output", 0) == "0.0 dB");
+    CHECK (text ("output", 6) == "+6.0 dB");
+    CHECK (text ("pre_delay_sync", 0) == "Off");
+    CHECK (text ("size_sync", 10) == "1/4.");
+    CHECK (text ("freeze", 0) == "No");
+    CHECK (text ("bypass", 1) == "Yes");
+}
+
+TEST_CASE ("text input: unit optional, comma or point")
+{
+    auto parse = [] (const char* id, const char* t) { return fromText (*find (id), t); };
+    CHECK (parse ("decay", "1.2 s").value() == 1.2);
+    CHECK (parse ("decay", "1,2").value() == 1.2);
+    CHECK (parse ("decay", "500 ms").value() == 0.5);
+    CHECK (parse ("decay", "inf").value() == 60.0);
+    CHECK (parse ("pre_delay", "1.2 s").value() == 1200.0);
+    CHECK (parse ("pre_delay", "35").value() == 35.0);
+    CHECK (parse ("high_cut", "8 kHz").value() == 8000.0);
+    CHECK (parse ("high_cut", "off").value() == 20000.0);
+    CHECK (parse ("low_cut", "off").value() == 20.0);
+    CHECK (parse ("spread", "50%").value() == 50.0);
+    CHECK (parse ("output", "-3 dB").value() == -3.0);
+    CHECK (parse ("shape", "reverse 40").value() == -40.0);
+    CHECK (parse ("shape", "direct").value() == 0.0);
+    CHECK (parse ("size_sync", "1/8.").value() == 8.0);
+    CHECK (parse ("freeze", "yes").value() == 1.0);
+    CHECK (parse ("mix", "999").value() == 100.0); // clamped
+    CHECK_FALSE (parse ("mix", "banana").has_value());
+    CHECK_FALSE (parse ("mix", "").has_value());
+}
+
+TEST_CASE ("find")
+{
+    CHECK (find ("decay") != nullptr);
+    CHECK (find ("nope") == nullptr);
+}

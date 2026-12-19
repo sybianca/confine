@@ -15,9 +15,20 @@ juce_add_plugin(Confine
   COPY_PLUGIN_AFTER_BUILD TRUE
   VST3_AUTO_MANIFEST FALSE)
 
+# Shared with the plug-in tests, which compile them without the plug-in wrappers.
+set(CONFINE_PLUGIN_CORE_SOURCES
+  ${CMAKE_CURRENT_SOURCE_DIR}/PluginProcessor.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/PluginProcessor.h
+  ${CMAKE_CURRENT_SOURCE_DIR}/Parameters.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/Parameters.h
+  PARENT_SCOPE)
+
 target_sources(Confine PRIVATE
   PluginProcessor.cpp
-  PluginProcessor.h)
+  PluginProcessor.h
+  Parameters.cpp
+  Parameters.h
+  PluginEntry.cpp)
 
 target_compile_definitions(Confine PUBLIC
   JUCE_WEB_BROWSER=0
@@ -27,6 +38,7 @@ target_compile_definitions(Confine PUBLIC
 
 target_link_libraries(Confine
   PRIVATE
+    confine_engine
     juce::juce_audio_utils
   PUBLIC
     juce::juce_recommended_config_flags

@@ -27,9 +27,19 @@ public:
     const juce::String getProgramName (int) override { return {}; }
     void changeProgramName (int, const juce::String&) override {}
 
-    void getStateInformation (juce::MemoryBlock&) override {}
-    void setStateInformation (const void*, int) override {}
+    void getStateInformation (juce::MemoryBlock&) override;
+    void setStateInformation (const void*, int) override;
+
+    juce::AudioProcessorParameter* getBypassParameter() const override;
+    juce::AudioProcessorValueTreeState& getAPVTS() { return apvts; }
+
+    static constexpr int kStateVersion = 1;
 
 private:
+    void resetToDefaults();
+
+    juce::AudioProcessorValueTreeState apvts;
+
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ConfineProcessor)
 };

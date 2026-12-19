@@ -39,7 +39,7 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   En tant que développeur, je veux savoir aussitôt si un envoi casse un système.
   - macOS bloque la fusion ; Windows et Linux signalent sans bloquer
   - Les binaires de chaque système sont téléchargeables depuis la CI
-- [ ] **CONF-05 Déclarer les 19 paramètres**
+- [x] **CONF-05 Déclarer les 19 paramètres**
 
   En tant que musicien, je veux automatiser chaque réglage et retrouver ma session intacte.
   - Identifiants, plages, défauts et textes de valeur conformes aux specs

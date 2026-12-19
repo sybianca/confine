@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+add_library(confine_engine STATIC ParamTable.cpp ParamTable.h)
+target_include_directories(confine_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_features(confine_engine PUBLIC cxx_std_20)
+set_target_properties(confine_engine PROPERTIES POSITION_INDEPENDENT_CODE ON)
+confine_enable_warnings(confine_engine)
