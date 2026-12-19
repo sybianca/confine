@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.wav binary
+*.woff2 binary
+*.ttf binary
+docs/ui/mockup.html linguist-documentation
+docs/** linguist-documentation
+libs/** linguist-vendored

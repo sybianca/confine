@@ -1,0 +1,253 @@
+# Backlog
+
+## Jalons
+
+Le moteur passe avant l’interface : jusqu’à J2, l’interface générique de JUCE suffit pour écouter et juger.
+
+| Jalon | Contenu | On passe au suivant quand |
+| --- | --- | --- |
+| J0 Socle | Compilation, formats, tests, paramètres | Le plug-in muet se charge dans Live (VST3, AU) et Reaper (VST3, AU, CLAP) |
+| J1 Moteur | Échos, durée, diffusion, timbre, mouvement | Les mesures passent et une première écoute est validée |
+| J2 États extrêmes | Montée, Freeze, infini, tempo | Dix minutes en infini sans dépasser le plafond |
+| J3 Interface | Fenêtre complète, courbe, presets | Quelqu’un qui découvre le plug-in explique Spread sans aide |
+| J4 Finition | Écoute comparée, presets, performance | Utilisé dans un vrai morceau sans gêne |
+| J5 Autres systèmes | Windows et Linux | Les validateurs passent en CI |
+
+## J0 Socle
+
+- [ ] **CONF-01 Compiler les trois formats**
+
+  En tant que développeur, je veux obtenir VST3, AU et CLAP avec une seule commande.
+  - Un clone neuf compile avec un preset CMake, en binaire universel arm64 et x86\_64
+  - JUCE et clap-juce-extensions sont des sous-modules figés sur un commit
+  - Les plug-ins s’installent dans les dossiers utilisateur de macOS, signés localement (*ad hoc*)
+- [ ] **CONF-02 Se charger dans un hôte**
+
+  En tant que musicien, je veux insérer Confine sur une piste sans qu’il altère le son.
+  - La sortie est identique à l’entrée, bit à bit
+  - `auval`, pluginval (niveau 5) et clap-validator passent
+  - Mono vers stéréo et stéréo vers stéréo sont acceptés
+  - Essai manuel : VST3 et AU dans Live, les trois formats dans Reaper
+- [ ] **CONF-03 Rendre et mesurer hors hôte**
+
+  En tant que développeur, je veux traiter un WAV en ligne de commande pour mesurer et comparer.
+  - `confine-render entrée.wav sortie.wav --set decay=8` fonctionne
+  - Le rendu est identique d’une exécution à l’autre
+  - Le rendu d’une impulsion sort aussi la durée mesurée, la crête et le RMS
+- [ ] **CONF-04 Vérifier à chaque envoi**
+
+  En tant que développeur, je veux savoir aussitôt si un envoi casse un système.
+  - macOS bloque la fusion ; Windows et Linux signalent sans bloquer
+  - Les binaires de chaque système sont téléchargeables depuis la CI
+- [ ] **CONF-05 Déclarer les 19 paramètres**
+
+  En tant que musicien, je veux automatiser chaque réglage et retrouver ma session intacte.
+  - Identifiants, plages, défauts et textes de valeur conformes aux specs
+  - Sauvegarde puis restauration rendent des valeurs identiques
+  - Un état corrompu ou d’une version inconnue laisse les valeurs par défaut, sans plantage
+- [ ] **CONF-06 Publier sous AGPLv3**
+
+  *Préparés à la création du dépôt : `LICENSE`, `THIRD_PARTY.md`, `README.md`. Restent les en-têtes SPDX et les versions définitives.*
+
+  En tant que visiteur du dépôt, je veux savoir ce que j’ai le droit de faire du code.
+  - `LICENSE` contient l’AGPLv3, et chaque fichier source porte l’en-tête SPDX
+  - `THIRD_PARTY.md` liste JUCE, clap-juce-extensions, le SDK VST3, Catch2 et IBM Plex Sans, avec version et licence
+  - Le README, en anglais, précise le statut expérimental et l’absence de lien avec Eventide ou Valhalla DSP
+
+## J1 Moteur
+
+- [ ] **CONF-10 Entendre un réseau d’échos**
+
+  En tant que musicien, je veux passer d’un écho rythmique à une nappe avec Size, Spread et Density.
+  - À Spread 0 et Density 0, les échos tombent tous les Size, à un échantillon près
+  - La matrice de retour conserve l’énergie à 0,0001 près pour toute valeur de Density
+  - L’entrée gauche et l’entrée droite donnent des réponses différentes
+- [ ] **CONF-11 Régler la durée en secondes**
+
+  En tant que musicien, je veux que Decay tienne sa promesse, quelle que soit Size.
+  - Écart sous 5 % dès que Decay vaut au moins 2 s et 8 fois Size
+  - Écart sous 12 % en dessous de 2 s
+  - Mesure à 44,1, 48, 96 et 192 kHz
+- [ ] **CONF-12 Écourter les graves et les aigus**
+
+  En tant que mixeur, je veux une longue traîne qui n’encombre pas le bas du spectre.
+  - La durée mesurée à 100 Hz et à 10 kHz suit le réglage à 15 % près
+  - Aucune combinaison ne fait croître le niveau
+- [ ] **CONF-13 Adoucir l’attaque par la diffusion**
+
+  En tant que musicien, je veux une traîne lisse quand Density est haute.
+  - À Density 0, la diffusion n’ajoute aucune réponse audible : coefficient nul
+  - À Density 100, aucune résonance métallique à l’écoute d’une caisse claire (vérification manuelle)
+- [ ] **CONF-14 Décaler le départ**
+
+  En tant que mixeur, je veux laisser passer la voix avant l’effet.
+  - Le premier son de l’effet arrive à Pre-delay près d’un échantillon
+  - Le son direct n’est jamais retardé, et la latence annoncée est nulle
+- [ ] **CONF-15 Doser l’effet dans le mixage**
+
+  En tant que mixeur, je veux filtrer, élargir et mélanger l’effet.
+  - Mix à 0 % rend l’entrée intacte, à 100 % l’effet seul
+  - Width à 0 % donne deux canaux identiques pour l’effet
+  - Low cut et High cut n’agissent que sur l’effet, et Off les retire du calcul
+- [ ] **CONF-16 Tourner les boutons sans clic**
+
+  En tant que musicien, je veux automatiser tout réglage en pleine lecture.
+  - Un balayage complet en 1 s de chaque paramètre, sur un sinus, ne crée pas de discontinuité
+  - Size et Spread changent en fondu de 50 ms, sans glissement de hauteur
+- [ ] **CONF-17 Faire bouger la traîne**
+
+  En tant que musicien, je veux animer la traîne sans la désaccorder par surprise.
+  - L’écart de hauteur mesuré ne dépasse jamais Depth
+  - Les 16 lignes ont des phases différentes
+  - Depth à 0 coupe totalement la modulation
+- [ ] **CONF-18 Première écoute**
+
+  En tant que responsable du projet, je veux juger le moteur avant d’aller plus loin.
+  - Six sources rendues : caisse claire, voix, guitare, piano, synthé tenu, mix complet
+  - Pour chacune : pièce courte, échos, nappe longue
+  - Vos remarques deviennent des stories
+
+## J2 États extrêmes
+
+- [ ] **CONF-20 Faire monter le son (Shape)**
+
+  En tant que musicien, je veux une traîne qui enfle, puis s’arrête ou s’éteint.
+  - À −100, le niveau monte sur `min(Decay, 4 s)`, puis chute de 40 dB en moins de 600 ms
+  - À +60, le maximum arrive après la montée, puis la traîne suit Decay
+  - Passer de −100 à +100 en 2 s ne produit ni clic ni saut de niveau
+  - Grain des 128 prises acceptable sur une caisse claire (vérification manuelle)
+- [ ] **CONF-21 Geler la traîne (Freeze)**
+
+  En tant que musicien, je veux tenir un accord indéfiniment et jouer par-dessus.
+  - Le niveau varie de moins de 0,5 dB en 60 s
+  - L’entrée ne modifie plus la traîne, mais le son direct passe toujours
+  - Relâcher Freeze fait repartir l’extinction selon Decay
+- [ ] **CONF-22 Empiler sans fin (Decay infini)**
+
+  En tant que musicien, je veux ajouter des couches qui ne s’éteignent jamais.
+  - Dix minutes de bruit à pleine échelle ne produisent aucune valeur invalide
+  - La durée de traîne annoncée à l’hôte est infinie, et la traîne continue dans Live et Reaper une fois la lecture arrêtée (essai manuel)
+- [ ] **CONF-23 Plafonner le niveau en infini**
+
+  En tant que musicien au casque, je veux être protégé d’une montée brutale.
+  - Même essai : crête de l’effet sous +6 dBFS avant Output (le prototype atteint +12,7)
+  - Hors de ce mode, un signal à −12 dBFS n’est pas coloré : distorsion sous 0,1 %
+  - La méthode choisie est consignée dans `docs/adr/`
+- [ ] **CONF-24 Caler au tempo**
+
+  En tant que musicien, je veux des échos en noires pointées.
+  - Pre-delay et Size suivent un changement de tempo en lecture
+  - Une note trop longue est divisée par deux, et la durée réelle est affichée
+  - Sans tempo fourni par l’hôte, 120 BPM s’applique
+- [ ] **CONF-25 Garantir le temps réel**
+
+  En tant que musicien, je veux pouvoir ouvrir dix instances sans craquement.
+  - Aucune allocation ni verrou dans `processBlock`, contrôlé par un test automatique
+  - Blocs de 1 à 4096 échantillons, taille variable comprise
+  - Sur M4, à 48 kHz et 128 échantillons : moins de 5 % d’un cœur performant
+
+## J3 Interface
+
+- [ ] **CONF-30 Dessiner les contrôles**
+
+  En tant que musicien, je veux lire chaque valeur d’un coup d’œil.
+  - Grand bouton, petit bouton, interrupteur et bouton Sync conformes à la maquette
+  - États repos, survol, glissement, focus clavier et désactivé
+- [ ] **CONF-31 Composer la fenêtre**
+
+  En tant que musicien, je veux la taille qui convient à mon écran.
+  - Comparaison avec `docs/ui/` à 100 % : positions à 2 px près
+  - Nette de 75 à 200 %, sur écran Retina et externe
+  - La taille est retrouvée à la réouverture
+- [ ] **CONF-32 Tracer la réponse**
+
+  En tant que musicien, je veux voir la forme de la traîne avant de l’entendre.
+  - Calcul hors du thread audio, avec le code de `engine/` à basse fréquence
+  - Mise à jour en moins de 50 ms après un geste
+  - Le repère −60 dB correspond à la durée mesurée à 5 % près
+- [ ] **CONF-33 Expliquer chaque réglage**
+
+  En tant que débutant, je veux comprendre un bouton sans ouvrir de manuel.
+  - Survol et focus clavier éclairent la zone concernée et affichent la phrase d’aide
+  - Les textes viennent tous de `ui/Strings.h`
+- [ ] **CONF-34 Régler avec précision**
+
+  En tant que mixeur, je veux taper « 1.2 s » ou affiner à la souris.
+  - Saisie acceptée avec ou sans unité, virgule ou point
+  - Maj, double-clic, molette et flèches conformes aux specs
+  - Un geste produit un seul point d’annulation dans l’hôte
+- [ ] **CONF-35 Signaler les états sans fin**
+
+  En tant que musicien, je veux savoir pourquoi le son ne s’arrête pas.
+  - Freeze et Decay infini passent la courbe en orange
+  - Le texte « Frozen » ou « ∞ » accompagne toujours la couleur
+- [ ] **CONF-36 Parcourir les presets**
+
+  En tant que musicien, je veux essayer des ambiances rapidement.
+  - Catégories, liste, flèches précédent et suivant
+  - Enregistrer, renommer et supprimer un preset utilisateur
+  - Le verrou de Mix conserve la valeur
+- [ ] **CONF-37 Comparer et revenir en arrière**
+
+  En tant que mixeur, je veux comparer deux réglages.
+  - A et B sont sauvegardés avec la session
+  - Annuler et rétablir couvrent au moins 50 gestes
+- [ ] **CONF-38 Utiliser sans souris**
+
+  En tant qu’utilisateur de VoiceOver, je veux accéder à tous les réglages.
+  - Ordre de tabulation identique à l’ordre de lecture
+  - Nom, valeur et unité annoncés pour chaque contrôle
+
+## J4 Finition
+
+- [ ] **CONF-40 Comparer aux références**
+
+  En tant que responsable du projet, je veux situer Confine face à Supermassive et, si vous l’avez, Blackhole.
+  - Mêmes sources, niveaux alignés à 0,5 dB, écoute à l’aveugle
+  - Trois forces et trois faiblesses notées ; les faiblesses deviennent des stories
+- [ ] **CONF-41 Livrer 24 presets**
+
+  En tant que musicien, je veux un point de départ utile dans chaque famille.
+  - Six par catégorie : Spaces, Echoes, Swells, Endless
+  - Niveaux perçus à 3 LU près, hors Endless
+  - Noms et réglages originaux
+- [ ] **CONF-42 Réduire la charge**
+
+  En tant que musicien, je veux garder des ressources pour le reste.
+  - Profilage avant toute optimisation
+  - Rendu inchangé à −90 dB près
+  - Charge quasi nulle quand l’entrée et la traîne sont silencieuses
+- [ ] **CONF-43 Documenter**
+
+  En tant que futur lecteur du dépôt, je veux compiler et comprendre le moteur.
+  - README : compilation, installation, limites connues
+  - Une page sur le moteur, avec schéma et formules
+
+## J5 Windows et Linux, au mieux
+
+- [ ] **CONF-50 Windows**
+
+  En tant que musicien sous Windows, je veux un VST3 et un CLAP qui se chargent.
+  - pluginval et clap-validator passent en CI
+  - Un essai manuel dans Live et Reaper, ou la mention « non testé » dans le README
+- [ ] **CONF-51 Linux**
+
+  En tant que musicien sous Linux, je veux un VST3 et un CLAP qui se chargent.
+  - Compilation sur Ubuntu LTS, validateurs en CI sous affichage virtuel
+  - Un essai manuel dans Reaper ou Bitwig, ou la mention « non testé »
+- [ ] **CONF-52 Sessions compatibles**
+
+  En tant que musicien, je veux ouvrir ailleurs un preset créé sur Mac.
+  - Un même fichier de preset donne les mêmes valeurs sur les trois systèmes
+  - Les rendus diffèrent de moins de −80 dB
+
+## Après la V1
+
+À trier après la comparaison de CONF-40, selon ce qui manque vraiment.
+
+- Structures de boucle supplémentaires, choisies par un sélecteur
+- Shimmer : transposition dans la boucle
+- Ducking : l’effet s’efface quand l’entrée joue
+- Poignées déplaçables directement sur la courbe
+- Interface en français
+- Modulation CLAP par note ou non destructive, si l’hôte la propose

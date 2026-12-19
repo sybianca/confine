@@ -1,0 +1,40 @@
+# Build
+/build/
+/cmake-build-*/
+/out/
+CMakeUserPresets.json
+compile_commands.json
+
+# Plug-in bundles and renders
+*.vst3
+*.component
+*.clap
+/renders/
+
+# Audio stays out of the public repository, except test fixtures we own
+*.wav
+*.aif
+*.aiff
+*.flac
+*.mp3
+!/tests/fixtures/**/*.wav
+
+# Commercial references and their settings: never publish
+/references/
+
+# Local settings and secrets
+.env
+.env.*
+*.p12
+*.cer
+*.provisionprofile
+.claude/settings.local.json
+CLAUDE.local.md
+
+# System and editors
+.DS_Store
+.idea/
+.vscode/
+.cache/
+xcuserdata/
+*.swp
