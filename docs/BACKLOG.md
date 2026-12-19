@@ -34,11 +34,12 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - `confine-render entrée.wav sortie.wav --set decay=8` fonctionne
   - Le rendu est identique d’une exécution à l’autre
   - Le rendu d’une impulsion sort aussi la durée mesurée, la crête et le RMS
-- [ ] **CONF-04 Vérifier à chaque envoi**
+- [x] **CONF-04 Vérifier à chaque envoi**
 
   En tant que développeur, je veux savoir aussitôt si un envoi casse un système.
   - macOS bloque la fusion ; Windows et Linux signalent sans bloquer
   - Les binaires de chaque système sont téléchargeables depuis la CI
+  - Vérification manuelle : protection de la branche `main` à activer par le propriétaire ([ci.md](ci.md)), sans elle rien ne bloque la fusion
 - [x] **CONF-05 Déclarer les 19 paramètres**
 
   En tant que musicien, je veux automatiser chaque réglage et retrouver ma session intacte.
