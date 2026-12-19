@@ -45,7 +45,7 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - Identifiants, plages, défauts et textes de valeur conformes aux specs
   - Sauvegarde puis restauration rendent des valeurs identiques
   - Un état corrompu ou d’une version inconnue laisse les valeurs par défaut, sans plantage
-- [ ] **CONF-06 Publier sous AGPLv3**
+- [x] **CONF-06 Publier sous AGPLv3**
 
   *Préparés à la création du dépôt : `LICENSE`, `THIRD_PARTY.md`, `README.md`. Restent les en-têtes SPDX et les versions définitives.*
 

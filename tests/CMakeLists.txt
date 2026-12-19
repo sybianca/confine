@@ -26,3 +26,9 @@ target_compile_definitions(confine_tools_tests PRIVATE CONFINE_TEST_TMP_DIR="${C
 add_custom_command(TARGET confine_tools_tests PRE_BUILD COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/tmp)
 confine_enable_warnings(confine_tools_tests)
 catch_discover_tests(confine_tools_tests)
+
+add_test(NAME spdx_headers
+  COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_spdx.cmake)
+
+add_test(NAME third_party_listed
+  COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_third_party.cmake)

@@ -2,7 +2,7 @@
 
 An extreme ambience reverb, from rhythmic echoes to endless washes, as a VST3, AU and CLAP plug-in.
 
-**Status: design stage.** There is nothing to build yet. The specifications, the interface mockup and an offline DSP prototype are in `docs/`.
+**Status: experimental, early development.** Milestone J0 is done: Confine builds as VST3, AU and CLAP, declares its 19 parameters and passes audio through unchanged. **There is no reverb yet**; the engine comes in J1. Do not use it in a real project.
 
 ![Confine window mockup](docs/ui/default.png)
 
@@ -11,6 +11,24 @@ An extreme ambience reverb, from rhythmic echoes to endless washes, as a VST3, A
 - One engine for echoes, clusters, dense reverb, swells and frozen tails
 - A response curve that shows what each control does, before you hear it
 - macOS first; Windows and Linux are built and tested on a best-effort basis
+
+## Build (macOS)
+
+You need Xcode command line tools, CMake 3.22 or later and Ninja.
+
+```bash
+git clone --recurse-submodules https://github.com/sybianca/confine.git
+cd confine
+cmake --preset macos-release
+cmake --build --preset macos-release
+ctest --preset macos-release
+```
+
+The build is a universal binary (arm64 and x86_64). It installs the plug-ins, signed ad hoc, in `~/Library/Audio/Plug-Ins/` (`VST3`, `Components`, `CLAP`). `scripts/validate-macos.sh` runs `auval`, pluginval and clap-validator on them.
+
+`build/macos-release/tools/confine-render/confine-render in.wav out.wav --set decay=8` renders a WAV file offline and prints the peak, RMS and measured decay time.
+
+Windows and Linux are built and tested in CI (`.github/workflows/ci.yml`) without any guarantee of use.
 
 ## Documents
 
