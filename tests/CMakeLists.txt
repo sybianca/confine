@@ -8,7 +8,7 @@ if(APPLE)
     COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_bundles.cmake)
 endif()
 
-add_executable(confine_engine_tests engine/ParamTableTests.cpp)
+add_executable(confine_engine_tests engine/ParamTableTests.cpp engine/NetworkTests.cpp)
 target_link_libraries(confine_engine_tests PRIVATE confine_engine Catch2::Catch2WithMain)
 confine_enable_warnings(confine_engine_tests)
 catch_discover_tests(confine_engine_tests)

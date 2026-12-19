@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The audio engine. J0: a strict passthrough that already owns the parameter values. No JUCE here.
+// The audio engine: parameter values, the delay network and the dry/wet mix. No JUCE here.
 // Everything the audio thread needs is reserved in the constructor or in prepare().
 #pragma once
 
 #include <array>
 #include <string_view>
 
+#include "Network.h"
 #include "ParamTable.h"
+#include "Ramp.h"
 
 namespace confine
 {
@@ -19,16 +21,27 @@ public:
     void prepare (double sampleRate, int maxBlockSize);
 
     // Physical value (ms, s, %, ...), clamped to the range. Returns false for an unknown id.
+    // Non-finite values are ignored.
     bool setParameter (std::string_view id, double value);
+    void setParameter (std::size_t index, double value) noexcept; // index in params::kAll
     double getParameter (std::string_view id) const;
 
     // Channel pointers may alias (in-place). numIn is 1 or 2, numOut is 2. A mono input feeds both outputs.
     void process (const float* const* in, int numIn, float* const* out, int numOut, int numSamples) noexcept;
 
+    // Time the effect takes to die out, for the host. Infinite decay counts as 60 s until CONF-22.
+    static double tailSeconds (double decay) noexcept;
+
     double sampleRate() const noexcept { return sampleRate_; }
 
 private:
     std::array<double, params::kAll.size()> values_ {};
+    Network::Settings networkSettings() const noexcept;
+
+    Network network_;
+    Ramp wetAmount_; // Mix, forced to 0 by Bypass
+    int mixRampLength_ = 1;
+    bool prepared_ = false;
     double sampleRate_ = 48000.0;
 };
 

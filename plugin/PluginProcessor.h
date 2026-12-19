@@ -3,6 +3,9 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include <array>
+#include <atomic>
+
 #include "Engine.h"
 
 class ConfineProcessor final : public juce::AudioProcessor
@@ -21,7 +24,7 @@ public:
     const juce::String getName() const override { return "Confine"; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.0; }
+    double getTailLengthSeconds() const override;
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
@@ -39,10 +42,11 @@ public:
 
 private:
     void resetToDefaults();
+    void updateEngine() noexcept;
 
     juce::AudioProcessorValueTreeState apvts;
     confine::Engine engine;
-
+    std::array<std::atomic<float>*, confine::params::kAll.size()> values {}; // same order as kAll
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ConfineProcessor)
 };

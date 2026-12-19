@@ -81,13 +81,13 @@ TEST_CASE ("WAV reader decodes PCM16 and rejects garbage")
     CHECK_FALSE (err.empty());
 }
 
-TEST_CASE ("render: the J0 engine is a bit-exact passthrough, mono feeds both channels")
+TEST_CASE ("render: Mix 0 is a bit-exact passthrough, mono feeds both channels")
 {
     std::string err;
     Audio in = impulse (5000, 48000.0, 1);
     for (std::size_t i = 0; i < 5000; ++i) in.channels[0][i] = std::sin (0.01f * static_cast<float> (i)) * 0.5f;
     REQUIRE (writeWavFloat32 (tmp ("in_mono.wav"), in, err));
-    const auto r = cli ({ "confine-render", tmp ("in_mono.wav"), tmp ("out_mono.wav") });
+    const auto r = cli ({ "confine-render", tmp ("in_mono.wav"), tmp ("out_mono.wav"), "--set", "mix=0" });
     REQUIRE (r.code == 0);
     const auto out = readWav (tmp ("out_mono.wav"), err);
     REQUIRE (out.has_value());
@@ -133,7 +133,7 @@ TEST_CASE ("report: measured duration, peak and RMS of an impulse render")
 {
     std::string err;
     REQUIRE (writeWavFloat32 (tmp ("imp.wav"), impulse (48000, 48000.0), err));
-    const auto r = cli ({ "confine-render", tmp ("imp.wav"), tmp ("imp_out.wav") });
+    const auto r = cli ({ "confine-render", tmp ("imp.wav"), tmp ("imp_out.wav"), "--set", "mix=0" });
     REQUIRE (r.code == 0);
     // Two channels, one unit sample each, over 48000 frames: peak 0 dBFS, RMS 10*log10(2/96000).
     CHECK (r.out.find ("\"peak_dbfs\": 0.00") != std::string::npos);

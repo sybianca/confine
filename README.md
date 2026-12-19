@@ -2,7 +2,7 @@
 
 An extreme ambience reverb, from rhythmic echoes to endless washes, as a VST3, AU and CLAP plug-in.
 
-**Status: experimental, early development.** Milestone J0 is done: Confine builds as VST3, AU and CLAP, declares its 19 parameters and passes audio through unchanged. **There is no reverb yet**; the engine comes in J1. Do not use it in a real project.
+**Status: experimental, early development.** Confine builds as VST3, AU and CLAP. The engine (milestone J1) has just started: a 16-line echo network driven by Size, Spread, Density, Decay, Mix and Bypass. The other parameters are declared but have no effect yet. Do not use it in a real project.
 
 ![Confine window mockup](docs/ui/default.png)
 

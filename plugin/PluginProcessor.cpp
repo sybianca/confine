@@ -22,6 +22,23 @@ ConfineProcessor::ConfineProcessor()
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "Confine", confine::createParameterLayout())
 {
+    for (std::size_t i = 0; i < values.size(); ++i)
+    {
+        const auto id = confine::params::kAll[i].id;
+        values[i] = apvts.getRawParameterValue (juce::String (id.data(), id.size()));
+    }
+}
+
+void ConfineProcessor::updateEngine() noexcept
+{
+    for (std::size_t i = 0; i < values.size(); ++i)
+        engine.setParameter (i, static_cast<double> (values[i]->load (std::memory_order_relaxed)));
+}
+
+double ConfineProcessor::getTailLengthSeconds() const
+{
+    const auto* decay = apvts.getRawParameterValue ("decay");
+    return confine::Engine::tailSeconds (static_cast<double> (decay->load()));
 }
 
 juce::AudioProcessorParameter* ConfineProcessor::getBypassParameter() const
@@ -81,6 +98,7 @@ void ConfineProcessor::setStateInformation (const void* data, int sizeInBytes)
 
 void ConfineProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
 {
+    updateEngine();
     engine.prepare (sampleRate, maxBlockSize);
 }
 
@@ -96,15 +114,15 @@ void ConfineProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
 {
     juce::ScopedNoDenormals noDenormals;
 
-    // J0: the engine is a strict passthrough. The buffer is processed in place. A mono input arrives on
-    // channel 0 and the host may leave anything in channel 1: the engine copies the input there.
-    // Mix and Output are declared but not applied until the engine exists (J1).
+    // The buffer is processed in place. A mono input arrives on channel 0 and the host may leave anything
+    // in channel 1: the engine then feeds both sides from channel 0.
     constexpr int kChannels = 2;
     if (buffer.getNumChannels() < kChannels)
         return;
     const int numIn = std::clamp (getTotalNumInputChannels(), 1, kChannels);
     const float* in[kChannels] = { buffer.getReadPointer (0), buffer.getReadPointer (1) };
     float* out[kChannels] = { buffer.getWritePointer (0), buffer.getWritePointer (1) };
+    updateEngine();
     engine.process (in, numIn, out, kChannels, buffer.getNumSamples());
 }
 

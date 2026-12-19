@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// CONF-02: the J0 plug-in is a strict passthrough, bit for bit.
+// CONF-02: at Mix 0 or bypassed, the plug-in is a strict passthrough, bit for bit.
+// CONF-10: parameters reach the engine.
 #include <catch2/catch_test_macros.hpp>
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -35,6 +36,13 @@ std::vector<float> noise (int n, unsigned seed)
     return v;
 }
 
+void setReal (ConfineProcessor& p, const char* id, float v)
+{
+    auto* r = p.getAPVTS().getParameter (id);
+    REQUIRE (r != nullptr);
+    r->setValueNotifyingHost (r->convertTo0to1 (v));
+}
+
 bool configure (ConfineProcessor& p, juce::AudioChannelSet in, double sr, int block)
 {
     juce::AudioProcessor::BusesLayout layout;
@@ -42,6 +50,7 @@ bool configure (ConfineProcessor& p, juce::AudioChannelSet in, double sr, int bl
     layout.outputBuses.add (juce::AudioChannelSet::stereo());
     if (! p.setBusesLayout (layout))
         return false;
+    setReal (p, "mix", 0.0f);
     p.setRateAndBufferSizeDetails (sr, block);
     p.prepareToPlay (sr, block);
     return true;
@@ -94,7 +103,7 @@ TEST_CASE ("mono to stereo copies the input to both channels, bit for bit")
     }
 }
 
-TEST_CASE ("parameters do not change the J0 output, bypass included")
+TEST_CASE ("bypass is a bit-exact passthrough whatever the other parameters")
 {
     ConfineProcessor p;
     REQUIRE (configure (p, juce::AudioChannelSet::stereo(), 48000.0, 256));
@@ -128,4 +137,26 @@ TEST_CASE ("layouts: mono and stereo inputs accepted, stereo output only; zero l
     CHECK_FALSE (supports (juce::AudioChannelSet::mono(), juce::AudioChannelSet::mono()));
     CHECK_FALSE (supports (juce::AudioChannelSet::create5point1(), juce::AudioChannelSet::stereo()));
     CHECK (p.getLatencySamples() == 0);
+}
+
+TEST_CASE ("parameters reach the engine and the tail length follows Decay")
+{
+    ConfineProcessor p;
+    REQUIRE (configure (p, juce::AudioChannelSet::stereo(), 48000.0, 4800));
+    setReal (p, "mix", 100.0f);
+    setReal (p, "spread", 0.0f);
+    setReal (p, "density", 0.0f);
+    setReal (p, "size", 50.0f);
+    p.prepareToPlay (48000.0, 4800);
+    juce::AudioBuffer<float> buf (2, 4800);
+    buf.clear();
+    buf.setSample (0, 0, 1.0f);
+    buf.setSample (1, 0, 1.0f);
+    juce::MidiBuffer midi;
+    p.processBlock (buf, midi);
+    CHECK (buf.getSample (0, 0) == 0.0f);
+    CHECK (std::abs (buf.getSample (0, 2400) - 1.0f) < 1.0e-3f);
+
+    setReal (p, "decay", 12.0f);
+    CHECK (std::abs (p.getTailLengthSeconds() - 12.0) < 1.0e-3);
 }

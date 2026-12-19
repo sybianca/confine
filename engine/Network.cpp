@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#include "Network.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace confine
+{
+namespace
+{
+constexpr double kFadeMs = 50.0;          // Size or Spread change: crossfade between two read heads.
+constexpr double kRampMs = 20.0;          // Decay and Density smoothing.
+constexpr double kSpreadRatio = 12.0;     // At Spread 100 % the shortest line is Size / 12.
+constexpr int kMinLengthSamples = 8;
+constexpr double kDecayDropDb = 60.0;
+constexpr double kQuarterPi = 0.78539816339744830962; // matrix angle at Density 100 %
+constexpr float kTapGain = 0.35355339059327376f;      // 1 / sqrt(8): eight lines per channel
+
+// u_i of SPEC.md rule 1: 0 to 1, slightly jittered. Drawn once and frozen, so that every
+// compiler and system gets the same network.
+constexpr std::array<double, kNumLines> kLinePosition {
+    0.000000, 0.049719, 0.122427, 0.211197, 0.259426, 0.330870, 0.419129, 0.475605,
+    0.531557, 0.619120, 0.658987, 0.734873, 0.790555, 0.866711, 0.916803, 1.000000
+};
+
+// Line i belongs to channel i & 1. The same sign is used to feed it and to tap it, so that equal
+// lines add up instead of cancelling.
+constexpr float lineSign (int i) { return ((i >> 1) & 1) != 0 ? -1.0f : 1.0f; }
+
+int samplesFor (double ms, double sampleRate)
+{
+    return static_cast<int> (std::lround (ms * sampleRate / 1000.0));
+}
+} // namespace
+
+Network::Lengths Network::lengthsFor (const Settings& s) const noexcept
+{
+    Lengths result {};
+    const double spread = s.spreadPercent / 100.0;
+    for (std::size_t i = 0; i < result.size(); ++i)
+    {
+        const double ms = s.sizeMs * std::exp (-spread * std::log (kSpreadRatio) * kLinePosition[i]);
+        result[i] = std::clamp (samplesFor (ms, sampleRate_), kMinLengthSamples, capacity_ - 1);
+    }
+    return result;
+}
+
+float Network::gainFor (int length) const noexcept
+{
+    const double seconds = static_cast<double> (length) / sampleRate_;
+    return static_cast<float> (std::pow (10.0, -(kDecayDropDb / 20.0) * seconds / decaySeconds_));
+}
+
+void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
+{
+    sampleRate_ = sampleRate;
+    capacity_ = std::max (samplesFor (maxSizeMs, sampleRate), kMinLengthSamples) + 1;
+    memory_.assign (static_cast<std::size_t> (capacity_) * kNumLines, 0.0f);
+    write_ = 0;
+    fadeLength_ = std::max (1, samplesFor (kFadeMs, sampleRate));
+    rampLength_ = std::max (1, samplesFor (kRampMs, sampleRate));
+    fading_ = false;
+    fadePosition_ = 0;
+
+    decaySeconds_ = s.decaySeconds;
+    current_ = next_ = wanted_ = lengthsFor (s);
+    for (std::size_t i = 0; i < current_.size(); ++i)
+    {
+        currentGain_[i].reset (gainFor (current_[i]));
+        nextGain_[i] = currentGain_[i];
+    }
+    const auto angle = static_cast<float> (kQuarterPi * s.densityPercent / 100.0);
+    angle_.reset (angle);
+    cos_ = std::cos (angle);
+    sin_ = std::sin (angle);
+}
+
+void Network::setTargets (const Settings& s) noexcept
+{
+    angle_.setTarget (static_cast<float> (kQuarterPi * s.densityPercent / 100.0), rampLength_);
+    wanted_ = lengthsFor (s);
+    if (s.decaySeconds != decaySeconds_)
+    {
+        decaySeconds_ = s.decaySeconds;
+        for (std::size_t i = 0; i < current_.size(); ++i)
+        {
+            currentGain_[i].setTarget (gainFor (current_[i]), rampLength_);
+            if (fading_)
+                nextGain_[i].setTarget (gainFor (next_[i]), rampLength_);
+        }
+    }
+}
+
+void Network::startFade() noexcept
+{
+    next_ = wanted_;
+    for (std::size_t i = 0; i < next_.size(); ++i)
+        nextGain_[i].reset (gainFor (next_[i])); // the new head fades in with its own gain
+    fadePosition_ = 0;
+    fading_ = true;
+}
+
+void Network::process (float inLeft, float inRight, float& outLeft, float& outRight) noexcept
+{
+    // A change that arrives during a fade waits for it to finish.
+    if (! fading_ && wanted_ != current_)
+        startFade();
+    if (angle_.moving())
+    {
+        const float angle = angle_.next();
+        cos_ = std::cos (angle);
+        sin_ = std::sin (angle);
+    }
+    const float mix = fading_ ? static_cast<float> (++fadePosition_) / static_cast<float> (fadeLength_) : 0.0f;
+
+    const auto read = [this] (int line, int length) noexcept
+    {
+        int index = write_ - length;
+        if (index < 0)
+            index += capacity_;
+        return memory_[static_cast<std::size_t> (line * capacity_ + index)];
+    };
+
+    float feedback[kNumLines];
+    float out[2] = { 0.0f, 0.0f };
+    for (int i = 0; i < kNumLines; ++i)
+    {
+        const auto line = static_cast<std::size_t> (i);
+        float tap = read (i, current_[line]);
+        float looped = tap * currentGain_[line].next();
+        if (fading_)
+        {
+            const float incoming = read (i, next_[line]);
+            tap += mix * (incoming - tap);
+            looped += mix * (incoming * nextGain_[line].next() - looped);
+        }
+        out[i & 1] += lineSign (i) * tap;
+        feedback[i] = looped;
+    }
+
+    applyFeedbackMatrix (feedback, cos_, sin_);
+
+    const float in[2] = { inLeft, inRight };
+    for (int i = 0; i < kNumLines; ++i)
+        memory_[static_cast<std::size_t> (i * capacity_ + write_)] = feedback[i] + lineSign (i) * kTapGain * in[i & 1];
+
+    if (++write_ == capacity_)
+        write_ = 0;
+    if (fading_ && fadePosition_ >= fadeLength_)
+    {
+        current_ = next_;
+        currentGain_ = nextGain_;
+        fading_ = false;
+    }
+
+    outLeft = kTapGain * out[0];
+    outRight = kTapGain * out[1];
+}
+
+} // namespace confine

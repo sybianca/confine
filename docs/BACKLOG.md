@@ -56,7 +56,7 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
 
 ## J1 Moteur
 
-- [ ] **CONF-10 Entendre un réseau d’échos**
+- [x] **CONF-10 Entendre un réseau d’échos**
 
   En tant que musicien, je veux passer d’un écho rythmique à une nappe avec Size, Spread et Density.
   - À Spread 0 et Density 0, les échos tombent tous les Size, à un échantillon près
@@ -81,13 +81,14 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
 - [ ] **CONF-14 Décaler le départ**
 
   En tant que mixeur, je veux laisser passer la voix avant l’effet.
-  - Le premier son de l’effet arrive à Pre-delay près d’un échantillon
+  - Le premier son de l’effet arrive à Pre-delay plus la ligne la plus courte, à un échantillon près ([ADR 0003](adr/0003-reseau-d-echos.md))
   - Le son direct n’est jamais retardé, et la latence annoncée est nulle
 - [ ] **CONF-15 Doser l’effet dans le mixage**
 
   En tant que mixeur, je veux filtrer, élargir et mélanger l’effet.
   - Mix à 0 % rend l’entrée intacte, à 100 % l’effet seul
   - Width à 0 % donne deux canaux identiques pour l’effet
+  - Output règle le niveau final de −24 à +12 dB
   - Low cut et High cut n’agissent que sur l’effet, et Off les retire du calcul
 - [ ] **CONF-16 Tourner les boutons sans clic**
 
