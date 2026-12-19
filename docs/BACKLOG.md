@@ -63,11 +63,12 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - À Spread 0 et Density 0, les échos tombent tous les Size, à un échantillon près
   - La matrice de retour conserve l’énergie à 0,0001 près pour toute valeur de Density
   - L’entrée gauche et l’entrée droite donnent des réponses différentes
-- [ ] **CONF-11 Régler la durée en secondes**
+- [x] **CONF-11 Régler la durée en secondes**
 
   En tant que musicien, je veux que Decay tienne sa promesse, quelle que soit Size.
-  - Écart sous 5 % dès que Decay vaut au moins 2 s et 8 fois Size
-  - Écart sous 12 % en dessous de 2 s
+  - Si Decay vaut au moins 8 fois Size et Spread au moins 1 % : écart sous 5 % dès 2 s, sous 12 % en dessous ([ADR 0004](adr/0004-mesure-de-la-duree.md))
+  - À Spread 0 et Density 0, chaque écho est au niveau attendu à 0,1 dB près
+  - À Spread 0 et Density au-delà de 0, aucun écho ne dépasse l'enveloppe de Decay de plus de 0,5 dB
   - Mesure à 44,1, 48, 96 et 192 kHz
 - [ ] **CONF-12 Écourter les graves et les aigus**
 

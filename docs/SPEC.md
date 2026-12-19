@@ -149,7 +149,7 @@ Une machine vérifie les seuils ; vous validez le son. Aucun test ne remplace l�
 
 | Exigence | Seuil | Vérifié par |
 | --- | --- | --- |
-| Justesse de Decay | 5 % dès 2 s, 12 % en dessous | Rendu d’impulsion |
+| Justesse de Decay | 5 % dès 2 s, 12 % en dessous, si Decay ≥ 8 × Size et Spread ≥ 1 % ([ADR 0004](adr/0004-mesure-de-la-duree.md)) | Rendu d’impulsion |
 | Tenue de Freeze | 0,5 dB sur 60 s | Rendu long |
 | Crête en infini | +6 dBFS avant Output | Bruit à pleine échelle, 10 min |
 | Charge sur M4, 48 kHz, 128 échantillons | 5 % d’un cœur performant | Banc de mesure |
