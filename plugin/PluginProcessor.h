@@ -3,6 +3,8 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "Engine.h"
+
 class ConfineProcessor final : public juce::AudioProcessor
 {
 public:
@@ -39,6 +41,7 @@ private:
     void resetToDefaults();
 
     juce::AudioProcessorValueTreeState apvts;
+    confine::Engine engine;
 
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ConfineProcessor)

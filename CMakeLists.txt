@@ -14,6 +14,7 @@ add_subdirectory(libs/clap-juce-extensions)
 include(cmake/ConfineWarnings.cmake)
 
 add_subdirectory(engine)
+add_subdirectory(tools/confine-render)
 add_subdirectory(plugin)
 
 include(CTest)

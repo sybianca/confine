@@ -28,7 +28,7 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - `auval`, pluginval (niveau 5) et clap-validator passent
   - Mono vers stéréo et stéréo vers stéréo sont acceptés
   - Essai manuel : VST3 et AU dans Live, les trois formats dans Reaper
-- [ ] **CONF-03 Rendre et mesurer hors hôte**
+- [x] **CONF-03 Rendre et mesurer hors hôte**
 
   En tant que développeur, je veux traiter un WAV en ligne de commande pour mesurer et comparer.
   - `confine-render entrée.wav sortie.wav --set decay=8` fonctionne

@@ -19,3 +19,10 @@ target_compile_definitions(confine_plugin_tests PRIVATE JUCE_WEB_BROWSER=0 JUCE_
 target_link_libraries(confine_plugin_tests PRIVATE
   confine_engine juce::juce_audio_utils juce::juce_recommended_config_flags Catch2::Catch2WithMain)
 catch_discover_tests(confine_plugin_tests)
+
+add_executable(confine_tools_tests tools/RenderTests.cpp)
+target_link_libraries(confine_tools_tests PRIVATE confine_render_lib Catch2::Catch2WithMain)
+target_compile_definitions(confine_tools_tests PRIVATE CONFINE_TEST_TMP_DIR="${CMAKE_CURRENT_BINARY_DIR}/tmp")
+add_custom_command(TARGET confine_tools_tests PRE_BUILD COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/tmp)
+confine_enable_warnings(confine_tools_tests)
+catch_discover_tests(confine_tools_tests)

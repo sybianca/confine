@@ -75,7 +75,10 @@ void ConfineProcessor::setStateInformation (const void* data, int sizeInBytes)
     }
 }
 
-void ConfineProcessor::prepareToPlay (double, int) {}
+void ConfineProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
+{
+    engine.prepare (sampleRate, maxBlockSize);
+}
 
 bool ConfineProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
@@ -89,11 +92,16 @@ void ConfineProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
 {
     juce::ScopedNoDenormals noDenormals;
 
-    // J0: strict passthrough. Stereo is processed in place. A mono input arrives on channel 0 and the
-    // host may leave anything in channel 1, so the input is copied there. Mix and Output are declared
-    // but not applied until the engine exists (J1).
-    if (getTotalNumInputChannels() == 1 && buffer.getNumChannels() >= 2)
-        buffer.copyFrom (1, 0, buffer, 0, 0, buffer.getNumSamples());
+    // J0: the engine is a strict passthrough. The buffer is processed in place. A mono input arrives on
+    // channel 0 and the host may leave anything in channel 1: the engine copies the input there.
+    // Mix and Output are declared but not applied until the engine exists (J1).
+    constexpr int kChannels = 2;
+    if (buffer.getNumChannels() < kChannels)
+        return;
+    const int numIn = std::clamp (getTotalNumInputChannels(), 1, kChannels);
+    const float* in[kChannels] = { buffer.getReadPointer (0), buffer.getReadPointer (1) };
+    float* out[kChannels] = { buffer.getWritePointer (0), buffer.getWritePointer (1) };
+    engine.process (in, numIn, out, kChannels, buffer.getNumSamples());
 }
 
 juce::AudioProcessorEditor* ConfineProcessor::createEditor()
