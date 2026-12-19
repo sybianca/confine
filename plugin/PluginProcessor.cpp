@@ -3,6 +3,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <locale>
+#include <sstream>
 
 #include "ParamTable.h"
 #include "Parameters.h"
@@ -67,10 +69,12 @@ void ConfineProcessor::setStateInformation (const void* data, int sizeInBytes)
         const auto text = e->getStringAttribute ("value");
         if (p == nullptr || text.isEmpty())
             continue;
-        const double value = text.getDoubleValue();
-        if (std::isnan (value))
+        std::istringstream input (text.trim().toStdString());
+        input.imbue (std::locale::classic());
+        double value = 0.0;
+        if (! (input >> value) || ! input.eof() || ! std::isfinite (value))
             continue;
-        const auto clamped = std::clamp (static_cast<float> (value), p->convertFrom0to1 (0.0f), p->convertFrom0to1 (1.0f));
+        const auto clamped = static_cast<float> (std::clamp<double> (value, p->convertFrom0to1 (0.0f), p->convertFrom0to1 (1.0f)));
         p->setValueNotifyingHost (p->convertTo0to1 (clamped));
     }
 }

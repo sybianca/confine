@@ -37,9 +37,18 @@ std::unique_ptr<juce::RangedAudioParameter> makeFloat (const Info& info)
     const auto min = static_cast<float> (info.min);
     const auto max = static_cast<float> (info.max);
     const Info* p = &info; // entries of the constexpr table live for the whole program
+    const auto infinityStart = info.format == Format::Decay
+                                   ? static_cast<float> (toNormalized (info, kDecayInfiniteFromS))
+                                   : 0.0f;
     juce::NormalisableRange<float> range (
         min, max,
-        [p] (float, float, float n) { return static_cast<float> (fromNormalized (*p, static_cast<double> (n))); },
+        [p, infinityStart] (float, float, float n)
+        {
+            // The nearest normalised float decodes just below the infinite-decay boundary.
+            if (p->format == Format::Decay && n == infinityStart)
+                return static_cast<float> (kDecayInfiniteFromS);
+            return static_cast<float> (fromNormalized (*p, static_cast<double> (n)));
+        },
         [p, min, max] (float, float, float v)
         {
             // The range ends are stored as floats; snap them so that min and max map exactly to 0 and 1.

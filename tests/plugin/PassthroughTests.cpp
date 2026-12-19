@@ -73,22 +73,25 @@ TEST_CASE ("stereo to stereo is bit-identical for every block size and rate")
 
 TEST_CASE ("mono to stereo copies the input to both channels, bit for bit")
 {
-    for (int block : { 1, 5, 128, 4096 })
+    for (double sr : { 48000.0, 192000.0 })
     {
         ConfineProcessor p;
-        REQUIRE (configure (p, juce::AudioChannelSet::mono(), 48000.0, block));
-        const auto in = noise (block, 3);
-        juce::AudioBuffer<float> buf (2, block);
-        std::memcpy (buf.getWritePointer (0), in.data(), sizeof (float) * static_cast<std::size_t> (block));
-        buf.clear (1, 0, block);
-        // Hosts may leave garbage in the extra output channel.
-        for (int i = 0; i < block; ++i) buf.setSample (1, i, 123.0f);
-        juce::MidiBuffer midi;
-        p.processBlock (buf, midi);
-        for (int i = 0; i < block; ++i)
+        REQUIRE (configure (p, juce::AudioChannelSet::mono(), sr, 4096));
+        for (int block : { 1, 5, 128, 4096, 1, 17 })
         {
-            REQUIRE (sameBits (buf.getSample (0, i), in[static_cast<std::size_t> (i)]));
-            REQUIRE (sameBits (buf.getSample (1, i), in[static_cast<std::size_t> (i)]));
+            const auto in = noise (block, 3);
+            juce::AudioBuffer<float> buf (2, block);
+            std::memcpy (buf.getWritePointer (0), in.data(), sizeof (float) * static_cast<std::size_t> (block));
+            buf.clear (1, 0, block);
+            // Hosts may leave garbage in the extra output channel.
+            for (int i = 0; i < block; ++i) buf.setSample (1, i, 123.0f);
+            juce::MidiBuffer midi;
+            p.processBlock (buf, midi);
+            for (int i = 0; i < block; ++i)
+            {
+                REQUIRE (sameBits (buf.getSample (0, i), in[static_cast<std::size_t> (i)]));
+                REQUIRE (sameBits (buf.getSample (1, i), in[static_cast<std::size_t> (i)]));
+            }
         }
     }
 }
@@ -99,14 +102,17 @@ TEST_CASE ("parameters do not change the J0 output, bypass included")
     REQUIRE (configure (p, juce::AudioChannelSet::stereo(), 48000.0, 256));
     for (auto* prm : p.getParameters())
         prm->setValueNotifyingHost (1.0f);
-    const auto in = noise (256, 4);
+    const auto left = noise (256, 4), right = noise (256, 5);
     juce::AudioBuffer<float> buf (2, 256);
-    for (int c = 0; c < 2; ++c)
-        std::memcpy (buf.getWritePointer (c), in.data(), sizeof (float) * 256);
+    std::memcpy (buf.getWritePointer (0), left.data(), sizeof (float) * 256);
+    std::memcpy (buf.getWritePointer (1), right.data(), sizeof (float) * 256);
     juce::MidiBuffer midi;
     p.processBlock (buf, midi);
     for (int i = 0; i < 256; ++i)
-        REQUIRE (sameBits (buf.getSample (1, i), in[static_cast<std::size_t> (i)]));
+    {
+        REQUIRE (sameBits (buf.getSample (0, i), left[static_cast<std::size_t> (i)]));
+        REQUIRE (sameBits (buf.getSample (1, i), right[static_cast<std::size_t> (i)]));
+    }
 }
 
 TEST_CASE ("layouts: mono and stereo inputs accepted, stereo output only; zero latency")

@@ -171,6 +171,8 @@ TEST_CASE ("JUCE text conversions round-trip for every parameter (clap-validator
 {
     ConfineProcessor p;
     for (auto* prm : p.getParameters())
+    {
+        CHECK (prm->getText (0.f, 0) != prm->getText (1.f, 0));
         for (float n : { 0.0f, 0.13f, 0.5f, 0.77f, 1.0f })
         {
             const auto text = prm->getText (n, 0);
@@ -178,6 +180,7 @@ TEST_CASE ("JUCE text conversions round-trip for every parameter (clap-validator
             CAPTURE (prm->getName (64), n, text, back);
             CHECK (prm->getText (back, 0) == text);
         }
+    }
 }
 
 TEST_CASE ("infinity text survives a host that hands UTF-8 bytes to juce::String(const char*)")
@@ -187,4 +190,38 @@ TEST_CASE ("infinity text survives a host that hands UTF-8 bytes to juce::String
     const char* bytes = "\xE2\x88\x9E";
     CHECK (decay->getValueForText (juce::String (juce::CharPointer_ASCII (bytes))) == 1.0f);
     CHECK (decay->getValueForText (juce::String::fromUTF8 (bytes)) == 1.0f);
+}
+
+TEST_CASE ("regression decay infinity starts at 59.5 seconds")
+{
+    ConfineProcessor p;
+    auto* decay = param (p, "decay");
+    const auto infinity = juce::String::fromUTF8 ("∞");
+    CHECK (decay->getText (decay->getValueForText ("59.5 s"), 0) == infinity);
+    setReal (p, "decay", 59.5f);
+    juce::MemoryBlock state;
+    p.getStateInformation (state);
+    ConfineProcessor restored;
+    restored.setStateInformation (state.getData(), static_cast<int> (state.getSize()));
+    CHECK (real (restored, "decay") == 59.5f);
+    setReal (p, "decay", 59.49f);
+    CHECK (real (p, "decay") < 59.5f);
+}
+
+TEST_CASE ("regression unreadable state values are ignored independently")
+{
+    ConfineProcessor p;
+    auto doc = juce::XmlDocument::parse (R"(<Confine stateVersion="1">
+        <PARAM id="mix" value="banana"/><PARAM id="decay" value="abc"/>
+        <PARAM id="size" value="123junk"/><PARAM id="output" value="inf"/>
+        <PARAM id="width" value="1.5e2"/></Confine>)");
+    REQUIRE (doc != nullptr);
+    juce::MemoryBlock m;
+    juce::AudioProcessor::copyXmlToBinary (*doc, m);
+    p.setStateInformation (m.getData(), static_cast<int> (m.getSize()));
+    CHECK (real (p, "mix") == Catch::Approx (35.f));
+    CHECK (real (p, "decay") == Catch::Approx (8.f));
+    CHECK (real (p, "size") == Catch::Approx (320.f));
+    CHECK (real (p, "output") == Catch::Approx (0.f).margin (1e-5));
+    CHECK (real (p, "width") == Catch::Approx (150.f));
 }

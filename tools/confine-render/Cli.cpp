@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <ostream>
@@ -32,7 +33,7 @@ std::string optional (const std::optional<double>& v, const char* fmt)
     return v ? num (*v, fmt) : "null";
 }
 
-Audio render (const Audio& in, Engine& engine, int blockSize)
+Audio render (const Audio& in, Engine& engine, int blockSize, const BlockObserver& onBlock)
 {
     const std::size_t total = in.numSamples();
     Audio out;
@@ -50,13 +51,14 @@ Audio render (const Audio& in, Engine& engine, int blockSize)
             inPtr[c] = in.channels[static_cast<std::size_t> (c)].data() + pos;
         for (int c = 0; c < kOutputChannels; ++c)
             outPtr[c] = out.channels[static_cast<std::size_t> (c)].data() + pos;
+        if (onBlock) onBlock (engine, n);
         engine.process (inPtr, numIn, outPtr, kOutputChannels, n);
     }
     return out;
 }
 } // namespace
 
-int runCli (const std::vector<std::string>& args, std::ostream& out, std::ostream& err)
+int runCli (const std::vector<std::string>& args, std::ostream& out, std::ostream& err, const BlockObserver& onBlock)
 {
     std::vector<std::string> positional;
     std::vector<std::string> sets;
@@ -137,7 +139,13 @@ int runCli (const std::vector<std::string>& args, std::ostream& out, std::ostrea
         err << error << "\n";
         return kFileError;
     }
-    const Audio result = render (*in, engine, blockSize);
+    const Audio result = render (*in, engine, blockSize, onBlock);
+    for (const auto& channel : result.channels)
+        if (std::any_of (channel.begin(), channel.end(), [] (float sample) { return ! std::isfinite (sample); }))
+        {
+            err << "non-finite sample in rendered audio\n";
+            return kFileError;
+        }
     if (! writeWavFloat32 (positional[1], result, error))
     {
         err << error << "\n";

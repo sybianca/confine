@@ -120,3 +120,28 @@ TEST_CASE ("every displayed text parses back to a value that displays the same")
             CHECK (toText (p, *back) == text);
         }
 }
+
+TEST_CASE ("physical midpoints follow the specified parameter curves")
+{
+    for (const auto& p : kAll)
+    {
+        CAPTURE (p.id);
+        double expected = (p.min + p.max) / 2.0;
+        if (p.id == "pre_delay")
+            expected = 250.0;
+        else if (p.id == "size" || p.id == "mod_rate" || p.id == "decay" || p.id == "low_cut" || p.id == "high_cut")
+            expected = std::sqrt (p.min * p.max);
+        CHECK_THAT (fromNormalized (p, 0.5), Catch::Matchers::WithinAbs (expected, 1e-9));
+        CHECK_THAT (toNormalized (p, expected), Catch::Matchers::WithinAbs (0.5, 1e-9));
+    }
+}
+
+TEST_CASE ("special values respect the exact ADR boundaries")
+{
+    CHECK (toText (*find ("low_cut"), 20.99) == "Off");
+    CHECK (toText (*find ("low_cut"), 21) == "21 Hz");
+    CHECK (toText (*find ("high_cut"), 19500) == "19.5 kHz");
+    CHECK (toText (*find ("high_cut"), 19500.01) == "Off");
+    CHECK (toText (*find ("decay"), 59.49) == "59 s");
+    CHECK (toText (*find ("decay"), 59.5) == "∞");
+}

@@ -38,16 +38,23 @@ Report analyse (const Audio& a)
     while (first < n && energy[first] <= 0.0)
         ++first;
 
+    // Integration alone can cross the threshold solely because the file ends.
+    // Require the final frame to have fallen 60 dB from the loudest frame too.
+    const double ratio = std::pow (10.0, -kDecayDropDb / 10.0);
+    if (energy.back() > *std::max_element (energy.begin(), energy.end()) * ratio)
+        return r;
+
     // Backward integration, in place: energy[i] becomes the energy from i to the end.
     for (std::size_t i = n - 1; i-- > 0;)
         energy[i] += energy[i + 1];
 
     const double total = energy[first];
-    const double limit = total * std::pow (10.0, -kDecayDropDb / 10.0);
+    const double limit = total * ratio;
     std::size_t i = first;
     while (i < n && energy[i] > limit)
         ++i;
-    r.decay60Seconds = static_cast<double> (i - first) / a.sampleRate;
+    if (i < n)
+        r.decay60Seconds = static_cast<double> (i - first) / a.sampleRate;
     return r;
 }
 

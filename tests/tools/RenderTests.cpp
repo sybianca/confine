@@ -9,6 +9,7 @@
 #include <cstring>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <sstream>
 
 #include "Cli.h"
@@ -161,4 +162,44 @@ TEST_CASE ("report: silence gives null levels, a long tail gives its duration")
     REQUIRE (rt.decay60Seconds.has_value());
     // Backward-integrated energy of an exponential falls 60 dB at T60 + a small offset: stay within 2 %.
     CHECK (*rt.decay60Seconds == Catch::Approx (0.5).epsilon (0.02));
+}
+
+TEST_CASE ("regression sustained tone has no measured decay")
+{
+    Audio a;
+    a.sampleRate = 48000;
+    a.channels = { std::vector<float> (48000, 1.f) };
+    CHECK_FALSE (analyse (a).decay60Seconds.has_value());
+}
+
+TEST_CASE ("regression non-finite WAV input fails without a JSON report")
+{
+    for (float value : { std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity() })
+    {
+        auto a = impulse (100, 48000);
+        a.channels[1][11] = value;
+        std::string err;
+        REQUIRE (writeWavFloat32 (tmp ("invalid.wav"), a, err));
+        const auto r = cli ({ "confine-render", tmp ("invalid.wav"), tmp ("invalid-out.wav") });
+        CHECK (r.code == 1);
+        CHECK (r.out.empty());
+        CHECK_FALSE (r.err.empty());
+    }
+}
+
+TEST_CASE ("CLI applies physical values and splits the last partial block")
+{
+    std::string err;
+    REQUIRE (writeWavFloat32 (tmp ("blocks.wav"), impulse (15, 48000), err));
+    std::ostringstream out, errors;
+    std::vector<int> sizes;
+    const auto observe = [&] (const confine::Engine& engine, int frames)
+    {
+        sizes.push_back (frames);
+        CHECK (engine.getParameter ("high_cut") == 8000.0);
+        CHECK (engine.getParameter ("freeze") == 1.0);
+    };
+    REQUIRE (runCli ({ "confine-render", tmp ("blocks.wav"), tmp ("blocks-out.wav"), "--block", "7",
+                       "--set", "high_cut=8 kHz", "--set", "freeze=yes" }, out, errors, observe) == 0);
+    CHECK (sizes == std::vector<int> { 7, 7, 1 });
 }
