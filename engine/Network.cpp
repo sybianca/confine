@@ -105,11 +105,15 @@ void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
     angle_.reset (angle);
     cos_ = std::cos (angle);
     sin_ = std::sin (angle);
+    diffuser_[0].prepare (sampleRate, kLeftDiffusionMs, s.densityPercent);
+    diffuser_[1].prepare (sampleRate, kRightDiffusionMs, s.densityPercent);
 }
 
 void Network::setTargets (const Settings& s) noexcept
 {
     angle_.setTarget (static_cast<float> (kQuarterPi * s.densityPercent / 100.0), rampLength_);
+    diffuser_[0].setDensity (s.densityPercent, rampLength_);
+    diffuser_[1].setDensity (s.densityPercent, rampLength_);
     wanted_ = lengthsFor (s);
     const bool toneChanged = s.decaySeconds != decaySeconds_ || s.lowDecayPercent != lowDecayPercent_
                              || s.highDecayPercent != highDecayPercent_;
@@ -185,7 +189,7 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
 
     applyFeedbackMatrix (feedback, cos_, sin_);
 
-    const float in[2] = { inLeft, inRight };
+    const float in[2] = { diffuser_[0].process (inLeft), diffuser_[1].process (inRight) };
     for (int i = 0; i < kNumLines; ++i)
         memory_[static_cast<std::size_t> (i * capacity_ + write_)] = feedback[i] + lineSign (i) * kTapGain * in[i & 1];
 

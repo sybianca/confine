@@ -76,10 +76,12 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - De 25 à 100 %, la durée mesurée à 100 Hz et à 10 kHz suit le réglage à 15 % près, si Decay × réglage ≥ 8 × Size ([ADR 0005](adr/0005-duree-des-bandes.md))
   - Spread au moins 1 % à 10 kHz, au moins 25 % à 100 Hz
   - Aucune combinaison ne fait croître le niveau
-- [ ] **CONF-13 Adoucir l’attaque par la diffusion**
+- [x] **CONF-13 Adoucir l’attaque par la diffusion**
 
   En tant que musicien, je veux une traîne lisse quand Density est haute.
-  - À Density 0, la diffusion n’ajoute aucune réponse audible : coefficient nul
+  - À Density 0, la diffusion n’ajoute aucune réponse audible : coefficient nul, étage contourné, entrée rendue identique bit à bit ([ADR 0006](adr/0006-diffusion-de-l-entree.md))
+  - À Density 100, l’étage conserve l’énergie à 0,01 dB près, et les critères de durée de CONF-11 et CONF-12 tiennent avec la diffusion
+  - Un balayage de Density de 0 à 100 et retour en 1 s ne crée pas de clic
   - À Density 100, aucune résonance métallique à l’écoute d’une caisse claire (vérification manuelle)
 - [ ] **CONF-14 Décaler le départ**
 

@@ -68,6 +68,7 @@ Le son direct contourne l’effet. À Shape négatif, la montée rejoint la sort
 7. **Decay infini.** Les gains passent à 1 et l’entrée reste ouverte. Un écrêtage doux dans chaque ligne borne l’énergie.
 8. **Changement de Size ou Spread.** Fondu de 50 ms entre deux têtes de lecture, sans glissement de hauteur.
 9. **Modulation.** Depth fixe l’écart de hauteur maximal en cents. L’excursion est limitée à 20 ms et au quart de la ligne ; l’affichage donne l’écart réellement obtenu.
+10. **Diffusion.** Avant le réseau, quatre passe-tout de Schroeder en série par canal, de 0,7 à 8 ms ([ADR 0006](adr/0006-diffusion-de-l-entree.md)). Le coefficient vaut `0,5 × Density` et le signal diffusé se mêle au signal sec à puissance constante, selon Density. À 0 %, l’entrée traverse l’étage telle quelle, sans retard.
 
 ### Ce que le prototype a montré
 
@@ -151,6 +152,7 @@ Une machine vérifie les seuils ; vous validez le son. Aucun test ne remplace l�
 | --- | --- | --- |
 | Justesse de Decay | 5 % dès 2 s, 12 % en dessous, si Decay ≥ 8 × Size et Spread ≥ 1 % ([ADR 0004](adr/0004-mesure-de-la-duree.md)) | Rendu d’impulsion |
 | Justesse de Low et High decay | 15 % à 100 Hz et 10 kHz, dans le domaine de l’[ADR 0005](adr/0005-duree-des-bandes.md) | Rendu d’impulsion filtré |
+| Diffusion | À Density 0, l’entrée ressort identique bit à bit ; à 100, l’énergie est conservée à 0,01 dB ([ADR 0006](adr/0006-diffusion-de-l-entree.md)) | Rendu d’impulsion |
 | Tenue de Freeze | 0,5 dB sur 60 s | Rendu long |
 | Crête en infini | +6 dBFS avant Output | Bruit à pleine échelle, 10 min |
 | Charge sur M4, 48 kHz, 128 échantillons | 5 % d’un cœur performant | Banc de mesure |

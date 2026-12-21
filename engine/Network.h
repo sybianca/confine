@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <vector>
 
+#include "Diffuser.h"
 #include "FdnMatrix.h"
 #include "Ramp.h"
 #include "Shelf.h"
@@ -67,6 +68,7 @@ private:
     int fadePosition_ = 0;
     bool fading_ = false;
 
+    std::array<Diffuser, 2> diffuser_; // left, right: Density 0 bypasses them
     Ramp angle_;
     float cos_ = 1.0f, sin_ = 0.0f;
     int rampLength_ = 1;
