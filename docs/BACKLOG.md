@@ -101,10 +101,10 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   En tant que musicien, je veux automatiser tout réglage en pleine lecture.
   - Un balayage complet en 1 s de chaque paramètre, sur un sinus, ne crée pas de discontinuité
   - Size et Spread changent en fondu de 50 ms, sans glissement de hauteur ([ADR 0009](adr/0009-automation-sans-clic.md))
-- [ ] **CONF-17 Faire bouger la traîne**
+- [x] **CONF-17 Faire bouger la traîne**
 
   En tant que musicien, je veux animer la traîne sans la désaccorder par surprise.
-  - L’écart de hauteur mesuré ne dépasse jamais Depth
+  - L’écart de hauteur mesuré ne dépasse jamais Depth ([ADR 0010](adr/0010-modulation.md))
   - Les 16 lignes ont des phases différentes
   - Depth à 0 coupe totalement la modulation
 - [ ] **CONF-18 Première écoute**

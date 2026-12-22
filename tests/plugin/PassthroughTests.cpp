@@ -148,6 +148,7 @@ TEST_CASE ("parameters reach the engine and the tail length follows Decay")
     setReal (p, "spread", 0.0f);
     setReal (p, "density", 0.0f);
     setReal (p, "size", 50.0f);
+    setReal (p, "mod_depth", 0.0f);
     p.prepareToPlay (48000.0, 4800);
     juce::AudioBuffer<float> buf (2, 4800);
     buf.clear();

@@ -76,7 +76,7 @@ TEST_CASE ("the first sound of the effect arrives at Pre-delay plus the shortest
                 {
                     CAPTURE (rate, preMs, spread, density);
                     Engine e;
-                    setup (e, { { "mix", 100 }, { "size", kSizeMs }, { "spread", spread }, { "density", density }, { "pre_delay", preMs } }, rate);
+                    setup (e, { { "mix", 100 }, { "size", kSizeMs }, { "spread", spread }, { "density", density }, { "pre_delay", preMs }, { "mod_depth", 0 } }, rate);
                     Stereo in (static_cast<std::size_t> (samplesFor (preMs + 2.0 * kSizeMs, rate))), out (in.l.size());
                     in.l[0] = in.r[0] = 1.0f;
                     run (e, in, out, 0, in.l.size());

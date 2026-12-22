@@ -146,7 +146,7 @@ TEST_CASE ("Density 100 spreads the first echo of the network, Density 0 leaves 
     {
         Engine e;
         for (const auto& [id, v] : std::vector<std::pair<const char*, double>> { { "mix", 100 }, { "spread", 0 }, { "density", density },
-                                                                                { "size", 200 }, { "decay", 8 }, { "low_decay", 100 }, { "high_decay", 100 } })
+                                                                                { "size", 200 }, { "decay", 8 }, { "low_decay", 100 }, { "high_decay", 100 }, { "mod_depth", 0 } })
             REQUIRE (e.setParameter (id, v));
         e.prepare (48000.0, 512);
         std::vector<float> in (24000, 0.0f), out (24000, 0.0f);
@@ -180,7 +180,8 @@ TEST_CASE ("Spread 0, Density 0: nothing but the echoes, one sample each")
     constexpr int kSizeMs = 100, kRate = 48000, kSeconds = 2;
     Engine e;
     for (const auto& [id, v] : std::vector<std::pair<const char*, double>> { { "mix", 100 }, { "spread", 0 }, { "density", 0 },
-                                                                            { "size", kSizeMs }, { "decay", 8 }, { "low_decay", 100 }, { "high_decay", 100 } })
+                                                                            { "size", kSizeMs }, { "decay", 8 }, { "low_decay", 100 }, { "high_decay", 100 },
+                                                                            { "mod_depth", 0 } })
         REQUIRE (e.setParameter (id, v));
     e.prepare (kRate, 512);
     std::vector<float> in (kRate * kSeconds, 0.0f), left (in.size(), 0.0f), right (in.size(), 0.0f);

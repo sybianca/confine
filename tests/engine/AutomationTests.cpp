@@ -29,7 +29,7 @@ constexpr double kClickLimitDbfs = -70.0; // ADR 0009
 constexpr double kSettleSeconds = 4.0, kSweepSeconds = 1.0, kAfterSeconds = 1.0;
 
 // No effect yet: the story that wires one up has to take it off this list, and it is then tested.
-constexpr std::array<std::string_view, 6> kNotWiredYet { "pre_delay_sync", "shape", "size_sync", "freeze", "mod_rate", "mod_depth" };
+constexpr std::array<std::string_view, 4> kNotWiredYet { "pre_delay_sync", "shape", "size_sync", "freeze" };
 
 struct Stereo
 {
@@ -170,6 +170,7 @@ Stereo renderLines (double rate, const Stereo& in, double size, double spread, c
     e.setParameter ("mix", 100.0);
     e.setParameter ("pre_delay", 0.0);
     e.setParameter ("density", 0.0);
+    e.setParameter ("mod_depth", 0.0); // the crossfade alone (ADR 0010)
     e.setParameter ("size", size);
     e.setParameter ("spread", spread);
     e.prepare (rate, static_cast<int> (kBlock));

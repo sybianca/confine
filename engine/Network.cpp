@@ -12,6 +12,7 @@ constexpr double kFadeMs = 50.0;          // Size or Spread change: crossfade be
 constexpr double kRampMs = 20.0;          // Decay, Low decay, High decay and Density smoothing.
 constexpr double kSpreadRatio = 12.0;     // At Spread 100 % the shortest line is Size / 12.
 constexpr int kMinLengthSamples = 8;
+constexpr int kInterpolationPoints = 4;
 constexpr double kDecayDropDb = 60.0;
 constexpr double kLowCornerHz = 250.0;    // SPEC.md rule 4
 constexpr double kHighCornerHz = 4000.0;
@@ -43,7 +44,7 @@ Network::Lengths Network::lengthsFor (const Settings& s) const noexcept
     for (std::size_t i = 0; i < result.size(); ++i)
     {
         const double ms = s.sizeMs * std::exp (-spread * std::log (kSpreadRatio) * kLinePosition[i]);
-        result[i] = std::clamp (samplesFor (ms, sampleRate_), kMinLengthSamples, capacity_ - 1);
+        result[i] = std::clamp (samplesFor (ms, sampleRate_), kMinLengthSamples, maxLength_);
     }
     return result;
 }
@@ -74,7 +75,10 @@ void Network::retargetShelves (const Lengths& lengths, int samples) noexcept
 void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
 {
     sampleRate_ = sampleRate;
-    capacity_ = std::max (samplesFor (maxSizeMs, sampleRate), kMinLengthSamples) + 1;
+    maxLength_ = std::max (samplesFor (maxSizeMs, sampleRate), kMinLengthSamples);
+    // Past the longest line: the modulation excursion and the samples the interpolation reads around it.
+    capacity_ = maxLength_ + static_cast<int> (std::ceil (Modulation::kMaxExcursionSeconds * sampleRate)) + kInterpolationPoints;
+    modulation_.prepare (sampleRate, s.depthCents, s.rateHz);
     memory_.assign (static_cast<std::size_t> (capacity_) * kNumLines, 0.0f);
     write_ = 0;
     fadeLength_ = std::max (1, samplesFor (kFadeMs, sampleRate));
@@ -111,6 +115,7 @@ void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
 
 void Network::setTargets (const Settings& s) noexcept
 {
+    modulation_.setTargets (s.depthCents, s.rateHz);
     angle_.setTarget (static_cast<float> (kQuarterPi * s.densityPercent / 100.0), rampLength_);
     diffuser_[0].setDensity (s.densityPercent, rampLength_);
     diffuser_[1].setDensity (s.densityPercent, rampLength_);
@@ -143,6 +148,27 @@ void Network::startFade() noexcept
     retargetShelves (next_, fadeLength_); // the cuts follow the lengths over the same fade
 }
 
+// The output of a line, read where the modulation puts it: cubic (four-point Lagrange) interpolation.
+// The delay stays above three quarters of the line, so all four samples are already written.
+float Network::movedTap (int line, int length) const noexcept
+{
+    const double delay = length + modulation_.offset (line, length);
+    const int whole = static_cast<int> (delay);
+    const auto t = static_cast<float> (delay - whole);
+    const float* ring = memory_.data() + static_cast<std::size_t> (line) * static_cast<std::size_t> (capacity_);
+    int index = write_ - (whole - 1); // one sample newer than the delay
+    if (index < 0)
+        index += capacity_;
+    float x[kInterpolationPoints];
+    for (float& sample : x)
+    {
+        sample = ring[index];
+        index = index == 0 ? capacity_ - 1 : index - 1;
+    }
+    const float tm = t - 1.0f, tmm = t - 2.0f, tp = t + 1.0f;
+    return -t * tm * tmm / 6.0f * x[0] + tp * tm * tmm / 2.0f * x[1] - tp * t * tmm / 2.0f * x[2] + tp * t * tm / 6.0f * x[3];
+}
+
 void Network::process (float inLeft, float inRight, float& outLeft, float& outRight) noexcept
 {
     // A change that arrives during a fade waits for it to finish.
@@ -154,6 +180,8 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
         cos_ = std::cos (angle);
         sin_ = std::sin (angle);
     }
+    modulation_.advance();
+    const bool modulated = modulation_.active();
     const float mix = fading_ ? static_cast<float> (++fadePosition_) / static_cast<float> (fadeLength_) : 0.0f;
 
     const auto read = [this] (int line, int length) noexcept
@@ -176,6 +204,13 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
             const float incoming = read (i, next_[line]);
             tap += mix * (incoming - tap);
             looped += mix * (incoming * nextGain_[line].next() - looped);
+        }
+        // What is heard may move; what goes round the loop (`looped`) never does.
+        if (modulated)
+        {
+            tap = movedTap (i, current_[line]);
+            if (fading_)
+                tap += mix * (movedTap (i, next_[line]) - tap);
         }
         out[i & 1] += lineSign (i) * tap;
 

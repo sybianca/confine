@@ -26,10 +26,11 @@ struct Setting
 };
 
 // Response of the effect alone to an impulse on both inputs.
-Audio impulseResponse (const Setting& s, double seconds)
+Audio impulseResponse (const Setting& s, double seconds, double depthCents = 8.0)
 {
     confine::Engine engine;
     engine.setParameter ("pre_delay", 0.0); // echo positions are counted from the impulse
+    engine.setParameter ("mod_depth", depthCents);
     engine.setParameter ("size", s.sizeMs);
     engine.setParameter ("spread", s.spreadPercent);
     engine.setParameter ("density", s.densityPercent);
@@ -85,7 +86,7 @@ void forEachEcho (double densityPercent, Check&& check)
             for (const double decayS : { 2.0, 8.0, 30.0 })
             {
                 const auto length = static_cast<std::size_t> (std::lround (sizeMs * rate / 1000.0));
-                const auto audio = impulseResponse ({ rate, sizeMs, 0.0, densityPercent, decayS }, decayS + 2.0 * sizeMs / 1000.0);
+                const auto audio = impulseResponse ({ rate, sizeMs, 0.0, densityPercent, decayS }, decayS + 2.0 * sizeMs / 1000.0, 0.0); // exact echo levels: still lines (ADR 0010)
                 const double first = echoEnergy (audio, length, 1);
                 INFO ("rate " << rate << ", size " << sizeMs << " ms, density " << densityPercent << " %, decay " << decayS << " s");
                 REQUIRE (first > 0.0);

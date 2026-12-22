@@ -101,7 +101,7 @@ TEST_CASE ("Spread 0, Density 0: one echo every Size, within one sample")
             const int echoes = 3;
             const auto n = static_cast<std::size_t> (period * (echoes + 0.5));
             const auto out = render ({ { "mix", 100 }, { "pre_delay", 0 }, { "spread", 0 }, { "density", 0 }, { "size", sizeMs }, { "decay", 8 },
-                                       { "low_decay", 100 }, { "high_decay", 100 } },
+                                       { "low_decay", 100 }, { "high_decay", 100 }, { "mod_depth", 0 } },
                                      impulse (n), sr);
             std::vector<std::size_t> hits;
             for (std::size_t i = 0; i < n; ++i)
@@ -123,7 +123,7 @@ TEST_CASE ("Spread 0, Density 0: one echo every Size, within one sample")
 
 TEST_CASE ("Spread 100 %: the shortest line is one twelfth of Size")
 {
-    const auto out = render ({ { "mix", 100 }, { "pre_delay", 0 }, { "spread", 100 }, { "density", 0 }, { "size", 1200 } }, impulse (10000));
+    const auto out = render ({ { "mix", 100 }, { "pre_delay", 0 }, { "spread", 100 }, { "density", 0 }, { "size", 1200 }, { "mod_depth", 0 } }, impulse (10000));
     std::size_t first = 0;
     while (first < out.size() && std::abs (out.l[first]) + std::abs (out.r[first]) <= 1e-6f)
         ++first;
