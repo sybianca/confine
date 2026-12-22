@@ -73,8 +73,9 @@ TEST_CASE ("the pitch moves as far as Depth and no further, within 20 ms and a q
                     Modulation m;
                     m.prepare (rate, cents, hz);
                     auto previous = offsetsNow (m, length);
-                    // One period, or two seconds of it at the slowest rates.
-                    const auto samples = static_cast<std::size_t> (rate * std::max (2.0, std::min (25.0, 1.0 / hz)));
+                    // One period, between 2 and 25 s. Not written as std::max (2.0, std::min (25.0, 1.0 / hz)):
+                    // MSVC 19.52 /O2 compiles that into a read through a wild pointer.
+                    const auto samples = static_cast<std::size_t> (rate * std::clamp (1.0 / hz, 2.0, 25.0));
                     const Motion got = follow (m, length, samples, previous);
 
                     const double limit = std::min (kMaxExcursionSeconds * rate, 0.25 * length);
