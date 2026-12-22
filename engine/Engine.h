@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The audio engine: parameter values, the delay network and the dry/wet mix. No JUCE here.
+// The audio engine: parameter values, the delay network, the tone and width of the effect, the dry/wet
+// mix and the output gain. No JUCE here.
 // Everything the audio thread needs is reserved in the constructor or in prepare().
 #pragma once
 
 #include <array>
 #include <string_view>
 
+#include "Cut.h"
 #include "Network.h"
 #include "ParamTable.h"
 #include "PreDelay.h"
@@ -41,8 +43,11 @@ private:
 
     PreDelay preDelay_; // effect input only: the dry signal never goes through it
     Network network_;
-    Ramp wetAmount_; // Mix, forced to 0 by Bypass
-    int mixRampLength_ = 1;
+    Cut lowCut_, highCut_; // on the effect only
+    Ramp width_;           // of the effect: 0 = mono, 1 = as the network gives it
+    Ramp wetAmount_;       // Mix, forced to 0 by Bypass
+    Ramp outputGain_;      // Output, forced to unity by Bypass
+    int levelRampLength_ = 1;
     bool prepared_ = false;
     double sampleRate_ = 48000.0;
 };

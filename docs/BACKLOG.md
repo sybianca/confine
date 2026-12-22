@@ -89,13 +89,13 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - Le premier son de l’effet arrive à Pre-delay plus la ligne la plus courte, à un échantillon près ([ADR 0003](adr/0003-reseau-d-echos.md))
   - Le son direct n’est jamais retardé, et la latence annoncée est nulle
   - Changer Pre-delay pendant la lecture ne crée pas de clic et ne fait pas glisser la hauteur ([ADR 0007](adr/0007-pre-delai.md))
-- [ ] **CONF-15 Doser l’effet dans le mixage**
+- [x] **CONF-15 Doser l’effet dans le mixage**
 
   En tant que mixeur, je veux filtrer, élargir et mélanger l’effet.
   - Mix à 0 % rend l’entrée intacte, à 100 % l’effet seul
   - Width à 0 % donne deux canaux identiques pour l’effet
   - Output règle le niveau final de −24 à +12 dB
-  - Low cut et High cut n’agissent que sur l’effet, et Off les retire du calcul
+  - Low cut et High cut n’agissent que sur l’effet, et Off les retire du calcul ([ADR 0008](adr/0008-timbre-largeur-et-niveau.md))
 - [ ] **CONF-16 Tourner les boutons sans clic**
 
   En tant que musicien, je veux automatiser tout réglage en pleine lecture.

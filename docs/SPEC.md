@@ -70,6 +70,7 @@ Le son direct contourne l’effet. À Shape négatif, la montée rejoint la sort
 9. **Modulation.** Depth fixe l’écart de hauteur maximal en cents. L’excursion est limitée à 20 ms et au quart de la ligne ; l’affichage donne l’écart réellement obtenu.
 10. **Diffusion.** Avant le réseau, quatre passe-tout de Schroeder en série par canal, de 0,7 à 8 ms ([ADR 0006](adr/0006-diffusion-de-l-entree.md)). Le coefficient vaut `0,5 × Density` et le signal diffusé se mêle au signal sec à puissance constante, selon Density. À 0 %, l’entrée traverse l’étage telle quelle, sans retard.
 11. **Pré-délai.** Seule l’entrée de l’effet est retardée, avant la diffusion. Un changement de Pre-delay fond en 50 ms entre deux têtes de lecture, sans glissement de hauteur ([ADR 0007](adr/0007-pre-delai.md)). La traîne annoncée à l’hôte vaut Pre-delay plus Decay.
+12. **Timbre, largeur et niveau.** Sur l’effet seul : Low cut et High cut à 12 dB par octave, retirés du calcul sur Off, puis Width en mid/side, qui garde la somme mono. Output s’applique en dernier, son direct compris ([ADR 0008](adr/0008-timbre-largeur-et-niveau.md)).
 
 ### Ce que le prototype a montré
 

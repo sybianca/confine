@@ -8,7 +8,9 @@ namespace confine
 {
 namespace
 {
-constexpr double kMixRampMs = 20.0;       // Mix and Bypass smoothing.
+constexpr double kLevelRampMs = 20.0;     // Mix, Width, Output and Bypass smoothing.
+// A host's "0 dB" comes back from its normalised float a hair off: snap it, so that unity stays bit exact.
+constexpr double kOutputUnityToleranceDb = 0.001;
 constexpr float kNetworkInputLimit = 64.0f; // +36 dBFS: keeps a wild input from overflowing the loop.
 
 constexpr std::size_t indexOf (std::string_view id)
@@ -26,12 +28,39 @@ constexpr auto kDensity = indexOf ("density");
 constexpr auto kDecay = indexOf ("decay");
 constexpr auto kLowDecay = indexOf ("low_decay");
 constexpr auto kHighDecay = indexOf ("high_decay");
+constexpr auto kLowCut = indexOf ("low_cut");
+constexpr auto kHighCut = indexOf ("high_cut");
+constexpr auto kWidth = indexOf ("width");
 constexpr auto kMix = indexOf ("mix");
+constexpr auto kOutput = indexOf ("output");
 constexpr auto kBypass = indexOf ("bypass");
 
 float wetTarget (double mixPercent, double bypass) noexcept
 {
     return bypass >= 0.5 ? 0.0f : static_cast<float> (mixPercent / 100.0);
+}
+
+bool lowCutOff (double hz) noexcept { return hz < params::kLowCutOffBelowHz; }
+bool highCutOff (double hz) noexcept { return hz > params::kHighCutOffAboveHz; }
+
+float widthTarget (double percent) noexcept { return static_cast<float> (percent / 100.0); }
+
+float outputTarget (double decibels, double bypass) noexcept
+{
+    if (bypass >= 0.5 || std::abs (decibels) < kOutputUnityToleranceDb)
+        return 1.0f;
+    return static_cast<float> (std::pow (10.0, decibels / 20.0));
+}
+
+// Mid/side width: the mono sum never changes. At exactly 1 the samples are not touched.
+void applyWidth (float& left, float& right, float width) noexcept
+{
+    if (width == 1.0f)
+        return;
+    const float mid = 0.5f * (left + right);
+    const float side = 0.5f * (left - right) * width;
+    left = mid + side;
+    right = mid - side;
 }
 
 float toNetwork (float x) noexcept
@@ -64,8 +93,13 @@ void Engine::prepare (double sampleRate, int)
     sampleRate_ = sampleRate;
     preDelay_.prepare (sampleRate, params::kAll[kPreDelay].max, std::get<kPreDelay> (values_));
     network_.prepare (sampleRate, params::kAll[kSize].max, networkSettings());
-    mixRampLength_ = std::max (1, static_cast<int> (std::lround (kMixRampMs * sampleRate / 1000.0)));
+    levelRampLength_ = std::max (1, static_cast<int> (std::lround (kLevelRampMs * sampleRate / 1000.0)));
+    const double lowCutHz = std::get<kLowCut> (values_), highCutHz = std::get<kHighCut> (values_);
+    lowCut_.prepare (Cut::Type::lowCut, sampleRate, lowCutHz, lowCutOff (lowCutHz));
+    highCut_.prepare (Cut::Type::highCut, sampleRate, highCutHz, highCutOff (highCutHz));
+    width_.reset (widthTarget (std::get<kWidth> (values_)));
     wetAmount_.reset (wetTarget (std::get<kMix> (values_), std::get<kBypass> (values_)));
+    outputGain_.reset (outputTarget (std::get<kOutput> (values_), std::get<kBypass> (values_)));
     prepared_ = true;
 }
 
@@ -105,7 +139,12 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
     {
         preDelay_.setDelayMs (std::get<kPreDelay> (values_));
         network_.setTargets (networkSettings());
-        wetAmount_.setTarget (wetTarget (std::get<kMix> (values_), std::get<kBypass> (values_)), mixRampLength_);
+        const double lowCutHz = std::get<kLowCut> (values_), highCutHz = std::get<kHighCut> (values_);
+        lowCut_.setTarget (lowCutHz, lowCutOff (lowCutHz));
+        highCut_.setTarget (highCutHz, highCutOff (highCutHz));
+        width_.setTarget (widthTarget (std::get<kWidth> (values_)), levelRampLength_);
+        wetAmount_.setTarget (wetTarget (std::get<kMix> (values_), std::get<kBypass> (values_)), levelRampLength_);
+        outputGain_.setTarget (outputTarget (std::get<kOutput> (values_), std::get<kBypass> (values_)), levelRampLength_);
     }
 
     for (int n = 0; n < numSamples; ++n)
@@ -114,22 +153,27 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
         const float dry[2] = { inLeft[n], inRight[n] };
         float wet[2] = { 0.0f, 0.0f };
         float amount = 0.0f;
+        float gain = 1.0f;
         if (prepared_)
         {
             float effect[2] = { toNetwork (dry[0]), toNetwork (dry[1]) };
             preDelay_.process (effect[0], effect[1]);
             network_.process (effect[0], effect[1], wet[0], wet[1]);
+            lowCut_.process (wet[0], wet[1]);
+            highCut_.process (wet[0], wet[1]);
+            applyWidth (wet[0], wet[1], width_.next());
             amount = wetAmount_.next();
+            gain = outputGain_.next();
         }
         for (int c = 0; c < 2; ++c)
         {
             // The ends are exact: no arithmetic touches the signal that passes through.
+            float mixed = dry[c] + amount * (wet[c] - dry[c]);
             if (amount <= 0.0f)
-                out[c][n] = dry[c];
+                mixed = dry[c];
             else if (amount >= 1.0f)
-                out[c][n] = wet[c];
-            else
-                out[c][n] = dry[c] + amount * (wet[c] - dry[c]);
+                mixed = wet[c];
+            out[c][n] = gain == 1.0f ? mixed : mixed * gain;
         }
     }
 }
