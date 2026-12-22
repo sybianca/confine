@@ -35,4 +35,13 @@ Installed on the developer's machine to validate the plug-in. Nothing from them 
 | [clap-validator](https://github.com/free-audio/clap-validator) | 0.4.1 | MIT |
 | `auval` | macOS system tool | Apple |
 
+## Continuous integration, not distributed
+
+Used by `.github/workflows/ci.yml` to shorten builds. Nothing from them is in the binaries.
+
+| Tool | Version | Licence |
+| --- | --- | --- |
+| [ccache](https://github.com/ccache/ccache) | the one Homebrew and Ubuntu provide | GPL-3.0-or-later |
+| [actions/cache](https://github.com/actions/cache) | v6 | MIT |
+
 Full licence texts of the files kept in the repository are in [`docs/licenses/`](docs/licenses/).
