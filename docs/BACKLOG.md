@@ -107,12 +107,13 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - L’écart de hauteur mesuré ne dépasse jamais Depth ([ADR 0010](adr/0010-modulation.md))
   - Les 16 lignes ont des phases différentes
   - Depth à 0 coupe totalement la modulation
-- [ ] **CONF-18 Première écoute**
+- [x] **CONF-18 Première écoute**
 
   En tant que responsable du projet, je veux juger le moteur avant d’aller plus loin.
   - Six sources rendues : caisse claire, voix, guitare, piano, synthé tenu, mix complet
   - Pour chacune : pièce courte, échos, nappe longue
   - Vos remarques deviennent des stories
+  - Écoute du 22 décembre 2026 sur six sources synthétisées (`scripts/render_listening.py`) : rien à corriger
 
 ## J2 États extrêmes
 
