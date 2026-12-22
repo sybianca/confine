@@ -144,6 +144,7 @@ TEST_CASE ("parameters reach the engine and the tail length follows Decay")
     ConfineProcessor p;
     REQUIRE (configure (p, juce::AudioChannelSet::stereo(), 48000.0, 4800));
     setReal (p, "mix", 100.0f);
+    setReal (p, "pre_delay", 0.0f);
     setReal (p, "spread", 0.0f);
     setReal (p, "density", 0.0f);
     setReal (p, "size", 50.0f);
@@ -158,5 +159,6 @@ TEST_CASE ("parameters reach the engine and the tail length follows Decay")
     CHECK (std::abs (buf.getSample (0, 2400) - 1.0f) < 1.0e-3f);
 
     setReal (p, "decay", 12.0f);
-    CHECK (std::abs (p.getTailLengthSeconds() - 12.0) < 1.0e-3);
+    setReal (p, "pre_delay", 500.0f);
+    CHECK (std::abs (p.getTailLengthSeconds() - 12.5) < 1.0e-3);
 }

@@ -19,6 +19,7 @@ constexpr std::size_t indexOf (std::string_view id)
     return params::kAll.size(); // out of range: std::get below would not compile
 }
 
+constexpr auto kPreDelay = indexOf ("pre_delay");
 constexpr auto kSize = indexOf ("size");
 constexpr auto kSpread = indexOf ("spread");
 constexpr auto kDensity = indexOf ("density");
@@ -45,9 +46,9 @@ Engine::Engine()
         values_[i] = params::kAll[i].def;
 }
 
-double Engine::tailSeconds (double decay) noexcept
+double Engine::tailSeconds (double decay, double preDelayMs) noexcept
 {
-    return std::min (decay, params::kAll[kDecay].max);
+    return preDelayMs / 1000.0 + std::min (decay, params::kAll[kDecay].max);
 }
 
 Network::Settings Engine::networkSettings() const noexcept
@@ -61,6 +62,7 @@ Network::Settings Engine::networkSettings() const noexcept
 void Engine::prepare (double sampleRate, int)
 {
     sampleRate_ = sampleRate;
+    preDelay_.prepare (sampleRate, params::kAll[kPreDelay].max, std::get<kPreDelay> (values_));
     network_.prepare (sampleRate, params::kAll[kSize].max, networkSettings());
     mixRampLength_ = std::max (1, static_cast<int> (std::lround (kMixRampMs * sampleRate / 1000.0)));
     wetAmount_.reset (wetTarget (std::get<kMix> (values_), std::get<kBypass> (values_)));
@@ -101,6 +103,7 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
 
     if (prepared_)
     {
+        preDelay_.setDelayMs (std::get<kPreDelay> (values_));
         network_.setTargets (networkSettings());
         wetAmount_.setTarget (wetTarget (std::get<kMix> (values_), std::get<kBypass> (values_)), mixRampLength_);
     }
@@ -113,7 +116,9 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
         float amount = 0.0f;
         if (prepared_)
         {
-            network_.process (toNetwork (dry[0]), toNetwork (dry[1]), wet[0], wet[1]);
+            float effect[2] = { toNetwork (dry[0]), toNetwork (dry[1]) };
+            preDelay_.process (effect[0], effect[1]);
+            network_.process (effect[0], effect[1], wet[0], wet[1]);
             amount = wetAmount_.next();
         }
         for (int c = 0; c < 2; ++c)

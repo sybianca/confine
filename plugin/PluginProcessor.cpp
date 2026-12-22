@@ -38,7 +38,8 @@ void ConfineProcessor::updateEngine() noexcept
 double ConfineProcessor::getTailLengthSeconds() const
 {
     const auto* decay = apvts.getRawParameterValue ("decay");
-    return confine::Engine::tailSeconds (static_cast<double> (decay->load()));
+    const auto* preDelay = apvts.getRawParameterValue ("pre_delay");
+    return confine::Engine::tailSeconds (static_cast<double> (decay->load()), static_cast<double> (preDelay->load()));
 }
 
 juce::AudioProcessorParameter* ConfineProcessor::getBypassParameter() const

@@ -29,6 +29,7 @@ struct Setting
 Audio impulseResponse (const Setting& s, double seconds)
 {
     confine::Engine engine;
+    engine.setParameter ("pre_delay", 0.0); // echo positions are counted from the impulse
     engine.setParameter ("size", s.sizeMs);
     engine.setParameter ("spread", s.spreadPercent);
     engine.setParameter ("density", s.densityPercent);

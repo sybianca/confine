@@ -8,6 +8,7 @@
 
 #include "Network.h"
 #include "ParamTable.h"
+#include "PreDelay.h"
 #include "Ramp.h"
 
 namespace confine
@@ -30,7 +31,7 @@ public:
     void process (const float* const* in, int numIn, float* const* out, int numOut, int numSamples) noexcept;
 
     // Time the effect takes to die out, for the host. Infinite decay counts as 60 s until CONF-22.
-    static double tailSeconds (double decay) noexcept;
+    static double tailSeconds (double decay, double preDelayMs) noexcept;
 
     double sampleRate() const noexcept { return sampleRate_; }
 
@@ -38,6 +39,7 @@ private:
     std::array<double, params::kAll.size()> values_ {};
     Network::Settings networkSettings() const noexcept;
 
+    PreDelay preDelay_; // effect input only: the dry signal never goes through it
     Network network_;
     Ramp wetAmount_; // Mix, forced to 0 by Bypass
     int mixRampLength_ = 1;

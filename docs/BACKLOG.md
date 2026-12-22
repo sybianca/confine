@@ -83,11 +83,12 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - À Density 100, l’étage conserve l’énergie à 0,01 dB près, et les critères de durée de CONF-11 et CONF-12 tiennent avec la diffusion
   - Un balayage de Density de 0 à 100 et retour en 1 s ne crée pas de clic
   - À Density 100, aucune résonance métallique à l’écoute d’une caisse claire (vérification manuelle)
-- [ ] **CONF-14 Décaler le départ**
+- [x] **CONF-14 Décaler le départ**
 
   En tant que mixeur, je veux laisser passer la voix avant l’effet.
   - Le premier son de l’effet arrive à Pre-delay plus la ligne la plus courte, à un échantillon près ([ADR 0003](adr/0003-reseau-d-echos.md))
   - Le son direct n’est jamais retardé, et la latence annoncée est nulle
+  - Changer Pre-delay pendant la lecture ne crée pas de clic et ne fait pas glisser la hauteur ([ADR 0007](adr/0007-pre-delai.md))
 - [ ] **CONF-15 Doser l’effet dans le mixage**
 
   En tant que mixeur, je veux filtrer, élargir et mélanger l’effet.
