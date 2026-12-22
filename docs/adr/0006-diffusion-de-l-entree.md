@@ -6,7 +6,7 @@ Statut : accepté le 21 décembre 2026, avec le plan de CONF-13. Précise SPEC.m
 
 1. **Quatre passe-tout de Schroeder par canal**, en série, avant le réseau : `v = x − c·d`, `y = d + c·v`. Retards à gauche 0,74, 1,97, 4,03 et 7,97 ms, à droite 0,78, 2,04, 4,15 et 8,12 ms, convertis en échantillons à chaque fréquence.
 2. **Coefficient `0,5 × Density`**, lissé sur 20 ms, avec un mélange sec/diffusé à puissance constante : `cos(a)·x + sin(a)·y`, `a = Density × π/2`. Le mélange est continu, donc à Density faible l'entrée n'est pas remplacée par une copie retardée.
-3. **Density 0** : l'étage rend l'entrée telle quelle, bit à bit, et vide sa mémoire une fois le fondu fini. Il ne garde aucun retard (ADR 0003).
+3. **Density 0** : l'étage rend l'entrée telle quelle, bit à bit. Il n'ajoute aucun retard (ADR 0003). Ses passe-tout continuent de tourner : les vider causait un clic au redémarrage ([ADR 0009](0009-automation-sans-clic.md)).
 
 ## Écart avec le prototype
 

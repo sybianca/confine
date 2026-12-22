@@ -68,7 +68,7 @@ private:
     int fadePosition_ = 0;
     bool fading_ = false;
 
-    std::array<Diffuser, 2> diffuser_; // left, right: Density 0 bypasses them
+    std::array<Diffuser, 2> diffuser_; // left, right: at Density 0 their output is the input
     Ramp angle_;
     float cos_ = 1.0f, sin_ = 0.0f;
     int rampLength_ = 1;

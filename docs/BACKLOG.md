@@ -96,11 +96,11 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - Width à 0 % donne deux canaux identiques pour l’effet
   - Output règle le niveau final de −24 à +12 dB
   - Low cut et High cut n’agissent que sur l’effet, et Off les retire du calcul ([ADR 0008](adr/0008-timbre-largeur-et-niveau.md))
-- [ ] **CONF-16 Tourner les boutons sans clic**
+- [x] **CONF-16 Tourner les boutons sans clic**
 
   En tant que musicien, je veux automatiser tout réglage en pleine lecture.
   - Un balayage complet en 1 s de chaque paramètre, sur un sinus, ne crée pas de discontinuité
-  - Size et Spread changent en fondu de 50 ms, sans glissement de hauteur
+  - Size et Spread changent en fondu de 50 ms, sans glissement de hauteur ([ADR 0009](adr/0009-automation-sans-clic.md))
 - [ ] **CONF-17 Faire bouger la traîne**
 
   En tant que musicien, je veux animer la traîne sans la désaccorder par surprise.

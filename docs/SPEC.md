@@ -156,6 +156,7 @@ Une machine vérifie les seuils ; vous validez le son. Aucun test ne remplace l�
 | Justesse de Low et High decay | 15 % à 100 Hz et 10 kHz, dans le domaine de l’[ADR 0005](adr/0005-duree-des-bandes.md) | Rendu d’impulsion filtré |
 | Diffusion | À Density 0, l’entrée ressort identique bit à bit ; à 100, l’énergie est conservée à 0,01 dB ([ADR 0006](adr/0006-diffusion-de-l-entree.md)) | Rendu d’impulsion |
 | Tenue de Freeze | 0,5 dB sur 60 s | Rendu long |
+| Automation sans clic | Pic au-dessus de 5 kHz sous −70 dBFS, sur un sinus à −12 dBFS ([ADR 0009](adr/0009-automation-sans-clic.md)) | Balayage et sauts de chaque paramètre |
 | Crête en infini | +6 dBFS avant Output | Bruit à pleine échelle, 10 min |
 | Charge sur M4, 48 kHz, 128 échantillons | 5 % d’un cœur performant | Banc de mesure |
 | Mémoire à 192 kHz | 60 Mo par instance | Calcul et mesure |

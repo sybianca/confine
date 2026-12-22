@@ -42,7 +42,6 @@ public:
         memory_.assign (total, 0.0f);
         amount_.reset (static_cast<float> (densityPercent / 100.0));
         updateShares (amount_.value());
-        dirty_ = false;
     }
 
     // Density in %, reached in `rampSamples`.
@@ -51,7 +50,8 @@ public:
         amount_.setTarget (static_cast<float> (percent / 100.0), rampSamples);
     }
 
-    // At Density 0 the input comes back untouched, bit for bit, and the stages are empty.
+    // At Density 0 the input comes back untouched, bit for bit. The stages keep running as plain
+    // delays, so that Density can leave 0 without them starting from silence (a click).
     float process (float x) noexcept
     {
         float amount = amount_.value();
@@ -60,14 +60,6 @@ public:
             amount = amount_.next();
             updateShares (amount);
         }
-        if (amount <= 0.0f)
-        {
-            if (dirty_)
-                clear();
-            return x;
-        }
-        dirty_ = true;
-
         const float coefficient = kMaxDiffusionCoefficient * amount;
         float y = x;
         for (auto& stage : stages_)
@@ -80,7 +72,7 @@ public:
             if (++stage.position == stage.length)
                 stage.position = 0;
         }
-        return dry_ * x + wet_ * y;
+        return amount <= 0.0f ? x : dry_ * x + wet_ * y;
     }
 
 private:
@@ -100,19 +92,10 @@ private:
         wet_ = static_cast<float> (std::sin (angle));
     }
 
-    void clear() noexcept
-    {
-        std::fill (memory_.begin(), memory_.end(), 0.0f);
-        for (auto& stage : stages_)
-            stage.position = 0;
-        dirty_ = false;
-    }
-
     std::vector<float> memory_;
     std::array<Stage, kDiffusionStages> stages_ {};
     Ramp amount_;
     float dry_ = 1.0f, wet_ = 0.0f;
-    bool dirty_ = false; // the stages hold signal
 };
 
 } // namespace confine
