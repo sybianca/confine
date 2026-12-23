@@ -142,12 +142,13 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - Même essai : crête de l’effet sous +6 dBFS avant Output (le prototype atteint +12,7)
   - Hors de ce mode, un signal à −12 dBFS n’est pas coloré : distorsion sous 0,1 %
   - La méthode choisie est consignée dans `docs/adr/`
-- [ ] **CONF-24 Caler au tempo**
+- [x] **CONF-24 Caler au tempo**
 
   En tant que musicien, je veux des échos en noires pointées.
   - Pre-delay et Size suivent un changement de tempo en lecture
   - Une note trop longue est divisée par deux, et la durée réelle est affichée
   - Sans tempo fourni par l’hôte, 120 BPM s’applique
+  - La durée réelle est donnée par le moteur et testée ; son affichage est reporté à J3, CONF-31 ([ADR 0015](adr/0015-calage-au-tempo.md))
 - [ ] **CONF-25 Garantir le temps réel**
 
   En tant que musicien, je veux pouvoir ouvrir dix instances sans craquement.
@@ -168,6 +169,7 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - Comparaison avec `docs/ui/` à 100 % : positions à 2 px près
   - Nette de 75 à 200 %, sur écran Retina et externe
   - La taille est retrouvée à la réouverture
+  - Pre-delay et Size calés affichent leur durée réelle (reporté de CONF-24) ; les 14 notes de SPEC.md sont proposées
 - [ ] **CONF-32 Tracer la réponse**
 
   En tant que musicien, je veux voir la forme de la traîne avant de l’entendre.

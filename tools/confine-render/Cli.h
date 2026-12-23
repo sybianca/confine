@@ -12,7 +12,7 @@
 namespace confine::render
 {
 
-// confine-render in.wav out.wav [--set id=value]... [--block N]
+// confine-render in.wav out.wav [--set id=value]... [--block N] [--bpm N]
 // Writes a stereo 32-bit float WAV and prints a JSON report of the output on `out`.
 // Exit codes: 0 done, 1 file error, 2 usage error.
 using BlockObserver = std::function<void (const Engine&, int)>;

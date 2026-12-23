@@ -38,18 +38,28 @@ void ConfineProcessor::updateEngine() noexcept
 
 double ConfineProcessor::getTailLengthSeconds() const
 {
-    const auto* decay = apvts.getRawParameterValue ("decay");
-    const auto* preDelay = apvts.getRawParameterValue ("pre_delay");
-    const auto* shape = apvts.getRawParameterValue ("shape");
-    const auto* freeze = apvts.getRawParameterValue ("freeze");
-    const double tail = confine::Engine::tailSeconds (static_cast<double> (decay->load()), static_cast<double> (preDelay->load()),
-                                                      static_cast<double> (shape->load()), freeze->load() >= 0.5f);
+    const auto value = [this] (const char* id) { return static_cast<double> (apvts.getRawParameterValue (id)->load()); };
+    const auto preDelay = confine::Engine::preDelayDuration (value ("pre_delay"), value ("pre_delay_sync"),
+                                                             bpm.load (std::memory_order_relaxed));
+    const double tail = confine::Engine::tailSeconds (value ("decay"), preDelay.ms, value ("shape"), value ("freeze") >= 0.5);
     if (! is_clap || std::isfinite (tail))
         return tail;
     // The CLAP wrapper turns seconds into samples, where an infinite time rounds to 0. CLAP reads
     // "endless" from INT32_MAX samples.
     const double rate = getSampleRate() > 0.0 ? getSampleRate() : engine.sampleRate();
     return static_cast<double> (std::numeric_limits<int>::max()) / rate;
+}
+
+// The playhead is only valid inside processBlock. Without a tempo, 120 BPM applies (SPEC.md).
+void ConfineProcessor::readTempo() noexcept
+{
+    double hostBpm = confine::tempo::kDefaultBpm;
+    if (auto* head = getPlayHead())
+        if (const auto position = head->getPosition())
+            if (const auto given = position->getBpm())
+                hostBpm = confine::tempo::sanitiseBpm (*given);
+    bpm.store (hostBpm, std::memory_order_relaxed);
+    engine.setTempo (hostBpm);
 }
 
 juce::AudioProcessorParameter* ConfineProcessor::getBypassParameter() const
@@ -134,6 +144,7 @@ void ConfineProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     const float* in[kChannels] = { buffer.getReadPointer (0), buffer.getReadPointer (1) };
     float* out[kChannels] = { buffer.getWritePointer (0), buffer.getWritePointer (1) };
     updateEngine();
+    readTempo();
     engine.process (in, numIn, out, kChannels, buffer.getNumSamples());
 }
 

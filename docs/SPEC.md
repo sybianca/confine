@@ -110,7 +110,7 @@ Chaque réglage affiche une valeur physique quand elle existe. Les identifiants 
 | Output | `output` | −24 à +12 dB | 0 dB | Niveau final |
 | Bypass | `bypass` | Non, oui | Non | Contournement géré par l’hôte |
 
-- **Synchronisation.** Si la note dépasse 2 s au tempo courant, sa durée est divisée par deux jusqu’à tenir. L’interface affiche la durée réelle.
+- **Synchronisation.** Si la note dépasse 2 s au tempo courant, sa durée est divisée par deux jusqu’à tenir. Pour Size, une note sous 10 ms est doublée jusqu’à tenir. Sans tempo fourni par l’hôte, ou s’il se perd, 120 BPM s’applique. Un changement fond en 50 ms. L’interface affiche la durée réelle ([ADR 0015](adr/0015-calage-au-tempo.md)).
 - **Version des paramètres.** Chaque identifiant porte un `versionHint` de 1. Tout ajout ultérieur prend le numéro suivant, ce qu’exigent les hôtes AU.
 - **Verrou de Mix.** Cliquer sur le nom verrouille la valeur pendant le parcours des presets. C’est un état d’interface, pas un paramètre.
 

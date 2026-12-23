@@ -12,6 +12,7 @@
 #include "ParamTable.h"
 #include "PreDelay.h"
 #include "Ramp.h"
+#include "Tempo.h"
 
 namespace confine
 {
@@ -28,6 +29,15 @@ public:
     bool setParameter (std::string_view id, double value);
     void setParameter (std::size_t index, double value) noexcept; // index in params::kAll
     double getParameter (std::string_view id) const;
+
+    // Host tempo, for the synced Pre-delay and Size. An unusable value means 120 BPM.
+    void setTempo (double bpm) noexcept { bpm_ = tempo::sanitiseBpm (bpm); }
+
+    // What Pre-delay and Size really last: the knob, or the synced note. Not safe to call while another
+    // thread runs the engine.
+    tempo::Duration preDelayDuration() const noexcept;
+    tempo::Duration sizeDuration() const noexcept;
+    static tempo::Duration preDelayDuration (double preDelayMs, double syncChoice, double bpm) noexcept;
 
     // Channel pointers may alias (in-place). numIn is 1 or 2, numOut is 2. A mono input feeds both outputs.
     void process (const float* const* in, int numIn, float* const* out, int numOut, int numSamples) noexcept;
@@ -54,6 +64,7 @@ private:
     int gateRampLength_ = 1;
     bool prepared_ = false;
     double sampleRate_ = 48000.0;
+    double bpm_ = tempo::kDefaultBpm;
 };
 
 } // namespace confine

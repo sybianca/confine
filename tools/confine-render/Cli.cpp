@@ -63,11 +63,12 @@ int runCli (const std::vector<std::string>& args, std::ostream& out, std::ostrea
     std::vector<std::string> positional;
     std::vector<std::string> sets;
     int blockSize = kDefaultBlockSize;
+    double bpm = tempo::kDefaultBpm;
 
     for (std::size_t i = 1; i < args.size(); ++i)
     {
         const auto& a = args[i];
-        if (a == "--set" || a == "--block")
+        if (a == "--set" || a == "--block" || a == "--bpm")
         {
             if (i + 1 >= args.size())
             {
@@ -77,6 +78,16 @@ int runCli (const std::vector<std::string>& args, std::ostream& out, std::ostrea
             const auto& value = args[++i];
             if (a == "--set")
                 sets.push_back (value);
+            else if (a == "--bpm")
+            {
+                char* end = nullptr;
+                bpm = std::strtod (value.c_str(), &end);
+                if (end == value.c_str() || *end != '\0' || ! std::isfinite (bpm) || bpm <= 0.0)
+                {
+                    err << "invalid --bpm value: " << value << "\n";
+                    return kUsage;
+                }
+            }
             else
             {
                 char* end = nullptr;
@@ -99,7 +110,7 @@ int runCli (const std::vector<std::string>& args, std::ostream& out, std::ostrea
     }
     if (positional.size() != 2)
     {
-        err << "usage: confine-render in.wav out.wav [--set id=value]... [--block N]\n"
+        err << "usage: confine-render in.wav out.wav [--set id=value]... [--block N] [--bpm N]\n"
                "parameters: ";
         for (const auto& p : params::kAll)
             err << p.id << ' ';
@@ -108,6 +119,7 @@ int runCli (const std::vector<std::string>& args, std::ostream& out, std::ostrea
     }
 
     Engine engine;
+    engine.setTempo (bpm);
     for (const auto& s : sets)
     {
         const auto eq = s.find ('=');

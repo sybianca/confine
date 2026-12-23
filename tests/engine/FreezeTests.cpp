@@ -225,3 +225,31 @@ TEST_CASE ("a frozen tail is announced as endless", "[freeze]")
     CHECK (Engine::tailSeconds (8.0, 0.0, 0.0, true) == std::numeric_limits<double>::infinity());
     CHECK (Engine::tailSeconds (8.0, 500.0, -100.0, true) == std::numeric_limits<double>::infinity());
 }
+
+// CONF-24 meets CONF-21: a synced Size follows the tempo, but frozen lines must not move.
+TEST_CASE ("a tempo change does not move the frozen tail", "[freeze]")
+{
+    constexpr double kRate = 48000.0;
+    const auto in = noise (4.0, 1.0, kRate, 11);
+    const auto run = [&] (bool newTempo)
+    {
+        Engine e;
+        e.setParameter ("mix", 100.0);
+        e.setParameter ("size_sync", 9.0); // 1/4
+        e.setTempo (120.0);
+        e.prepare (kRate, static_cast<int> (kBlock));
+        Stereo out { std::vector<float> (in.size()), std::vector<float> (in.size()) };
+        for (std::size_t pos = 0; pos < in.size(); pos += kBlock)
+        {
+            if (pos == onBlockBoundary (1.5, kRate))
+                e.setParameter ("freeze", 1.0);
+            if (newTempo && pos == onBlockBoundary (2.0, kRate))
+                e.setTempo (90.0);
+            const float* ip[2] = { in.data() + pos, in.data() + pos };
+            float* op[2] = { out.l.data() + pos, out.r.data() + pos };
+            e.process (ip, 2, op, 2, static_cast<int> (std::min (kBlock, in.size() - pos)));
+        }
+        return out;
+    };
+    CHECK (same (run (true), run (false), 0));
+}

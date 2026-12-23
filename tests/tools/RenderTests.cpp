@@ -203,3 +203,30 @@ TEST_CASE ("CLI applies physical values and splits the last partial block")
                        "--set", "high_cut=8 kHz", "--set", "freeze=yes" }, out, errors, observe) == 0);
     CHECK (sizes == std::vector<int> { 7, 7, 1 });
 }
+
+TEST_CASE ("the bpm option sets the tempo of the synced times, 120 by default")
+{
+    const auto in = tmp ("bpm_in.wav");
+    std::string err;
+    REQUIRE (writeWavFloat32 (in, impulse (48000, 48000.0), err));
+    const auto first = [&] (std::vector<std::string> extra)
+    {
+        const auto out = tmp ("bpm_out.wav");
+        std::vector<std::string> args { "confine-render", in, out };
+        for (const char* s : { "mix=100", "pre_delay=0", "density=0", "spread=0", "mod_depth=0", "size_sync=1/4" })
+            args.insert (args.end(), { "--set", s });
+        args.insert (args.end(), extra.begin(), extra.end());
+        REQUIRE (cli (args).code == 0);
+        const auto a = readWav (out, err);
+        REQUIRE (a.has_value());
+        std::size_t n = 0;
+        while (n < a->numSamples() && std::abs (a->channels[0][n]) < 1.0e-3f)
+            ++n;
+        return n;
+    };
+    CHECK (first ({}) == 10 + 24000);
+    CHECK (first ({ "--bpm", "90" }) == 10 + 32000);
+    for (const char* bad : { "0", "-3", "fast", "nan", "inf", "" })
+        CHECK (cli ({ "confine-render", in, tmp ("bpm_bad.wav"), "--bpm", bad }).code == 2);
+    CHECK (cli ({ "confine-render", in, tmp ("bpm_bad.wav"), "--bpm" }).code == 2);
+}

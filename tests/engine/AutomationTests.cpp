@@ -28,9 +28,6 @@ constexpr double kClickBandHz = 5000.0;   // the tone and its slow modulations l
 constexpr double kClickLimitDbfs = -70.0; // ADR 0009
 constexpr double kSettleSeconds = 4.0, kSweepSeconds = 1.0, kAfterSeconds = 1.0;
 
-// No effect yet: the story that wires one up has to take it off this list, and it is then tested.
-constexpr std::array<std::string_view, 2> kNotWiredYet { "pre_delay_sync", "size_sync" };
-
 struct Stereo
 {
     std::vector<float> l, r;
@@ -128,8 +125,6 @@ TEST_CASE ("automating any parameter over its whole range does not click", "[aut
         for (std::size_t p = 0; p < params::kAll.size(); ++p)
         {
             const auto id = params::kAll[p].id;
-            if (std::find (kNotWiredYet.begin(), kNotWiredYet.end(), id) != kNotWiredYet.end())
-                continue;
             INFO ("parameter " << id << " at " << rate << " Hz");
             const std::size_t from = samples (kSettleSeconds, rate);
             const Stereo low = render (p, rate, 0.0, {}), high = render (p, rate, 1.0, {});
@@ -144,6 +139,54 @@ TEST_CASE ("automating any parameter over its whole range does not click", "[aut
                 CHECK (maxStep (out, from) <= 1.5f * steady + 0.002f);
             }
         }
+}
+
+// CONF-24: a tempo that jumps or ramps while playing moves the synced Pre-delay and Size.
+TEST_CASE ("a tempo change under synced Pre-delay and Size does not click", "[automation][tempo]")
+{
+    for (const double rate : { 44100.0, 48000.0, 96000.0, 192000.0 })
+    {
+        CAPTURE (rate);
+        const std::size_t settle = samples (kSettleSeconds, rate);
+        const std::size_t total = settle + samples (2.0 * kSweepSeconds + kAfterSeconds, rate);
+        const auto play = [&] (const std::function<double (double)>& bpmAt)
+        {
+            Engine e;
+            e.setParameter ("mix", 50.0);
+            e.setParameter ("decay", 0.6);
+            e.setParameter ("pre_delay_sync", 6.0); // dotted 1/16
+            e.setParameter ("size_sync", 5.0);      // 1/16
+            e.setTempo (120.0);
+            e.prepare (rate, static_cast<int> (kBlock));
+            std::vector<float> in (total);
+            for (std::size_t i = 0; i < total; ++i)
+                in[i] = kToneLevel * static_cast<float> (std::sin (2.0 * kPi * kToneHz * static_cast<double> (i) / rate));
+            Stereo out (total);
+            for (std::size_t pos = 0; pos < total; pos += kBlock)
+            {
+                if (pos >= settle)
+                    e.setTempo (bpmAt (static_cast<double> (pos - settle) / rate));
+                const float* ip[2] = { in.data() + pos, in.data() + pos };
+                float* op[2] = { out.l.data() + pos, out.r.data() + pos };
+                e.process (ip, 2, op, 2, static_cast<int> (std::min (kBlock, total - pos)));
+            }
+            return out;
+        };
+        const Stereo steadyOut = play ([] (double) { return 120.0; });
+        const float steady = std::max (maxStep (steadyOut, settle), maxStep (play ([] (double) { return 90.0; }), settle));
+        const std::pair<const char*, std::function<double (double)>> moves[] = {
+            { "jump 120 to 90", [] (double) { return 90.0; } },
+            { "ramp 100 to 140 in 2 s", [] (double t) { return 100.0 + 20.0 * std::min (t, 2.0); } },
+        };
+        for (const auto& [name, bpm] : moves)
+        {
+            INFO (name);
+            const Stereo out = play (bpm);
+            CHECK_FALSE (identical (out, steadyOut)); // the tempo was followed
+            CHECK (std::max (clickDbfs (out.l, rate, settle), clickDbfs (out.r, rate, settle)) < kClickLimitDbfs);
+            CHECK (maxStep (out, settle) <= 1.5f * steady + 0.002f);
+        }
+    }
 }
 
 // The swell moves its own read heads with Decay, and reads behind Pre-delay.
@@ -183,18 +226,6 @@ TEST_CASE ("jumping between Shape 0 and -30 does not click", "[automation][shape
     CHECK_FALSE (identical (out, low));
     CHECK (std::max (clickDbfs (out.l, kRate, from), clickDbfs (out.r, kRate, from)) < kClickLimitDbfs);
     CHECK (maxStep (out, from) <= 1.5f * steady + 0.002f);
-}
-
-TEST_CASE ("a parameter that is not wired up yet leaves the sound untouched", "[automation]")
-{
-    for (const auto id : kNotWiredYet)
-    {
-        INFO ("parameter " << id);
-        std::size_t p = 0;
-        while (params::kAll[p].id != id)
-            ++p;
-        CHECK (identical (render (p, 48000.0, 0.0, jumps), render (p, 48000.0, 0.0, {})));
-    }
 }
 
 // --- Size and Spread: a 50 ms crossfade between two read heads ------------------------------------

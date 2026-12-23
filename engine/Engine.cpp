@@ -25,6 +25,8 @@ constexpr std::size_t indexOf (std::string_view id)
 }
 
 constexpr auto kPreDelay = indexOf ("pre_delay");
+constexpr auto kPreDelaySync = indexOf ("pre_delay_sync");
+constexpr auto kSizeSync = indexOf ("size_sync");
 constexpr auto kShape = indexOf ("shape");
 constexpr auto kSize = indexOf ("size");
 constexpr auto kSpread = indexOf ("spread");
@@ -41,6 +43,15 @@ constexpr auto kWidth = indexOf ("width");
 constexpr auto kMix = indexOf ("mix");
 constexpr auto kOutput = indexOf ("output");
 constexpr auto kBypass = indexOf ("bypass");
+
+// A sync choice of 0 is Off: the knob applies (ADR 0002). A note is kept within the knob's range.
+tempo::Duration syncedDuration (std::size_t knob, double knobMs, double syncChoice, double bpm) noexcept
+{
+    const int note = static_cast<int> (std::lround (syncChoice));
+    if (note <= 0)
+        return { knobMs, 0 };
+    return tempo::noteDuration (note, bpm, params::kAll[knob].min, params::kAll[knob].max);
+}
 
 float wetTarget (double mixPercent, double bypass) noexcept
 {
@@ -103,11 +114,26 @@ double Engine::tailSeconds (double decay, double preDelayMs, double shape, bool 
     return preDelay + swell + tail;
 }
 
+tempo::Duration Engine::preDelayDuration (double preDelayMs, double syncChoice, double bpm) noexcept
+{
+    return syncedDuration (kPreDelay, preDelayMs, syncChoice, bpm);
+}
+
+tempo::Duration Engine::preDelayDuration() const noexcept
+{
+    return preDelayDuration (std::get<kPreDelay> (values_), std::get<kPreDelaySync> (values_), bpm_);
+}
+
+tempo::Duration Engine::sizeDuration() const noexcept
+{
+    return syncedDuration (kSize, std::get<kSize> (values_), std::get<kSizeSync> (values_), bpm_);
+}
+
 Network::Settings Engine::networkSettings() const noexcept
 {
     const bool infinite = std::get<kDecay> (values_) >= params::kDecayInfiniteFromS;
     const double decay = infinite ? std::numeric_limits<double>::infinity() : std::get<kDecay> (values_);
-    return { std::get<kSize> (values_), std::get<kSpread> (values_), std::get<kDensity> (values_),
+    return { sizeDuration().ms, std::get<kSpread> (values_), std::get<kDensity> (values_),
              decay,
              std::get<kLowDecay> (values_), std::get<kHighDecay> (values_),
              std::get<kModDepth> (values_), std::get<kModRate> (values_), std::get<kShape> (values_),
@@ -118,7 +144,7 @@ Network::Settings Engine::networkSettings() const noexcept
 void Engine::prepare (double sampleRate, int)
 {
     sampleRate_ = sampleRate;
-    preDelay_.prepare (sampleRate, params::kAll[kPreDelay].max, std::get<kPreDelay> (values_));
+    preDelay_.prepare (sampleRate, params::kAll[kPreDelay].max, preDelayDuration().ms);
     network_.prepare (sampleRate, params::kAll[kSize].max, networkSettings());
     levelRampLength_ = std::max (1, static_cast<int> (std::lround (kLevelRampMs * sampleRate / 1000.0)));
     const double lowCutHz = std::get<kLowCut> (values_), highCutHz = std::get<kHighCut> (values_);
@@ -167,7 +193,7 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
 
     if (prepared_)
     {
-        preDelay_.setDelayMs (std::get<kPreDelay> (values_));
+        preDelay_.setDelayMs (preDelayDuration().ms);
         network_.setTargets (networkSettings());
         inputGate_.setTarget (gateTarget (std::get<kFreeze> (values_)), gateRampLength_);
         guard_.setTarget (guardTarget (std::get<kDecay> (values_), std::get<kFreeze> (values_)), gateRampLength_);

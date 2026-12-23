@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// CONF-24: the plug-in takes the tempo from the host's playhead, and 120 BPM without one.
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <juce_audio_processors/juce_audio_processors.h>
+
+#include <cmath>
+#include <limits>
+
+#include "PluginProcessor.h"
+
+using Catch::Approx;
+
+namespace
+{
+struct Head final : juce::AudioPlayHead
+{
+    juce::Optional<PositionInfo> info;
+    juce::Optional<PositionInfo> getPosition() const override { return info; }
+
+    void tempo (double bpm)
+    {
+        PositionInfo position;
+        position.setBpm (bpm);
+        info = position;
+    }
+};
+
+void set (ConfineProcessor& p, const char* id, float v)
+{
+    auto* r = p.getAPVTS().getParameter (id);
+    REQUIRE (r != nullptr);
+    r->setValueNotifyingHost (r->convertTo0to1 (v));
+}
+
+void block (ConfineProcessor& p)
+{
+    juce::AudioBuffer<float> buffer (2, 64);
+    buffer.clear();
+    juce::MidiBuffer midi;
+    p.processBlock (buffer, midi);
+}
+} // namespace
+
+TEST_CASE ("the announced tail follows the synced Pre-delay at the host's tempo, or at 120 BPM")
+{
+    ConfineProcessor p;
+    set (p, "decay", 8.0f);
+    set (p, "pre_delay_sync", 9.0f); // 1/4
+    CHECK (p.getTailLengthSeconds() == Approx (8.5)); // before any block
+
+    Head head;
+    p.setPlayHead (&head);
+    p.prepareToPlay (48000.0, 64);
+    const auto tail = [&] { block (p); return p.getTailLengthSeconds(); };
+    const auto at90 = [&] { head.tempo (90.0); CHECK (tail() == Approx (8.0 + 2.0 / 3.0)); };
+
+    at90();
+    head.info = {}; // no position
+    CHECK (tail() == Approx (8.5));
+    at90();
+    head.info = juce::AudioPlayHead::PositionInfo(); // a position without a tempo
+    CHECK (tail() == Approx (8.5));
+    for (const double bad : { 0.0, -1.0, std::numeric_limits<double>::quiet_NaN() })
+    {
+        CAPTURE (bad);
+        at90();
+        head.tempo (bad);
+        CHECK (tail() == Approx (8.5));
+    }
+    at90();
+    p.setPlayHead (nullptr);
+    CHECK (tail() == Approx (8.5));
+}
+
+TEST_CASE ("the host's tempo reaches the echoes")
+{
+    ConfineProcessor p;
+    Head head;
+    head.tempo (90.0);
+    p.setPlayHead (&head);
+    for (const auto& [id, value] : { std::pair { "mix", 100.0f }, { "pre_delay", 0.0f }, { "spread", 0.0f },
+                                     { "density", 0.0f }, { "mod_depth", 0.0f }, { "size_sync", 9.0f } })
+        set (p, id, value);
+    p.prepareToPlay (48000.0, 48000);
+
+    juce::AudioBuffer<float> buffer (2, 48000);
+    juce::MidiBuffer midi;
+    buffer.clear();
+    p.processBlock (buffer, midi); // the first block brings the tempo in
+    buffer.clear();
+    buffer.setSample (0, 0, 1.0f);
+    buffer.setSample (1, 0, 1.0f);
+    p.processBlock (buffer, midi);
+    CHECK (std::abs (buffer.getSample (0, 32000) - 1.0f) < 1.0e-3f); // a quarter note at 90 BPM
+}
