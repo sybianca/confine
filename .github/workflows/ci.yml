@@ -7,6 +7,12 @@ name: CI
 on:
   push:
     branches: [main]
+    # Markdown that no test reads: a push touching only these files runs nothing. README.md and
+    # THIRD_PARTY.md are read by tests/check_third_party.cmake, so they are not listed. Pull
+    # requests always run, so that the required check is always reported.
+    paths-ignore:
+      - 'docs/**/*.md'
+      - 'CLAUDE.md'
   pull_request:
 
 permissions:
@@ -106,6 +112,11 @@ jobs:
     name: Windows (not blocking)
     runs-on: windows-latest
     continue-on-error: true
+    env:
+      # MSBuild: also compile the files of one project in parallel, without changing compiler options.
+      UseMultiToolTask: true
+      EnforceProcessCountAcrossBuilds: true
+      CL_MPCount: 4
     steps:
       - uses: actions/checkout@v4
         with:
