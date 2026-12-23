@@ -12,6 +12,7 @@ constexpr double kLevelRampMs = 20.0;     // Mix, Width, Output and Bypass smoot
 // A host's "0 dB" comes back from its normalised float a hair off: snap it, so that unity stays bit exact.
 constexpr double kOutputUnityToleranceDb = 0.001;
 constexpr float kNetworkInputLimit = 64.0f; // +36 dBFS: keeps a wild input from overflowing the loop.
+constexpr double kDiffusionTailSeconds = 0.1; // the diffusion rings on after the last tap of a swell
 
 constexpr std::size_t indexOf (std::string_view id)
 {
@@ -22,6 +23,7 @@ constexpr std::size_t indexOf (std::string_view id)
 }
 
 constexpr auto kPreDelay = indexOf ("pre_delay");
+constexpr auto kShape = indexOf ("shape");
 constexpr auto kSize = indexOf ("size");
 constexpr auto kSpread = indexOf ("spread");
 constexpr auto kDensity = indexOf ("density");
@@ -77,9 +79,16 @@ Engine::Engine()
         values_[i] = params::kAll[i].def;
 }
 
-double Engine::tailSeconds (double decay, double preDelayMs) noexcept
+double Engine::tailSeconds (double decay, double preDelayMs, double shape) noexcept
 {
-    return preDelayMs / 1000.0 + std::min (decay, params::kAll[kDecay].max);
+    const double preDelay = preDelayMs / 1000.0;
+    const double tail = std::min (decay, params::kAll[kDecay].max);
+    if (std::abs (shape) < params::kShapeDirectBelow)
+        return preDelay + tail;
+    const double swell = Swell::lengthSeconds (decay);
+    if (shape <= params::kAll[kShape].min)
+        return preDelay + swell + kDiffusionTailSeconds; // the network is not heard
+    return preDelay + swell + tail;
 }
 
 Network::Settings Engine::networkSettings() const noexcept
@@ -88,7 +97,7 @@ Network::Settings Engine::networkSettings() const noexcept
     return { std::get<kSize> (values_), std::get<kSpread> (values_), std::get<kDensity> (values_),
              decay >= params::kDecayInfiniteFromS ? params::kAll[kDecay].max : decay,
              std::get<kLowDecay> (values_), std::get<kHighDecay> (values_),
-             std::get<kModDepth> (values_), std::get<kModRate> (values_) };
+             std::get<kModDepth> (values_), std::get<kModRate> (values_), std::get<kShape> (values_) };
 }
 
 void Engine::prepare (double sampleRate, int)

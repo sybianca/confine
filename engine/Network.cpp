@@ -19,6 +19,10 @@ constexpr double kHighCornerHz = 4000.0;
 constexpr double kMaxCutDb = 100.0;       // per pass: keeps the filter coefficients in float range
 constexpr double kQuarterPi = 0.78539816339744830962; // matrix angle at Density 100 %
 constexpr float kTapGain = 0.35355339059327376f;      // 1 / sqrt(8): eight lines per channel
+// Level of the swell heard directly: that of the network on steady noise, estimated (ADR 0011).
+constexpr double kNeperPerDecay = 6.907755278982137;  // ln(1000): 60 dB
+constexpr double kBandShare = 0.75;                   // Low and High decay shorten the average
+constexpr double kMinSwellPower = 0.063, kMaxSwellPower = 2.0; // -12 to +3 dB
 
 // u_i of SPEC.md rule 1: 0 to 1, slightly jittered. Drawn once and frozen, so that every
 // compiler and system gets the same network.
@@ -72,6 +76,16 @@ void Network::retargetShelves (const Lengths& lengths, int samples) noexcept
     }
 }
 
+// The network holds the input for about Decay / 6.9 seconds, spread over its sixteen lines.
+double Network::swellLevel (const Settings& s) const noexcept
+{
+    double total = 0.0;
+    for (const int length : lengthsFor (s))
+        total += static_cast<double> (length) / sampleRate_;
+    const double power = kBandShare * s.decaySeconds / (kNeperPerDecay * total);
+    return std::sqrt (std::clamp (power, kMinSwellPower, kMaxSwellPower));
+}
+
 void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
 {
     sampleRate_ = sampleRate;
@@ -86,6 +100,7 @@ void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
     fading_ = false;
     fadePosition_ = 0;
 
+    swell_.prepare (sampleRate, s.shape, s.decaySeconds, swellLevel (s));
     decaySeconds_ = s.decaySeconds;
     lowDecayPercent_ = s.lowDecayPercent;
     highDecayPercent_ = s.highDecayPercent;
@@ -111,14 +126,19 @@ void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
     sin_ = std::sin (angle);
     diffuser_[0].prepare (sampleRate, kLeftDiffusionMs, s.densityPercent);
     diffuser_[1].prepare (sampleRate, kRightDiffusionMs, s.densityPercent);
+    heardDiffuser_[0].prepare (sampleRate, kLeftDiffusionMs, s.densityPercent);
+    heardDiffuser_[1].prepare (sampleRate, kRightDiffusionMs, s.densityPercent);
 }
 
 void Network::setTargets (const Settings& s) noexcept
 {
     modulation_.setTargets (s.depthCents, s.rateHz);
+    swell_.setTargets (s.shape, s.decaySeconds, swellLevel (s), rampLength_);
     angle_.setTarget (static_cast<float> (kQuarterPi * s.densityPercent / 100.0), rampLength_);
     diffuser_[0].setDensity (s.densityPercent, rampLength_);
     diffuser_[1].setDensity (s.densityPercent, rampLength_);
+    heardDiffuser_[0].setDensity (s.densityPercent, rampLength_);
+    heardDiffuser_[1].setDensity (s.densityPercent, rampLength_);
     wanted_ = lengthsFor (s);
     const bool toneChanged = s.decaySeconds != decaySeconds_ || s.lowDecayPercent != lowDecayPercent_
                              || s.highDecayPercent != highDecayPercent_;
@@ -224,6 +244,7 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
 
     applyFeedbackMatrix (feedback, cos_, sin_);
 
+    swell_.process (inLeft, inRight);
     const float in[2] = { diffuser_[0].process (inLeft), diffuser_[1].process (inRight) };
     for (int i = 0; i < kNumLines; ++i)
         memory_[static_cast<std::size_t> (i * capacity_ + write_)] = feedback[i] + lineSign (i) * kTapGain * in[i & 1];
@@ -239,6 +260,10 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
 
     outLeft = kTapGain * out[0];
     outRight = kTapGain * out[1];
+    // These run all the time, like the others (ADR 0009).
+    const float heardLeft = heardDiffuser_[0].process (swell_.tapsLeft());
+    const float heardRight = heardDiffuser_[1].process (swell_.tapsRight());
+    swell_.mixOutput (outLeft, outRight, heardLeft, heardRight);
 }
 
 } // namespace confine

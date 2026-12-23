@@ -190,6 +190,6 @@ TEST_CASE ("changing Pre-delay mid-signal does not click")
 
 TEST_CASE ("the tail announced to the host is Pre-delay plus Decay")
 {
-    CHECK (Engine::tailSeconds (8.0, 2000.0) == Approx (10.0));
-    CHECK (Engine::tailSeconds (8.0, 0.0) == Approx (8.0));
+    CHECK (Engine::tailSeconds (8.0, 2000.0, 0.0) == Approx (10.0));
+    CHECK (Engine::tailSeconds (8.0, 0.0, 0.0) == Approx (8.0));
 }

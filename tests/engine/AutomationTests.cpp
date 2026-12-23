@@ -29,7 +29,7 @@ constexpr double kClickLimitDbfs = -70.0; // ADR 0009
 constexpr double kSettleSeconds = 4.0, kSweepSeconds = 1.0, kAfterSeconds = 1.0;
 
 // No effect yet: the story that wires one up has to take it off this list, and it is then tested.
-constexpr std::array<std::string_view, 4> kNotWiredYet { "pre_delay_sync", "shape", "size_sync", "freeze" };
+constexpr std::array<std::string_view, 3> kNotWiredYet { "pre_delay_sync", "size_sync", "freeze" };
 
 struct Stereo
 {
@@ -48,9 +48,10 @@ double valueAt (std::size_t p, double x)
 }
 
 // `travel` runs from 0 to 2 (two seconds) once the engine has settled.
-Stereo render (std::size_t p, double rate, double start, const std::function<double (double)>& travel)
+Stereo render (std::size_t p, double rate, double start, const std::function<double (double)>& travel, double shape = 0.0)
 {
     Engine e;
+    e.setParameter ("shape", shape);
     e.setParameter ("mix", 50.0);
     e.setParameter ("size", 120.0);
     e.setParameter ("decay", 0.6);
@@ -143,6 +144,45 @@ TEST_CASE ("automating any parameter over its whole range does not click", "[aut
                 CHECK (maxStep (out, from) <= 1.5f * steady + 0.002f);
             }
         }
+}
+
+// The swell moves its own read heads with Decay, and reads behind Pre-delay.
+TEST_CASE ("automating Decay or Pre-delay under a swell does not click", "[automation][shape]")
+{
+    constexpr double kRate = 48000.0;
+    const std::size_t from = samples (kSettleSeconds, kRate);
+    for (const double shape : { -100.0, 100.0 })
+        for (const std::string_view id : { "decay", "pre_delay" })
+        {
+            std::size_t p = 0;
+            while (params::kAll[p].id != id)
+                ++p;
+            INFO ("parameter " << id << " at Shape " << shape);
+            const Stereo low = render (p, kRate, 0.0, {}, shape), high = render (p, kRate, 1.0, {}, shape);
+            const float steady = std::max (maxStep (low, from), maxStep (high, from));
+            for (const auto travel : { sweep, jumps })
+            {
+                const Stereo out = render (p, kRate, 0.0, travel, shape);
+                CHECK (std::max (clickDbfs (out.l, kRate, from), clickDbfs (out.r, kRate, from)) < kClickLimitDbfs);
+                CHECK (maxStep (out, from) <= 1.5f * steady + 0.002f);
+            }
+        }
+}
+
+// Around the centre the direct feed is still there, unlike at the two ends of the sweep.
+TEST_CASE ("jumping between Shape 0 and -30 does not click", "[automation][shape]")
+{
+    constexpr double kRate = 48000.0;
+    std::size_t p = 0;
+    while (params::kAll[p].id != "shape")
+        ++p;
+    const std::size_t from = samples (kSettleSeconds, kRate);
+    const Stereo low = render (p, kRate, 0.35, {}), high = render (p, kRate, 0.5, {});
+    const float steady = std::max (maxStep (low, from), maxStep (high, from));
+    const Stereo out = render (p, kRate, 0.35, [] (double t) { return jumps (t) > 0.5 ? 0.5 : 0.35; });
+    CHECK_FALSE (identical (out, low));
+    CHECK (std::max (clickDbfs (out.l, kRate, from), clickDbfs (out.r, kRate, from)) < kClickLimitDbfs);
+    CHECK (maxStep (out, from) <= 1.5f * steady + 0.002f);
 }
 
 TEST_CASE ("a parameter that is not wired up yet leaves the sound untouched", "[automation]")

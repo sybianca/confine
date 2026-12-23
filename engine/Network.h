@@ -12,6 +12,7 @@
 #include "Modulation.h"
 #include "Ramp.h"
 #include "Shelf.h"
+#include "Swell.h"
 
 namespace confine
 {
@@ -29,6 +30,7 @@ public:
         double highDecayPercent; // duration above 4 kHz, relative to decaySeconds
         double depthCents;       // modulation of what is heard
         double rateHz;
+        double shape;            // -100 to +100 (SPEC.md rule 5)
     };
 
     // Reserves the delay memory for the longest Size and starts from silence with `s` already in place.
@@ -50,6 +52,7 @@ private:
     float movedTap (int line, int length) const noexcept;
     float cutFor (int length, double decayPercent) const noexcept;
     void retargetShelves (const Lengths& lengths, int samples) noexcept;
+    double swellLevel (const Settings& s) const noexcept;
 
     // The two cuts of one line, in dB, smoothed.
     struct Tone
@@ -74,7 +77,9 @@ private:
     int fadePosition_ = 0;
     bool fading_ = false;
 
+    Swell swell_;
     std::array<Diffuser, 2> diffuser_; // left, right: at Density 0 their output is the input
+    std::array<Diffuser, 2> heardDiffuser_; // the same, for the swell heard directly (no direct input)
     Ramp angle_;
     float cos_ = 1.0f, sin_ = 0.0f;
     int rampLength_ = 1;

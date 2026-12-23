@@ -33,7 +33,7 @@ public:
     void process (const float* const* in, int numIn, float* const* out, int numOut, int numSamples) noexcept;
 
     // Time the effect takes to die out, for the host. Infinite decay counts as 60 s until CONF-22.
-    static double tailSeconds (double decay, double preDelayMs) noexcept;
+    static double tailSeconds (double decay, double preDelayMs, double shape) noexcept;
 
     double sampleRate() const noexcept { return sampleRate_; }
 

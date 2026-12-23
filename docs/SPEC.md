@@ -63,7 +63,7 @@ Le son direct contourne l’effet. À Shape négatif, la montée rejoint la sort
 2. **Gain de retour.** `g_i = 10^(−3 × D_i / Decay)`. La durée reste juste quelle que soit la taille.
 3. **Matrice de retour.** Quatre étages de rotations 2×2 d’angle `Density × π/4`. Elle est orthogonale à tout réglage : identité à 0 %, mélange complet à 100 %.
 4. **Amortissement.** Dans la boucle, les graves (sous 250 Hz) et les aigus (au-dessus de 4 kHz) reçoivent leur propre gain, jamais supérieur à `g_i`, par des filtres en plateau du second ordre. La boucle reste donc stable.
-5. **Montée (Shape).** 128 prises aléatoires par canal sous une enveloppe montante, sur `min(Decay, 4 s)`. À −100, seule la montée sort, puis le son s’arrête. Entre 0 et +100, la montée alimente la boucle.
+5. **Montée (Shape).** 128 prises aléatoires par canal sous une enveloppe montante, sur `min(Decay, 4 s)`. À −100, seule la montée sort, puis le son s’arrête. Entre 0 et +100, la montée alimente la boucle ([ADR 0011](adr/0011-montee.md)).
 6. **Freeze.** L’entrée de l’effet se ferme (le son direct passe toujours), les gains passent à 1, l’amortissement et la modulation s’effacent en 50 ms. Les retards s’arrêtent sur des valeurs entières, sinon l’interpolation use les aigus.
 7. **Decay infini.** Les gains passent à 1 et l’entrée reste ouverte. Un écrêtage doux dans chaque ligne borne l’énergie.
 8. **Changement de Size ou Spread.** Fondu de 50 ms entre deux têtes de lecture, sans glissement de hauteur.

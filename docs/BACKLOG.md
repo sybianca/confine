@@ -117,13 +117,14 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
 
 ## J2 États extrêmes
 
-- [ ] **CONF-20 Faire monter le son (Shape)**
+- [x] **CONF-20 Faire monter le son (Shape)**
 
   En tant que musicien, je veux une traîne qui enfle, puis s’arrête ou s’éteint.
   - À −100, le niveau monte sur `min(Decay, 4 s)`, puis chute de 40 dB en moins de 600 ms
   - À +60, le maximum arrive après la montée, puis la traîne suit Decay
   - Passer de −100 à +100 en 2 s ne produit ni clic ni saut de niveau
   - Grain des 128 prises acceptable sur une caisse claire (vérification manuelle)
+  - Maquette écoutée le 24 décembre 2026 : 128 prises retenues ([ADR 0011](adr/0011-montee.md))
 - [ ] **CONF-21 Geler la traîne (Freeze)**
 
   En tant que musicien, je veux tenir un accord indéfiniment et jouer par-dessus.
