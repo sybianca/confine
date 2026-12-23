@@ -29,7 +29,7 @@ constexpr double kClickLimitDbfs = -70.0; // ADR 0009
 constexpr double kSettleSeconds = 4.0, kSweepSeconds = 1.0, kAfterSeconds = 1.0;
 
 // No effect yet: the story that wires one up has to take it off this list, and it is then tested.
-constexpr std::array<std::string_view, 3> kNotWiredYet { "pre_delay_sync", "size_sync", "freeze" };
+constexpr std::array<std::string_view, 2> kNotWiredYet { "pre_delay_sync", "size_sync" };
 
 struct Stereo
 {

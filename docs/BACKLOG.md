@@ -125,10 +125,10 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - Passer de −100 à +100 en 2 s ne produit ni clic ni saut de niveau
   - Grain des 128 prises acceptable sur une caisse claire (vérification manuelle)
   - Maquette écoutée le 24 décembre 2026 : 128 prises retenues ([ADR 0011](adr/0011-montee.md))
-- [ ] **CONF-21 Geler la traîne (Freeze)**
+- [x] **CONF-21 Geler la traîne (Freeze)**
 
   En tant que musicien, je veux tenir un accord indéfiniment et jouer par-dessus.
-  - Le niveau varie de moins de 0,5 dB en 60 s
+  - Le niveau varie de moins de 0,5 dB en 60 s, pour Spread d'au moins 1 % ([ADR 0012](adr/0012-freeze.md))
   - L’entrée ne modifie plus la traîne, mais le son direct passe toujours
   - Relâcher Freeze fait repartir l’extinction selon Decay
 - [ ] **CONF-22 Empiler sans fin (Decay infini)**

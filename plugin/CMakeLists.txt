@@ -57,7 +57,11 @@ clap_juce_extensions_plugin(TARGET Confine
 
 confine_enable_source_warnings(PluginProcessor.cpp Parameters.cpp PluginEntry.cpp)
 # Warnings inside JUCE headers are not ours to fix (GCC -Wconversion fails on juce_UMPUtils.h).
-target_include_directories(Confine SYSTEM PRIVATE ${CMAKE_SOURCE_DIR}/libs/JUCE/modules)
+target_include_directories(Confine SYSTEM PRIVATE ${CMAKE_SOURCE_DIR}/libs/JUCE/modules
+  # Same for the CLAP headers that PluginProcessor.h pulls in.
+  ${CMAKE_SOURCE_DIR}/libs/clap-juce-extensions/include
+  ${CMAKE_SOURCE_DIR}/libs/clap-juce-extensions/clap-libs/clap/include
+  ${CMAKE_SOURCE_DIR}/libs/clap-juce-extensions/clap-libs/clap-helpers/include)
 include(${CMAKE_SOURCE_DIR}/cmake/ConfineSign.cmake)
 if(APPLE)
   confine_adhoc_sign(Confine_All Confine_CLAP)

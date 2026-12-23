@@ -32,8 +32,9 @@ public:
     // Channel pointers may alias (in-place). numIn is 1 or 2, numOut is 2. A mono input feeds both outputs.
     void process (const float* const* in, int numIn, float* const* out, int numOut, int numSamples) noexcept;
 
-    // Time the effect takes to die out, for the host. Infinite decay counts as 60 s until CONF-22.
-    static double tailSeconds (double decay, double preDelayMs, double shape) noexcept;
+    // Time the effect takes to die out, for the host: infinite when frozen. Infinite decay counts as
+    // 60 s until CONF-22.
+    static double tailSeconds (double decay, double preDelayMs, double shape, bool freeze = false) noexcept;
 
     double sampleRate() const noexcept { return sampleRate_; }
 
@@ -44,10 +45,12 @@ private:
     PreDelay preDelay_; // effect input only: the dry signal never goes through it
     Network network_;
     Cut lowCut_, highCut_; // on the effect only
+    Ramp inputGate_;       // effect input: 0 while frozen
     Ramp width_;           // of the effect: 0 = mono, 1 = as the network gives it
     Ramp wetAmount_;       // Mix, forced to 0 by Bypass
     Ramp outputGain_;      // Output, forced to unity by Bypass
     int levelRampLength_ = 1;
+    int gateRampLength_ = 1;
     bool prepared_ = false;
     double sampleRate_ = 48000.0;
 };

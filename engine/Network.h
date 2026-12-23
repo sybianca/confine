@@ -31,6 +31,7 @@ public:
         double depthCents;       // modulation of what is heard
         double rateHz;
         double shape;            // -100 to +100 (SPEC.md rule 5)
+        bool freeze;             // SPEC.md rule 6: the loop holds, its input closes
     };
 
     // Reserves the delay memory for the longest Size and starts from silence with `s` already in place.
@@ -67,7 +68,9 @@ private:
     Modulation modulation_;
     int write_ = 0;
     double sampleRate_ = 48000.0;
-    double decaySeconds_ = 1.0;
+    double decaySeconds_ = 1.0; // as set
+    double loopDecay_ = 1.0;    // what the gains in the loop follow: infinite while frozen
+    Ramp hold_;                 // 0 = running, 1 = frozen
     double lowDecayPercent_ = 100.0, highDecayPercent_ = 100.0;
     std::array<Tone, kNumLines> tone_ {};
 

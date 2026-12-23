@@ -163,3 +163,14 @@ TEST_CASE ("parameters reach the engine and the tail length follows Decay")
     setReal (p, "pre_delay", 500.0f);
     CHECK (std::abs (p.getTailLengthSeconds() - 12.5) < 1.0e-3);
 }
+
+// CLAP counts the tail in samples and reads "endless" from INT32_MAX: rounding an infinite time gives 0.
+TEST_CASE ("a frozen tail is endless for every plug-in format")
+{
+    ConfineProcessor p;
+    REQUIRE (configure (p, juce::AudioChannelSet::stereo(), 48000.0, 512));
+    setReal (p, "freeze", 1.0f);
+    CHECK (std::isinf (p.getTailLengthSeconds()));
+    p.is_clap = true;
+    CHECK (juce::roundToIntAccurate (48000.0 * p.getTailLengthSeconds()) == std::numeric_limits<int>::max());
+}

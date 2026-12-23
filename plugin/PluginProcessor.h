@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #pragma once
 
+#include <clap-juce-extensions/clap-juce-extensions.h>
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <array>
@@ -8,7 +9,8 @@
 
 #include "Engine.h"
 
-class ConfineProcessor final : public juce::AudioProcessor
+class ConfineProcessor final : public juce::AudioProcessor,
+                               public clap_juce_extensions::clap_properties
 {
 public:
     ConfineProcessor();

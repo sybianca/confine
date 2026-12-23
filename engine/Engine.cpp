@@ -3,12 +3,14 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace confine
 {
 namespace
 {
 constexpr double kLevelRampMs = 20.0;     // Mix, Width, Output and Bypass smoothing.
+constexpr double kGateRampMs = 50.0;      // Freeze closing and opening the input (SPEC.md rule 6).
 // A host's "0 dB" comes back from its normalised float a hair off: snap it, so that unity stays bit exact.
 constexpr double kOutputUnityToleranceDb = 0.001;
 constexpr float kNetworkInputLimit = 64.0f; // +36 dBFS: keeps a wild input from overflowing the loop.
@@ -28,6 +30,7 @@ constexpr auto kSize = indexOf ("size");
 constexpr auto kSpread = indexOf ("spread");
 constexpr auto kDensity = indexOf ("density");
 constexpr auto kDecay = indexOf ("decay");
+constexpr auto kFreeze = indexOf ("freeze");
 constexpr auto kLowDecay = indexOf ("low_decay");
 constexpr auto kHighDecay = indexOf ("high_decay");
 constexpr auto kModRate = indexOf ("mod_rate");
@@ -43,6 +46,8 @@ float wetTarget (double mixPercent, double bypass) noexcept
 {
     return bypass >= 0.5 ? 0.0f : static_cast<float> (mixPercent / 100.0);
 }
+
+float gateTarget (double freeze) noexcept { return freeze >= 0.5 ? 0.0f : 1.0f; }
 
 bool lowCutOff (double hz) noexcept { return hz < params::kLowCutOffBelowHz; }
 bool highCutOff (double hz) noexcept { return hz > params::kHighCutOffAboveHz; }
@@ -79,8 +84,10 @@ Engine::Engine()
         values_[i] = params::kAll[i].def;
 }
 
-double Engine::tailSeconds (double decay, double preDelayMs, double shape) noexcept
+double Engine::tailSeconds (double decay, double preDelayMs, double shape, bool freeze) noexcept
 {
+    if (freeze)
+        return std::numeric_limits<double>::infinity();
     const double preDelay = preDelayMs / 1000.0;
     const double tail = std::min (decay, params::kAll[kDecay].max);
     if (std::abs (shape) < params::kShapeDirectBelow)
@@ -97,7 +104,8 @@ Network::Settings Engine::networkSettings() const noexcept
     return { std::get<kSize> (values_), std::get<kSpread> (values_), std::get<kDensity> (values_),
              decay >= params::kDecayInfiniteFromS ? params::kAll[kDecay].max : decay,
              std::get<kLowDecay> (values_), std::get<kHighDecay> (values_),
-             std::get<kModDepth> (values_), std::get<kModRate> (values_), std::get<kShape> (values_) };
+             std::get<kModDepth> (values_), std::get<kModRate> (values_), std::get<kShape> (values_),
+             std::get<kFreeze> (values_) >= 0.5 };
 }
 
 void Engine::prepare (double sampleRate, int)
@@ -109,6 +117,8 @@ void Engine::prepare (double sampleRate, int)
     const double lowCutHz = std::get<kLowCut> (values_), highCutHz = std::get<kHighCut> (values_);
     lowCut_.prepare (Cut::Type::lowCut, sampleRate, lowCutHz, lowCutOff (lowCutHz));
     highCut_.prepare (Cut::Type::highCut, sampleRate, highCutHz, highCutOff (highCutHz));
+    gateRampLength_ = std::max (1, static_cast<int> (std::lround (kGateRampMs * sampleRate / 1000.0)));
+    inputGate_.reset (gateTarget (std::get<kFreeze> (values_)));
     width_.reset (widthTarget (std::get<kWidth> (values_)));
     wetAmount_.reset (wetTarget (std::get<kMix> (values_), std::get<kBypass> (values_)));
     outputGain_.reset (outputTarget (std::get<kOutput> (values_), std::get<kBypass> (values_)));
@@ -151,6 +161,7 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
     {
         preDelay_.setDelayMs (std::get<kPreDelay> (values_));
         network_.setTargets (networkSettings());
+        inputGate_.setTarget (gateTarget (std::get<kFreeze> (values_)), gateRampLength_);
         const double lowCutHz = std::get<kLowCut> (values_), highCutHz = std::get<kHighCut> (values_);
         lowCut_.setTarget (lowCutHz, lowCutOff (lowCutHz));
         highCut_.setTarget (highCutHz, highCutOff (highCutHz));
@@ -169,6 +180,9 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
         if (prepared_)
         {
             float effect[2] = { toNetwork (dry[0]), toNetwork (dry[1]) };
+            const float gate = inputGate_.next();
+            effect[0] *= gate;
+            effect[1] *= gate;
             preDelay_.process (effect[0], effect[1]);
             network_.process (effect[0], effect[1], wet[0], wet[1]);
             lowCut_.process (wet[0], wet[1]);

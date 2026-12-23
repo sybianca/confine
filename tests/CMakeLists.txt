@@ -8,7 +8,7 @@ if(APPLE)
     COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_bundles.cmake)
 endif()
 
-add_executable(confine_engine_tests engine/ParamTableTests.cpp engine/NetworkTests.cpp engine/DecayTests.cpp engine/ToneTests.cpp engine/ShelfTests.cpp engine/DiffusionTests.cpp engine/PreDelayTests.cpp engine/OutputStageTests.cpp engine/AutomationTests.cpp engine/ModulationTests.cpp engine/ShapeTests.cpp)
+add_executable(confine_engine_tests engine/ParamTableTests.cpp engine/NetworkTests.cpp engine/DecayTests.cpp engine/ToneTests.cpp engine/ShelfTests.cpp engine/DiffusionTests.cpp engine/PreDelayTests.cpp engine/OutputStageTests.cpp engine/AutomationTests.cpp engine/ModulationTests.cpp engine/ShapeTests.cpp engine/FreezeTests.cpp)
 # confine_render_lib: decay times are measured with the code confine-render uses.
 target_link_libraries(confine_engine_tests PRIVATE confine_render_lib Catch2::Catch2WithMain)
 confine_enable_warnings(confine_engine_tests)
@@ -18,7 +18,7 @@ add_executable(confine_plugin_tests plugin/Main.cpp plugin/StateTests.cpp plugin
 target_include_directories(confine_plugin_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugin)
 target_compile_definitions(confine_plugin_tests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1)
 target_link_libraries(confine_plugin_tests PRIVATE
-  confine_engine juce::juce_audio_utils juce::juce_recommended_config_flags Catch2::Catch2)
+  confine_engine juce::juce_audio_utils juce::juce_recommended_config_flags clap_juce_extensions Catch2::Catch2)
 catch_discover_tests(confine_plugin_tests)
 
 add_executable(confine_tools_tests tools/RenderTests.cpp)

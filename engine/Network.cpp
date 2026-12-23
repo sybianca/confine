@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace confine
 {
@@ -10,6 +11,7 @@ namespace
 {
 constexpr double kFadeMs = 50.0;          // Size or Spread change: crossfade between two read heads.
 constexpr double kRampMs = 20.0;          // Decay, Low decay, High decay and Density smoothing.
+constexpr double kForever = std::numeric_limits<double>::infinity(); // a loop that loses nothing
 constexpr double kSpreadRatio = 12.0;     // At Spread 100 % the shortest line is Size / 12.
 constexpr int kMinLengthSamples = 8;
 constexpr int kInterpolationPoints = 4;
@@ -56,14 +58,14 @@ Network::Lengths Network::lengthsFor (const Settings& s) const noexcept
 float Network::gainFor (int length) const noexcept
 {
     const double seconds = static_cast<double> (length) / sampleRate_;
-    return static_cast<float> (std::pow (10.0, -(kDecayDropDb / 20.0) * seconds / decaySeconds_));
+    return static_cast<float> (std::pow (10.0, -(kDecayDropDb / 20.0) * seconds / loopDecay_));
 }
 
 // SPEC.md rule 4: the band gain is the loop gain of a Decay shortened to decayPercent. The shelf
 // makes up the difference with the mid gain, so it is a cut, never a boost.
 float Network::cutFor (int length, double decayPercent) const noexcept
 {
-    const double midDb = kDecayDropDb * static_cast<double> (length) / sampleRate_ / decaySeconds_;
+    const double midDb = kDecayDropDb * static_cast<double> (length) / sampleRate_ / loopDecay_;
     return static_cast<float> (-std::min (midDb * (100.0 / decayPercent - 1.0), kMaxCutDb));
 }
 
@@ -100,8 +102,10 @@ void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
     fading_ = false;
     fadePosition_ = 0;
 
-    swell_.prepare (sampleRate, s.shape, s.decaySeconds, swellLevel (s));
+    swell_.prepare (sampleRate, s.shape, s.decaySeconds, swellLevel (s), s.freeze);
     decaySeconds_ = s.decaySeconds;
+    loopDecay_ = s.freeze ? kForever : s.decaySeconds;
+    hold_.reset (s.freeze ? 1.0f : 0.0f);
     lowDecayPercent_ = s.lowDecayPercent;
     highDecayPercent_ = s.highDecayPercent;
     current_ = next_ = wanted_ = lengthsFor (s);
@@ -133,29 +137,38 @@ void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
 void Network::setTargets (const Settings& s) noexcept
 {
     modulation_.setTargets (s.depthCents, s.rateHz);
-    swell_.setTargets (s.shape, s.decaySeconds, swellLevel (s), rampLength_);
+    const int returnSamples = static_cast<int> (std::lround (s.decaySeconds * sampleRate_));
+    swell_.setTargets (s.shape, s.decaySeconds, swellLevel (s), rampLength_, s.freeze, fadeLength_, returnSamples);
     angle_.setTarget (static_cast<float> (kQuarterPi * s.densityPercent / 100.0), rampLength_);
     diffuser_[0].setDensity (s.densityPercent, rampLength_);
     diffuser_[1].setDensity (s.densityPercent, rampLength_);
     heardDiffuser_[0].setDensity (s.densityPercent, rampLength_);
     heardDiffuser_[1].setDensity (s.densityPercent, rampLength_);
-    wanted_ = lengthsFor (s);
-    const bool toneChanged = s.decaySeconds != decaySeconds_ || s.lowDecayPercent != lowDecayPercent_
+
+    // Freeze makes the loop lossless and takes 50 ms to do so; Size and Spread wait until it is released.
+    const bool wasFrozen = loopDecay_ == kForever;
+    const int gainSamples = s.freeze != wasFrozen ? fadeLength_ : rampLength_;
+    hold_.setTarget (s.freeze ? 1.0f : 0.0f, fadeLength_);
+    wanted_ = s.freeze ? (fading_ ? next_ : current_) : lengthsFor (s);
+
+    const double loopDecay = s.freeze ? kForever : s.decaySeconds;
+    const bool toneChanged = loopDecay != loopDecay_ || s.lowDecayPercent != lowDecayPercent_
                              || s.highDecayPercent != highDecayPercent_;
+    decaySeconds_ = s.decaySeconds;
     lowDecayPercent_ = s.lowDecayPercent;
     highDecayPercent_ = s.highDecayPercent;
-    if (s.decaySeconds != decaySeconds_)
+    if (loopDecay != loopDecay_)
     {
-        decaySeconds_ = s.decaySeconds;
+        loopDecay_ = loopDecay;
         for (std::size_t i = 0; i < current_.size(); ++i)
         {
-            currentGain_[i].setTarget (gainFor (current_[i]), rampLength_);
+            currentGain_[i].setTarget (gainFor (current_[i]), gainSamples);
             if (fading_)
-                nextGain_[i].setTarget (gainFor (next_[i]), rampLength_);
+                nextGain_[i].setTarget (gainFor (next_[i]), gainSamples);
         }
     }
     if (toneChanged)
-        retargetShelves (fading_ ? next_ : current_, rampLength_);
+        retargetShelves (fading_ ? next_ : current_, gainSamples);
 }
 
 void Network::startFade() noexcept
@@ -201,7 +214,8 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
         sin_ = std::sin (angle);
     }
     modulation_.advance();
-    const bool modulated = modulation_.active();
+    const float hold = hold_.next();
+    const bool modulated = modulation_.active() && hold < 1.0f;
     const float mix = fading_ ? static_cast<float> (++fadePosition_) / static_cast<float> (fadeLength_) : 0.0f;
 
     const auto read = [this] (int line, int length) noexcept
@@ -228,9 +242,11 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
         // What is heard may move; what goes round the loop (`looped`) never does.
         if (modulated)
         {
-            tap = movedTap (i, current_[line]);
+            float moved = movedTap (i, current_[line]);
             if (fading_)
-                tap += mix * (movedTap (i, next_[line]) - tap);
+                moved += mix * (movedTap (i, next_[line]) - moved);
+            // Freeze crossfades to the still tap: shrinking the excursion that fast would glide.
+            tap = hold > 0.0f ? moved + hold * (tap - moved) : moved;
         }
         out[i & 1] += lineSign (i) * tap;
 
@@ -246,8 +262,10 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
 
     swell_.process (inLeft, inRight);
     const float in[2] = { diffuser_[0].process (inLeft), diffuser_[1].process (inRight) };
+    const float open = 1.0f - hold; // Freeze also closes the lines, so that nothing late gets in
+    const float inject[2] = { open * in[0], open * in[1] };
     for (int i = 0; i < kNumLines; ++i)
-        memory_[static_cast<std::size_t> (i * capacity_ + write_)] = feedback[i] + lineSign (i) * kTapGain * in[i & 1];
+        memory_[static_cast<std::size_t> (i * capacity_ + write_)] = feedback[i] + lineSign (i) * kTapGain * inject[i & 1];
 
     if (++write_ == capacity_)
         write_ = 0;

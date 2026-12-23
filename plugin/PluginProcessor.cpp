@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <locale>
 #include <sstream>
 
@@ -40,7 +41,15 @@ double ConfineProcessor::getTailLengthSeconds() const
     const auto* decay = apvts.getRawParameterValue ("decay");
     const auto* preDelay = apvts.getRawParameterValue ("pre_delay");
     const auto* shape = apvts.getRawParameterValue ("shape");
-    return confine::Engine::tailSeconds (static_cast<double> (decay->load()), static_cast<double> (preDelay->load()), static_cast<double> (shape->load()));
+    const auto* freeze = apvts.getRawParameterValue ("freeze");
+    const double tail = confine::Engine::tailSeconds (static_cast<double> (decay->load()), static_cast<double> (preDelay->load()),
+                                                      static_cast<double> (shape->load()), freeze->load() >= 0.5f);
+    if (! is_clap || std::isfinite (tail))
+        return tail;
+    // The CLAP wrapper turns seconds into samples, where an infinite time rounds to 0. CLAP reads
+    // "endless" from INT32_MAX samples.
+    const double rate = getSampleRate() > 0.0 ? getSampleRate() : engine.sampleRate();
+    return static_cast<double> (std::numeric_limits<int>::max()) / rate;
 }
 
 juce::AudioProcessorParameter* ConfineProcessor::getBypassParameter() const
