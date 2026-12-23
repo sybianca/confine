@@ -32,8 +32,8 @@ public:
     // Channel pointers may alias (in-place). numIn is 1 or 2, numOut is 2. A mono input feeds both outputs.
     void process (const float* const* in, int numIn, float* const* out, int numOut, int numSamples) noexcept;
 
-    // Time the effect takes to die out, for the host: infinite when frozen. Infinite decay counts as
-    // 60 s until CONF-22.
+    // Time the effect takes to die out, for the host: infinite when frozen or at the end of the Decay
+    // range, unless a reverse Shape at -100 leaves only the swell to be heard.
     static double tailSeconds (double decay, double preDelayMs, double shape, bool freeze = false) noexcept;
 
     double sampleRate() const noexcept { return sampleRate_; }

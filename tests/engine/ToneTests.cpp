@@ -203,6 +203,9 @@ TEST_CASE ("band durations hold at 44.1, 96 and 192 kHz", "[tone]")
             }
 }
 
+// From 59.5 s on, Decay is infinite and has no band durations (ADR 0013).
+constexpr double kLongestFiniteDecay = 59.0;
+
 TEST_CASE ("no combination of Low and High decay makes the tail grow", "[tone]")
 {
     constexpr double kRate = 48000.0;
@@ -212,7 +215,7 @@ TEST_CASE ("no combination of Low and High decay makes the tail grow", "[tone]")
             for (const double density : { 0.0, 100.0 })
             {
                 confine::Engine engine;
-                configure (engine, { kRate, 320.0, 62.0, density, 60.0, low, high });
+                configure (engine, { kRate, 320.0, 62.0, density, kLongestFiniteDecay, low, high });
                 engine.prepare (kRate, kBlockSize);
                 auto audio = silence (kRate, 12.0);
                 fillNoise (audio, kSecond);
@@ -230,7 +233,7 @@ TEST_CASE ("automating Low and High decay during a tail adds no energy", "[tone]
     constexpr std::size_t kSecond = 48000, kStep = 480; // a new pair of values every 10 ms
     for (const double sizeMs : { 10.0, 320.0 })
     {
-        const Setting s { kRate, sizeMs, 62.0, 100.0, 60.0, 100.0, 100.0 };
+        const Setting s { kRate, sizeMs, 62.0, 100.0, kLongestFiniteDecay, 100.0, 100.0 };
         auto still = silence (kRate, 8.0);
         fillNoise (still, kSecond);
         auto moving = still;

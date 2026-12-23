@@ -12,6 +12,7 @@ namespace
 constexpr double kFadeMs = 50.0;          // Size or Spread change: crossfade between two read heads.
 constexpr double kRampMs = 20.0;          // Decay, Low decay, High decay and Density smoothing.
 constexpr double kForever = std::numeric_limits<double>::infinity(); // a loop that loses nothing
+constexpr double kLongestDecaySeconds = 60.0; // where an endless Decay has to be counted
 constexpr double kSpreadRatio = 12.0;     // At Spread 100 % the shortest line is Size / 12.
 constexpr int kMinLengthSamples = 8;
 constexpr int kInterpolationPoints = 4;
@@ -84,7 +85,7 @@ double Network::swellLevel (const Settings& s) const noexcept
     double total = 0.0;
     for (const int length : lengthsFor (s))
         total += static_cast<double> (length) / sampleRate_;
-    const double power = kBandShare * s.decaySeconds / (kNeperPerDecay * total);
+    const double power = kBandShare * std::min (s.decaySeconds, kLongestDecaySeconds) / (kNeperPerDecay * total);
     return std::sqrt (std::clamp (power, kMinSwellPower, kMaxSwellPower));
 }
 
@@ -105,7 +106,9 @@ void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
     swell_.prepare (sampleRate, s.shape, s.decaySeconds, swellLevel (s), s.freeze);
     decaySeconds_ = s.decaySeconds;
     loopDecay_ = s.freeze ? kForever : s.decaySeconds;
+    frozen_ = s.freeze;
     hold_.reset (s.freeze ? 1.0f : 0.0f);
+    open_.reset (s.closed ? 0.0f : 1.0f);
     lowDecayPercent_ = s.lowDecayPercent;
     highDecayPercent_ = s.highDecayPercent;
     current_ = next_ = wanted_ = lengthsFor (s);
@@ -137,7 +140,7 @@ void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
 void Network::setTargets (const Settings& s) noexcept
 {
     modulation_.setTargets (s.depthCents, s.rateHz);
-    const int returnSamples = static_cast<int> (std::lround (s.decaySeconds * sampleRate_));
+    const int returnSamples = static_cast<int> (std::lround (std::min (s.decaySeconds, kLongestDecaySeconds) * sampleRate_));
     swell_.setTargets (s.shape, s.decaySeconds, swellLevel (s), rampLength_, s.freeze, fadeLength_, returnSamples);
     angle_.setTarget (static_cast<float> (kQuarterPi * s.densityPercent / 100.0), rampLength_);
     diffuser_[0].setDensity (s.densityPercent, rampLength_);
@@ -146,8 +149,9 @@ void Network::setTargets (const Settings& s) noexcept
     heardDiffuser_[1].setDensity (s.densityPercent, rampLength_);
 
     // Freeze makes the loop lossless and takes 50 ms to do so; Size and Spread wait until it is released.
-    const bool wasFrozen = loopDecay_ == kForever;
-    const int gainSamples = s.freeze != wasFrozen ? fadeLength_ : rampLength_;
+    const int gainSamples = s.freeze != frozen_ ? fadeLength_ : rampLength_;
+    frozen_ = s.freeze;
+    open_.setTarget (s.closed ? 0.0f : 1.0f, fadeLength_);
     hold_.setTarget (s.freeze ? 1.0f : 0.0f, fadeLength_);
     wanted_ = s.freeze ? (fading_ ? next_ : current_) : lengthsFor (s);
 
@@ -262,7 +266,7 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
 
     swell_.process (inLeft, inRight);
     const float in[2] = { diffuser_[0].process (inLeft), diffuser_[1].process (inRight) };
-    const float open = 1.0f - hold; // Freeze also closes the lines, so that nothing late gets in
+    const float open = (1.0f - hold) * open_.next(); // Freeze also closes the lines: nothing late gets in
     const float inject[2] = { open * in[0], open * in[1] };
     for (int i = 0; i < kNumLines; ++i)
         memory_[static_cast<std::size_t> (i * capacity_ + write_)] = feedback[i] + lineSign (i) * kTapGain * inject[i & 1];

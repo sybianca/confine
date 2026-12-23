@@ -131,7 +131,7 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - Le niveau varie de moins de 0,5 dB en 60 s, pour Spread d'au moins 1 % ([ADR 0012](adr/0012-freeze.md))
   - L’entrée ne modifie plus la traîne, mais le son direct passe toujours
   - Relâcher Freeze fait repartir l’extinction selon Decay
-- [ ] **CONF-22 Empiler sans fin (Decay infini)**
+- [x] **CONF-22 Empiler sans fin (Decay infini)**
 
   En tant que musicien, je veux ajouter des couches qui ne s’éteignent jamais.
   - Dix minutes de bruit à pleine échelle ne produisent aucune valeur invalide

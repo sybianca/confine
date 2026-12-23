@@ -89,7 +89,7 @@ double Engine::tailSeconds (double decay, double preDelayMs, double shape, bool 
     if (freeze)
         return std::numeric_limits<double>::infinity();
     const double preDelay = preDelayMs / 1000.0;
-    const double tail = std::min (decay, params::kAll[kDecay].max);
+    const double tail = decay >= params::kDecayInfiniteFromS ? std::numeric_limits<double>::infinity() : decay;
     if (std::abs (shape) < params::kShapeDirectBelow)
         return preDelay + tail;
     const double swell = Swell::lengthSeconds (decay);
@@ -100,12 +100,14 @@ double Engine::tailSeconds (double decay, double preDelayMs, double shape, bool 
 
 Network::Settings Engine::networkSettings() const noexcept
 {
-    const double decay = std::get<kDecay> (values_);
+    const bool infinite = std::get<kDecay> (values_) >= params::kDecayInfiniteFromS;
+    const double decay = infinite ? std::numeric_limits<double>::infinity() : std::get<kDecay> (values_);
     return { std::get<kSize> (values_), std::get<kSpread> (values_), std::get<kDensity> (values_),
-             decay >= params::kDecayInfiniteFromS ? params::kAll[kDecay].max : decay,
+             decay,
              std::get<kLowDecay> (values_), std::get<kHighDecay> (values_),
              std::get<kModDepth> (values_), std::get<kModRate> (values_), std::get<kShape> (values_),
-             std::get<kFreeze> (values_) >= 0.5 };
+             std::get<kFreeze> (values_) >= 0.5,
+             infinite && std::get<kBypass> (values_) >= 0.5 };
 }
 
 void Engine::prepare (double sampleRate, int)

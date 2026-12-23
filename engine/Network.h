@@ -25,13 +25,14 @@ public:
         double sizeMs;
         double spreadPercent;
         double densityPercent;
-        double decaySeconds;
+        double decaySeconds;     // infinite at the end of the Decay range (SPEC.md rule 7)
         double lowDecayPercent;  // duration below 250 Hz, relative to decaySeconds
         double highDecayPercent; // duration above 4 kHz, relative to decaySeconds
         double depthCents;       // modulation of what is heard
         double rateHz;
         double shape;            // -100 to +100 (SPEC.md rule 5)
         bool freeze;             // SPEC.md rule 6: the loop holds, its input closes
+        bool closed;             // the input alone closes: Bypass over an endless tail
     };
 
     // Reserves the delay memory for the longest Size and starts from silence with `s` already in place.
@@ -71,6 +72,8 @@ private:
     double decaySeconds_ = 1.0; // as set
     double loopDecay_ = 1.0;    // what the gains in the loop follow: infinite while frozen
     Ramp hold_;                 // 0 = running, 1 = frozen
+    Ramp open_;                 // 0 = the lines take no input
+    bool frozen_ = false;
     double lowDecayPercent_ = 100.0, highDecayPercent_ = 100.0;
     std::array<Tone, kNumLines> tone_ {};
 

@@ -173,4 +173,8 @@ TEST_CASE ("a frozen tail is endless for every plug-in format")
     CHECK (std::isinf (p.getTailLengthSeconds()));
     p.is_clap = true;
     CHECK (juce::roundToIntAccurate (48000.0 * p.getTailLengthSeconds()) == std::numeric_limits<int>::max());
+
+    setReal (p, "freeze", 0.0f);
+    setReal (p, "decay", 60.0f);
+    CHECK (juce::roundToIntAccurate (48000.0 * p.getTailLengthSeconds()) == std::numeric_limits<int>::max());
 }
