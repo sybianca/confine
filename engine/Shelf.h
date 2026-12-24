@@ -4,6 +4,7 @@
 // With cutDb <= 0 it never amplifies; at 0 dB the output is the input, bit for bit.
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 
 namespace confine
@@ -18,7 +19,10 @@ public:
     {
         constexpr double kPi = 3.14159265358979323846;
         type_ = type;
-        tan_ = static_cast<float> (std::tan (kPi * cornerHz / sampleRate));
+        // Past half the sample rate the filter is unstable. Only the low rates of the response curve
+        // come near it: from 44.1 kHz up the corner is the one asked for.
+        constexpr double kMaxCornerShare = 0.45; // of the sample rate
+        tan_ = static_cast<float> (std::tan (kPi * std::min (cornerHz, kMaxCornerShare * sampleRate) / sampleRate));
         ic1_ = ic2_ = 0.0f;
         setCut (0.0f);
     }

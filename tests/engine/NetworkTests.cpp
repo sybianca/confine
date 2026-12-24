@@ -316,3 +316,36 @@ TEST_CASE ("a parameter change that is not finite is ignored")
     e.setParameter ("size", std::numeric_limits<double>::quiet_NaN());
     CHECK (e.getParameter ("size") == 100.0);
 }
+
+// The response curve runs a second engine at a few hundred or thousand samples per second (CONF-32).
+TEST_CASE ("the engine stays finite and dies out far below audio rates", "[network]")
+{
+    for (const double rate : { 900.0, 1500.0, 4000.0, 5000.0, 7000.0, 8000.0 })
+    {
+        CAPTURE (rate);
+        confine::Engine e;
+        e.setParameter ("mix", 100.0);
+        e.setParameter ("decay", 1.0);
+        e.setParameter ("high_decay", 50.0);
+        e.setParameter ("mod_depth", 0.0);
+        e.prepare (rate, 64);
+        std::vector<float> in (static_cast<std::size_t> (4.0 * rate), 0.0f), l (in.size()), r (in.size());
+        in[0] = 1.0f;
+        for (std::size_t pos = 0; pos < in.size(); pos += 64)
+        {
+            const float* ip[2] = { in.data() + pos, in.data() + pos };
+            float* op[2] = { l.data() + pos, r.data() + pos };
+            e.process (ip, 2, op, 2, static_cast<int> (std::min<std::size_t> (64, in.size() - pos)));
+        }
+        float early = 0.0f, late = 0.0f;
+        bool finite = true;
+        for (std::size_t i = 0; i < in.size(); ++i)
+        {
+            finite = finite && std::isfinite (l[i]) && std::isfinite (r[i]);
+            (i < in.size() / 2 ? early : late) = std::max (i < in.size() / 2 ? early : late, std::abs (l[i]));
+        }
+        CHECK (finite);
+        CHECK (early > 0.0f);
+        CHECK (late < 0.01f * early);
+    }
+}
