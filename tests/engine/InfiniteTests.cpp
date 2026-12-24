@@ -113,19 +113,77 @@ TEST_CASE ("Low decay and High decay do nothing to an endless tail", "[infinite]
 
 TEST_CASE ("Bypass stops feeding an endless tail", "[infinite]")
 {
-    std::vector<float> out[2];
-    for (int k = 0; k < 2; ++k)
+    // A long Pre-delay or a swell holds what was played for seconds before it reaches the lines.
+    using Settings = std::vector<std::pair<std::string_view, double>>;
+    const std::pair<const char*, Settings> cases[] = {
+        { "default", {} },
+        { "bloom, long pre-delay", { { "shape", 60.0 }, { "pre_delay", 2000.0 } } },
+        { "reverse, long pre-delay", { { "shape", -60.0 }, { "pre_delay", 2000.0 } } },
+    };
+    for (const auto& [name, settings] : cases)
     {
-        Engine e = infinite();
-        stream (e, 7.0, k == 0 ? 4.5 : 2.06, 0.25f, // the second one stops playing just after Bypass
-                [&] (double t, const float* l, const float*, std::size_t n)
-                {
-                    if (t >= 5.2)
-                        out[k].insert (out[k].end(), l, l + n);
-                },
-                [&] (double t) { e.setParameter ("bypass", t >= 2.0 && t < 5.0 ? 1.0 : 0.0); });
+        INFO (name);
+        std::vector<float> out[2];
+        for (int k = 0; k < 2; ++k)
+        {
+            Engine e = infinite();
+            for (const auto& [id, value] : settings)
+                e.setParameter (id, value);
+            e.prepare (kRate, static_cast<int> (kBlock));
+            stream (e, 11.0, k == 0 ? 4.5 : 2.06, 0.25f, // the second one stops playing just after Bypass
+                    [&] (double t, const float* l, const float*, std::size_t n)
+                    {
+                        if (t >= 5.2)
+                            out[k].insert (out[k].end(), l, l + n);
+                    },
+                    [&] (double t) { e.setParameter ("bypass", t >= 2.0 && t < 5.0 ? 1.0 : 0.0); });
+        }
+        CHECK (out[0] == out[1]);
     }
-    CHECK (out[0] == out[1]);
+}
+
+// Behind the guard, the clip in each line is what keeps the loop itself bounded: on leaving infinite
+// the guard goes, and what is left in the lines is heard as it is.
+TEST_CASE ("the lines themselves stay bounded in an endless tail", "[infinite][ceiling]")
+{
+    constexpr float kLinesAtMost = 8.0f * 0.35355339f; // eight lines per channel, each at most 1
+    Engine e = infinite();
+    e.setParameter ("mod_depth", 0.0);
+    e.prepare (kRate, static_cast<int> (kBlock));
+    float peak = 0.0f;
+    stream (e, 31.0, 30.0, 1.0f,
+            [&] (double t, const float* l, const float* r, std::size_t n)
+            {
+                if (t >= 30.1)
+                    for (std::size_t i = 0; i < n; ++i)
+                        peak = std::max ({ peak, std::abs (l[i]), std::abs (r[i]) });
+            },
+            [&] (double t) { e.setParameter ("decay", t < 30.0 ? kInfinite : 30.0); });
+    CHECK (peak > 0.1f);
+    CHECK (peak <= kLinesAtMost);
+}
+
+// Freeze is just as lossless with a finite Decay set.
+TEST_CASE ("Freeze brings the guard in whatever Decay is set", "[freeze][ceiling]")
+{
+    Engine e;
+    e.setParameter ("mix", 100.0);
+    e.setParameter ("decay", 59.0);
+    e.setParameter ("size", 10.0);
+    e.setParameter ("width", 200.0);
+    e.prepare (kRate, static_cast<int> (kBlock));
+    float before = 0.0f, held = 0.0f;
+    stream (e, 20.0, 20.0, 1.0f,
+            [&] (double t, const float* l, const float* r, std::size_t n)
+            {
+                float& peak = t < 10.0 ? before : held;
+                if (t < 10.0 || t >= 10.1)
+                    for (std::size_t i = 0; i < n; ++i)
+                        peak = std::max ({ peak, std::abs (l[i]), std::abs (r[i]) });
+            },
+            [&] (double t) { e.setParameter ("freeze", t >= 10.0 ? 1.0 : 0.0); });
+    CHECK (before > kCeiling); // loud enough for the guard to have work
+    CHECK (held <= kCeiling);
 }
 
 TEST_CASE ("an endless tail is announced as such, unless only the swell is heard", "[infinite]")

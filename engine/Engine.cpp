@@ -58,7 +58,9 @@ float wetTarget (double mixPercent, double bypass) noexcept
     return bypass >= 0.5 ? 0.0f : static_cast<float> (mixPercent / 100.0);
 }
 
-float gateTarget (double freeze) noexcept { return freeze >= 0.5 ? 0.0f : 1.0f; }
+// The input shuts for Freeze, and for Bypass while the loop never dies: a long Pre-delay or a swell
+// would otherwise hand the lines, later, what was played meanwhile.
+float gateTarget (const Network::Settings& s) noexcept { return s.freeze || s.closed ? 0.0f : 1.0f; }
 
 float guardTarget (double decay, double freeze) noexcept
 {
@@ -151,7 +153,7 @@ void Engine::prepare (double sampleRate, int)
     lowCut_.prepare (Cut::Type::lowCut, sampleRate, lowCutHz, lowCutOff (lowCutHz));
     highCut_.prepare (Cut::Type::highCut, sampleRate, highCutHz, highCutOff (highCutHz));
     gateRampLength_ = std::max (1, static_cast<int> (std::lround (kGateRampMs * sampleRate / 1000.0)));
-    inputGate_.reset (gateTarget (std::get<kFreeze> (values_)));
+    inputGate_.reset (gateTarget (networkSettings()));
     guard_.reset (guardTarget (std::get<kDecay> (values_), std::get<kFreeze> (values_)));
     width_.reset (widthTarget (std::get<kWidth> (values_)));
     wetAmount_.reset (wetTarget (std::get<kMix> (values_), std::get<kBypass> (values_)));
@@ -194,8 +196,9 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
     if (prepared_)
     {
         preDelay_.setDelayMs (preDelayDuration().ms);
-        network_.setTargets (networkSettings());
-        inputGate_.setTarget (gateTarget (std::get<kFreeze> (values_)), gateRampLength_);
+        const Network::Settings settings = networkSettings();
+        network_.setTargets (settings);
+        inputGate_.setTarget (gateTarget (settings), gateRampLength_);
         guard_.setTarget (guardTarget (std::get<kDecay> (values_), std::get<kFreeze> (values_)), gateRampLength_);
         const double lowCutHz = std::get<kLowCut> (values_), highCutHz = std::get<kHighCut> (values_);
         lowCut_.setTarget (lowCutHz, lowCutOff (lowCutHz));

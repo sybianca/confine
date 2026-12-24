@@ -18,3 +18,7 @@ Statut : accepté le 24 décembre 2026, avec le plan de CONF-24. Précise SPEC.m
 - La tête de lecture n'est lisible que dans `processBlock`. Au tout premier bloc après le chargement, un tempo autre que 120 BPM arrive donc par un fondu de 50 ms, sur des mémoires encore vides.
 - Un Freeze ne doit pas déplacer ses lignes quand le tempo change.
 - `confine-render` prend `--bpm`, 120 par défaut.
+
+## Limites connues
+
+- Un tempo qui bouge érode une traîne calée sur lui, en infini surtout : chaque changement relance un fondu de 50 ms entre deux positions, et ces fondus s'enchaînent. Comportement inchangé, à trancher.

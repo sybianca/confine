@@ -312,3 +312,97 @@ TEST_CASE ("a new Spread fades every line in at its new length over 50 ms, witho
         CHECK (faded > 0.0f); // some echoes did fall inside the fade
     }
 }
+
+// --- Endless modes: their protections come and go without a click ---------------------------------
+
+namespace
+{
+constexpr double kChangeAt = 4.0, kChangingFor = 2.0, kTogglesPerSecond = 8.0;
+
+// A tone at `level`, wet only, without modulation; `value` of `id` over time.
+Stereo renderTone (float level, double seconds, const char* id, const std::function<double (double)>& value)
+{
+    constexpr double kRate = 48000.0;
+    Engine e;
+    e.setParameter ("mix", 100.0);
+    e.setParameter ("mod_depth", 0.0);
+    e.setParameter ("decay", 59.0);
+    e.setParameter (id, value (0.0));
+    e.prepare (kRate, static_cast<int> (kBlock));
+    std::vector<float> in (samples (seconds, kRate));
+    for (std::size_t i = 0; i < in.size(); ++i)
+        in[i] = level * static_cast<float> (std::sin (2.0 * kPi * kToneHz * static_cast<double> (i) / kRate));
+    Stereo out (in.size());
+    for (std::size_t pos = 0; pos < in.size(); pos += kBlock)
+    {
+        e.setParameter (id, value (static_cast<double> (pos) / kRate));
+        const float* ip[2] = { in.data() + pos, in.data() + pos };
+        float* op[2] = { out.l.data() + pos, out.r.data() + pos };
+        e.process (ip, 2, op, 2, static_cast<int> (std::min (kBlock, in.size() - pos)));
+    }
+    return out;
+}
+
+double loudClickDbfs (const Stereo& x)
+{
+    const std::size_t from = samples (kChangeAt - 1.0, 48000.0);
+    return std::max (clickDbfs (x.l, 48000.0, from), clickDbfs (x.r, 48000.0, from));
+}
+
+bool toggledOn (double t)
+{
+    return t >= kChangeAt && t < kChangeAt + kChangingFor
+           && static_cast<int> ((t - kChangeAt) * kTogglesPerSecond) % 2 == 0;
+}
+
+// Loud signals are bent by the protections themselves, so the band above 5 kHz is compared with what
+// they leave when held: ramped over 50 ms, the toggling stays within `marginDb` of it.
+void checkToggleDecay (float level, double marginDb)
+{
+    const double seconds = kChangeAt + kChangingFor + 1.0;
+    const double held = std::max (loudClickDbfs (renderTone (level, seconds, "decay", [] (double) { return 59.0; })),
+                                  loudClickDbfs (renderTone (level, seconds, "decay", [] (double) { return 60.0; })));
+    const double toggled = loudClickDbfs (renderTone (level, seconds, "decay", [] (double t) { return toggledOn (t) ? 60.0 : 59.0; }));
+    CAPTURE (level, held, toggled);
+    CHECK (toggled < held + marginDb);
+}
+} // namespace
+
+// Correct: +25 dB; guard engaged in one sample: +61 dB.
+TEST_CASE ("the guard on the effect comes and goes without a click", "[automation][ceiling]")
+{
+    checkToggleDecay (2.0f, 40.0);
+}
+
+// Quiet enough for the guard to stay idle. Correct: +11 dB; lines clipped in one sample: +62 dB.
+TEST_CASE ("the clip in the lines comes and goes without a click", "[automation][ceiling]")
+{
+    checkToggleDecay (0.5f, 25.0);
+}
+
+TEST_CASE ("Bypass closes and opens an endless loop without leaving a click in it", "[automation][ceiling]")
+{
+    const double seconds = kChangeAt + kChangingFor + 2.0;
+    const auto bypass = [] (double t) { return toggledOn (t) ? 1.0 : 0.0; };
+    // "decay" keeps its 59 s from renderTone unless set: here the loop must be endless.
+    constexpr double kRate = 48000.0;
+    Engine e;
+    e.setParameter ("mix", 100.0);
+    e.setParameter ("mod_depth", 0.0);
+    e.setParameter ("decay", 60.0);
+    e.prepare (kRate, static_cast<int> (kBlock));
+    std::vector<float> in (samples (seconds, kRate));
+    for (std::size_t i = 0; i < in.size(); ++i)
+        in[i] = 0.05f * static_cast<float> (std::sin (2.0 * kPi * kToneHz * static_cast<double> (i) / kRate));
+    Stereo out (in.size());
+    for (std::size_t pos = 0; pos < in.size(); pos += kBlock)
+    {
+        e.setParameter ("bypass", bypass (static_cast<double> (pos) / kRate));
+        const float* ip[2] = { in.data() + pos, in.data() + pos };
+        float* op[2] = { out.l.data() + pos, out.r.data() + pos };
+        e.process (ip, 2, op, 2, static_cast<int> (std::min (kBlock, in.size() - pos)));
+    }
+    // What a click leaves in a lossless loop is still there once Bypass has stopped moving.
+    const std::size_t after = samples (kChangeAt + kChangingFor + 0.5, kRate);
+    CHECK (std::max (clickDbfs (out.l, kRate, after), clickDbfs (out.r, kRate, after)) < kClickLimitDbfs);
+}

@@ -41,8 +41,8 @@ public:
         const Mix mix = mixFor (shape, level);
         direct_.reset (mix.direct);
         swell_.reset (mix.swell);
-        network_.reset (freeze ? 1.0f : mix.network);
-        frozen_ = freeze;
+        network_.reset (mix.network);
+        hold_.reset (freeze ? 1.0 : 0.0);
         heard_.reset (mix.heard);
         range_ = rangeFor (shape);
         computeGains (gain_);
@@ -52,8 +52,8 @@ public:
         placeTaps (delay_, span_);
     }
 
-    // While frozen the network is heard in full, so that a reverse Shape does not hold silence. It comes
-    // in over `freezeSamples` and, on release, leaves over `returnSamples`.
+    // While frozen the network is heard in full, so that a reverse Shape does not hold silence. That hold
+    // comes in over `freezeSamples` and, on release, leaves over `returnSamples`, whatever Shape does.
     void setTargets (double shape, double decaySeconds, double level, int rampSamples, bool freeze, int freezeSamples,
                      int returnSamples) noexcept
     {
@@ -61,9 +61,8 @@ public:
         const Mix mix = mixFor (shape, level);
         direct_.setTarget (mix.direct, rampSamples);
         swell_.setTarget (mix.swell, rampSamples);
-        const int networkSamples = freeze ? freezeSamples : (frozen_ ? returnSamples : rampSamples);
-        network_.setTarget (freeze ? 1.0f : mix.network, networkSamples);
-        frozen_ = freeze;
+        network_.setTarget (mix.network, rampSamples);
+        hold_.setTarget (freeze ? 1.0 : 0.0, freeze ? freezeSamples : returnSamples);
         heard_.setTarget (mix.heard, rampSamples);
         wantedSpan_ = spanFor (lengthSeconds (decaySeconds));
 
@@ -99,7 +98,7 @@ public:
         tapsLeft_ = tapsRight_ = 0.0f;
         const float direct = direct_.next();
         const float swell = swell_.next();
-        networkShare_ = static_cast<float> (network_.next());
+        networkShare_ = std::max (network_.next(), static_cast<float> (hold_.next()));
         heardShare_ = heard_.next();
 
         if (! wasIdle)
@@ -285,9 +284,8 @@ private:
     int fadePosition_ = 0;
     bool fading_ = false;
 
-    Ramp direct_, swell_, heard_;
-    LinearRamp<double> network_; // may take Decay seconds to leave after Freeze
-    bool frozen_ = false;
+    Ramp direct_, swell_, network_, heard_;
+    LinearRamp<double> hold_; // 1 while frozen; may take Decay seconds to leave
     float networkShare_ = 1.0f, heardShare_ = 0.0f;
     float tapsLeft_ = 0.0f, tapsRight_ = 0.0f;
 };

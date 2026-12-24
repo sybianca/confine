@@ -253,3 +253,34 @@ TEST_CASE ("a tempo change does not move the frozen tail", "[freeze]")
     };
     CHECK (same (run (true), run (false), 0));
 }
+
+TEST_CASE ("moving Shape after a release leaves the returning network alone", "[freeze][shape]")
+{
+    constexpr double kRate = 48000.0;
+    const Settings s { { "shape", -100.0 }, { "decay", 8.0 } };
+    const auto in = noise (12.0, 3.0, kRate, 3);
+    const std::vector<Event> held { { 3.0, "freeze", 1.0 }, { 8.0, "freeze", 0.0 } };
+    auto moved = held;
+    moved.push_back ({ 8.5, "shape", -99.0 });
+    const Stereo reference = render (s, kRate, in, held), out = render (s, kRate, in, moved);
+    const std::size_t from = samples (9.0, kRate), to = samples (10.0, kRate);
+    CHECK (std::abs (db (energy (out, from, to)) - db (energy (reference, from, to))) < 1.0);
+}
+
+// Equal lines and no density: a frozen loop repeats itself with the length it froze at.
+TEST_CASE ("Freeze during a Size crossfade holds the new Size", "[freeze]")
+{
+    constexpr double kRate = 48000.0;
+    const Settings s { { "spread", 0.0 }, { "density", 0.0 }, { "mod_depth", 0.0 }, { "size", 320.0 } };
+    const auto in = noise (4.0, 3.0, kRate, 3);
+    const Stereo out = render (s, kRate, in, { { 2.0, "size", 100.0 }, { 2.025, "freeze", 1.0 } });
+    const std::size_t period = samples (0.1, kRate);
+    float worst = 0.0f, loudest = 0.0f;
+    for (std::size_t i = samples (2.5, kRate); i + period < in.size(); ++i)
+    {
+        worst = std::max (worst, std::abs (out.l[i + period] - out.l[i]));
+        loudest = std::max (loudest, std::abs (out.l[i]));
+    }
+    CHECK (loudest > 0.01f);
+    CHECK (worst < 1.0e-5f);
+}
