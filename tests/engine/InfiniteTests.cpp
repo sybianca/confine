@@ -66,15 +66,19 @@ TEST_CASE ("ten minutes of full-scale noise into an endless tail stay valid and 
     Engine e = infinite();
     bool finite = true;
     float peak = 0.0f;
-    stream (e, 600.0, 600.0, 1.0f, [&] (double, const float* l, const float* r, std::size_t n)
+    double lastSecondEnergy = 0.0;
+    stream (e, 600.0, 600.0, 1.0f, [&] (double t, const float* l, const float* r, std::size_t n)
     {
         for (std::size_t i = 0; i < n; ++i)
         {
+            if (t >= 599.0)
+                lastSecondEnergy += l[i] * l[i] + r[i] * r[i];
             finite = finite && std::isfinite (l[i]) && std::isfinite (r[i]);
             peak = std::max ({ peak, std::abs (l[i]), std::abs (r[i]) });
         }
     });
     CHECK (finite);
+    CHECK (lastSecondEnergy > 0.0);
     CHECK (peak <= kCeiling);
 }
 

@@ -55,7 +55,7 @@ private:
     float movedTap (int line, int length) const noexcept;
     float cutFor (int length, double decayPercent) const noexcept;
     void retargetShelves (const Lengths& lengths, int samples) noexcept;
-    double swellLevel (const Settings& s) const noexcept;
+    double swellLevel (const Lengths& lengths, double decaySeconds) const noexcept;
 
     // The two cuts of one line, in dB, smoothed.
     struct Tone

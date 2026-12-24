@@ -206,6 +206,7 @@ TEST_CASE ("automating Decay or Pre-delay under a swell does not click", "[autom
             for (const auto travel : { sweep, jumps })
             {
                 const Stereo out = render (p, kRate, 0.0, travel, shape);
+                CHECK_FALSE (identical (out, low));
                 CHECK (std::max (clickDbfs (out.l, kRate, from), clickDbfs (out.r, kRate, from)) < kClickLimitDbfs);
                 CHECK (maxStep (out, from) <= 1.5f * steady + 0.002f);
             }

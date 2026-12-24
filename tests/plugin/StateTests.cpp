@@ -140,6 +140,8 @@ TEST_CASE ("corrupt or unknown state leaves defaults")
     SECTION ("wrong root tag, or unknown version")
     {
         for (const char* xml : { "<Other stateVersion=\"1\"/>", "<Confine stateVersion=\"999\"><PARAM id=\"mix\" value=\"90\"/></Confine>",
+                                 "<Confine stateVersion=\"1abc\"><PARAM id=\"mix\" value=\"90\"/></Confine>",
+                                 "<Confine stateVersion=\"4294967297\"><PARAM id=\"mix\" value=\"90\"/></Confine>",
                                  "<Confine><PARAM id=\"mix\" value=\"90\"/></Confine>" })
         {
             juce::MemoryBlock m;

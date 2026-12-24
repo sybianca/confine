@@ -102,12 +102,15 @@ Engine::Engine()
         values_[i] = params::kAll[i].def;
 }
 
-double Engine::tailSeconds (double decay, double preDelayMs, double shape, bool freeze) noexcept
+double Engine::tailSeconds (double decay, double preDelayMs, double shape, bool freeze, double sizeMs) noexcept
 {
     if (freeze)
         return std::numeric_limits<double>::infinity();
     const double preDelay = preDelayMs / 1000.0;
-    const double tail = decay >= params::kDecayInfiniteFromS ? std::numeric_limits<double>::infinity() : decay;
+    // The first pass is heard before feedback attenuation, even for a very short Decay.
+    const double firstPass = sizeMs / 1000.0 + kDiffusionTailSeconds + Modulation::kMaxExcursionSeconds;
+    const double tail = decay >= params::kDecayInfiniteFromS ? std::numeric_limits<double>::infinity()
+                                                            : std::max (decay, firstPass);
     if (std::abs (shape) < params::kShapeDirectBelow)
         return preDelay + tail;
     const double swell = Swell::lengthSeconds (decay);
@@ -126,9 +129,14 @@ tempo::Duration Engine::preDelayDuration() const noexcept
     return preDelayDuration (std::get<kPreDelay> (values_), std::get<kPreDelaySync> (values_), bpm_);
 }
 
+tempo::Duration Engine::sizeDuration (double sizeMs, double syncChoice, double bpm) noexcept
+{
+    return syncedDuration (kSize, sizeMs, syncChoice, bpm);
+}
+
 tempo::Duration Engine::sizeDuration() const noexcept
 {
-    return syncedDuration (kSize, std::get<kSize> (values_), std::get<kSizeSync> (values_), bpm_);
+    return sizeDuration (std::get<kSize> (values_), std::get<kSizeSync> (values_), bpm_);
 }
 
 Network::Settings Engine::networkSettings() const noexcept

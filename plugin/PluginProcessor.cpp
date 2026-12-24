@@ -2,6 +2,7 @@
 #include "PluginProcessor.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <limits>
 #include <locale>
@@ -39,9 +40,11 @@ void ConfineProcessor::updateEngine() noexcept
 double ConfineProcessor::getTailLengthSeconds() const
 {
     const auto value = [this] (const char* id) { return static_cast<double> (apvts.getRawParameterValue (id)->load()); };
-    const auto preDelay = confine::Engine::preDelayDuration (value ("pre_delay"), value ("pre_delay_sync"),
-                                                             bpm.load (std::memory_order_relaxed));
-    const double tail = confine::Engine::tailSeconds (value ("decay"), preDelay.ms, value ("shape"), value ("freeze") >= 0.5);
+    const auto tempo = bpm.load (std::memory_order_relaxed);
+    const auto preDelay = confine::Engine::preDelayDuration (value ("pre_delay"), value ("pre_delay_sync"), tempo);
+    const auto size = confine::Engine::sizeDuration (value ("size"), value ("size_sync"), tempo);
+    const double tail = confine::Engine::tailSeconds (value ("decay"), preDelay.ms, value ("shape"),
+                                                      value ("freeze") >= 0.5, size.ms);
     if (! is_clap || std::isfinite (tail))
         return tail;
     // The CLAP wrapper turns seconds into samples, where an infinite time rounds to 0. CLAP reads
@@ -97,8 +100,11 @@ void ConfineProcessor::setStateInformation (const void* data, int sizeInBytes)
     const auto xml = getXmlFromBinary (data, sizeInBytes);
     if (xml == nullptr || ! xml->hasTagName (kStateTag))
         return;
-    const int version = xml->getIntAttribute ("stateVersion", 0);
-    if (version < 1 || version > kStateVersion)
+    const auto textVersion = xml->getStringAttribute ("stateVersion").trim().toStdString();
+    const auto* end = textVersion.data() + textVersion.size();
+    int version = 0;
+    const auto parsed = std::from_chars (textVersion.data(), end, version);
+    if (parsed.ec != std::errc {} || parsed.ptr != end || version < 1 || version > kStateVersion)
         return;
 
     for (auto* e : xml->getChildWithTagNameIterator (kParamTag))

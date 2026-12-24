@@ -82,6 +82,7 @@ TEST_CASE ("the host's tempo reaches the echoes")
     for (const auto& [id, value] : { std::pair { "mix", 100.0f }, { "pre_delay", 0.0f }, { "spread", 0.0f },
                                      { "density", 0.0f }, { "mod_depth", 0.0f }, { "size_sync", 9.0f } })
         set (p, id, value);
+    set (p, "decay", 0.2f);
     p.prepareToPlay (48000.0, 48000);
 
     juce::AudioBuffer<float> buffer (2, 48000);
@@ -93,4 +94,24 @@ TEST_CASE ("the host's tempo reaches the echoes")
     buffer.setSample (1, 0, 1.0f);
     p.processBlock (buffer, midi);
     CHECK (std::abs (buffer.getSample (0, 32000) - 1.0f) < 1.0e-3f); // a quarter note at 90 BPM
+    CHECK (p.getTailLengthSeconds() * 48000.0 > 32000.0);
+    CHECK (p.getTailLengthSeconds() < 1.0);
+}
+
+TEST_CASE ("the host tail includes the first echo even when Size exceeds Decay")
+{
+    ConfineProcessor p;
+    for (const auto& [id, value] : { std::pair { "mix", 100.0f }, { "pre_delay", 0.0f }, { "spread", 0.0f },
+                                     { "density", 0.0f }, { "mod_depth", 0.0f }, { "size", 2000.0f }, { "decay", 0.2f } })
+        set (p, id, value);
+    constexpr int rate = 192000;
+    constexpr int echo = 2 * rate;
+    p.prepareToPlay (rate, 128);
+    juce::AudioBuffer<float> buffer (2, echo + 1);
+    juce::MidiBuffer midi;
+    buffer.clear();
+    buffer.setSample (0, 0, 1.0f);
+    p.processBlock (buffer, midi);
+    REQUIRE (buffer.getSample (0, echo) == Approx (1.0f).margin (0.001));
+    CHECK (p.getTailLengthSeconds() * rate > echo);
 }

@@ -81,12 +81,12 @@ void Network::retargetShelves (const Lengths& lengths, int samples) noexcept
 }
 
 // The network holds the input for about Decay / 6.9 seconds, spread over its sixteen lines.
-double Network::swellLevel (const Settings& s) const noexcept
+double Network::swellLevel (const Lengths& lengths, double decaySeconds) const noexcept
 {
     double total = 0.0;
-    for (const int length : lengthsFor (s))
+    for (const int length : lengths)
         total += static_cast<double> (length) / sampleRate_;
-    const double power = kBandShare * std::min (s.decaySeconds, kLongestDecaySeconds) / (kNeperPerDecay * total);
+    const double power = kBandShare * std::min (decaySeconds, kLongestDecaySeconds) / (kNeperPerDecay * total);
     return std::sqrt (std::clamp (power, kMinSwellPower, kMaxSwellPower));
 }
 
@@ -104,7 +104,8 @@ void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
     fading_ = false;
     fadePosition_ = 0;
 
-    swell_.prepare (sampleRate, s.shape, s.decaySeconds, swellLevel (s), s.freeze);
+    current_ = next_ = wanted_ = lengthsFor (s);
+    swell_.prepare (sampleRate, s.shape, s.decaySeconds, swellLevel (wanted_, s.decaySeconds), s.freeze);
     decaySeconds_ = s.decaySeconds;
     loopDecay_ = s.freeze ? kForever : s.decaySeconds;
     frozen_ = s.freeze;
@@ -115,7 +116,6 @@ void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
         blocker.prepare (sampleRate, kDcCornerHz);
     lowDecayPercent_ = s.lowDecayPercent;
     highDecayPercent_ = s.highDecayPercent;
-    current_ = next_ = wanted_ = lengthsFor (s);
     for (std::size_t i = 0; i < tone_.size(); ++i)
     {
         auto& tone = tone_[i];
@@ -145,7 +145,9 @@ void Network::setTargets (const Settings& s) noexcept
 {
     modulation_.setTargets (s.depthCents, s.rateHz);
     const int returnSamples = static_cast<int> (std::lround (std::min (s.decaySeconds, kLongestDecaySeconds) * sampleRate_));
-    swell_.setTargets (s.shape, s.decaySeconds, swellLevel (s), rampLength_, s.freeze, fadeLength_, returnSamples);
+    // The audible reverse taps must follow the same lengths as the frozen loop.
+    wanted_ = s.freeze ? (fading_ ? next_ : current_) : lengthsFor (s);
+    swell_.setTargets (s.shape, s.decaySeconds, swellLevel (wanted_, s.decaySeconds), rampLength_, s.freeze, fadeLength_, returnSamples);
     angle_.setTarget (static_cast<float> (kQuarterPi * s.densityPercent / 100.0), rampLength_);
     diffuser_[0].setDensity (s.densityPercent, rampLength_);
     diffuser_[1].setDensity (s.densityPercent, rampLength_);
@@ -157,7 +159,6 @@ void Network::setTargets (const Settings& s) noexcept
     frozen_ = s.freeze;
     open_.setTarget (s.closed ? 0.0f : 1.0f, fadeLength_);
     hold_.setTarget (s.freeze ? 1.0f : 0.0f, fadeLength_);
-    wanted_ = s.freeze ? (fading_ ? next_ : current_) : lengthsFor (s);
 
     const double loopDecay = s.freeze ? kForever : s.decaySeconds;
     endless_.setTarget (loopDecay == kForever && ! s.freeze ? 1.0f : 0.0f, fadeLength_);

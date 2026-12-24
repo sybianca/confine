@@ -14,7 +14,7 @@ Statut : accepté le 24 décembre 2026, avec le plan de CONF-24. Précise SPEC.m
 
 ## Conséquences
 
-- La traîne annoncée à l'hôte utilise le Pre-delay calé, au tempo du dernier bloc ; avant le premier bloc, 120 BPM.
+- La traîne annoncée à l'hôte utilise les durées effectives de Pre-delay et de Size, au tempo du dernier bloc ; avant le premier bloc, 120 BPM.
 - La tête de lecture n'est lisible que dans `processBlock`. Au tout premier bloc après le chargement, un tempo autre que 120 BPM arrive donc par un fondu de 50 ms, sur des mémoires encore vides.
 - Un Freeze ne doit pas déplacer ses lignes quand le tempo change.
 - `confine-render` prend `--bpm`, 120 par défaut.

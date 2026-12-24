@@ -16,7 +16,7 @@ SPEC.md donne des plages comme « 0,2 à 60 s, puis ∞ » ou « Off, 20 à 1000
    - `pre_delay` : 0 à 2000 ms, courbe cubique (`n³`) pour plus de finesse aux temps courts, comme la maquette. `size` et `mod_rate` sont logarithmiques, comme le dit SPEC.md.
 3. **Synchronisation :** `pre_delay_sync` et `size_sync` sont des énumérations de 15 entrées : Off, puis 1/64, 1/32, 1/16, 1/8, 1/4, 1/2, 1/1, chacune suivie de sa version pointée. Si la valeur est Off, `pre_delay` ou `size` s'applique ; sinon la note prime et la valeur en ms est ignorée. L'interface (J3) fait le lien avec le bouton Sync.
 4. **Interrupteurs :** `freeze` et `bypass` sont des booléens, texte « No » et « Yes ». `bypass` est le paramètre de contournement de l'hôte.
-5. **État de session :** document XML de racine `Confine`, attribut `stateVersion` (1 aujourd'hui), un élément `PARAM id= value=` par paramètre, avec la valeur réelle et non normalisée, pour survivre à un changement de courbe. Racine inconnue, version absente ou supérieure à celle connue, ou XML illisible : tous les paramètres reviennent à leur défaut. Valeur hors plage : bornée. Valeur illisible ou identifiant inconnu : ignoré.
+5. **État de session :** document XML de racine `Confine`, attribut `stateVersion` (1 aujourd'hui), un élément `PARAM id= value=` par paramètre, avec la valeur réelle et non normalisée, pour survivre à un changement de courbe. Racine inconnue, version absente, malformée ou supérieure à celle connue, ou XML illisible : tous les paramètres reviennent à leur défaut. Valeur hors plage : bornée. Valeur illisible ou identifiant inconnu : ignoré.
 
 ## Conséquences
 

@@ -208,6 +208,23 @@ TEST_CASE ("Size and Spread wait for the release of Freeze", "[freeze]")
     }
 }
 
+TEST_CASE ("Size and Spread leave pending reverse taps unchanged during Freeze", "[freeze][shape]")
+{
+    constexpr double rate = 48000.0;
+    const Settings settings { { "shape", -100.0 }, { "decay", 4.0 } };
+    const auto in = noise (4.0, 1.0, rate, 3);
+    const std::vector<Event> held { { 1.0, "freeze", 1.0 } };
+    const auto reference = render (settings, rate, in, held);
+    REQUIRE (energy (reference, samples (2.0, rate), in.size()) > 0.0);
+    for (const Event event : { Event { 2.0, "size", 2000.0 }, Event { 2.0, "spread", 0.0 } })
+    {
+        CAPTURE (event.id);
+        auto changed = held;
+        changed.push_back (event);
+        CHECK (same (reference, render (settings, rate, in, changed), 0));
+    }
+}
+
 TEST_CASE ("a reverse Shape lets the frozen network be heard, then returns over Decay", "[freeze][shape]")
 {
     constexpr double kRate = 48000.0;
@@ -243,6 +260,8 @@ TEST_CASE ("a tempo change does not move the frozen tail", "[freeze]")
         {
             if (pos == onBlockBoundary (1.5, kRate))
                 e.setParameter ("freeze", 1.0);
+            if (pos == onBlockBoundary (3.0, kRate))
+                e.setParameter ("freeze", 0.0);
             if (newTempo && pos == onBlockBoundary (2.0, kRate))
                 e.setTempo (90.0);
             const float* ip[2] = { in.data() + pos, in.data() + pos };
@@ -251,7 +270,12 @@ TEST_CASE ("a tempo change does not move the frozen tail", "[freeze]")
         }
         return out;
     };
-    CHECK (same (run (true), run (false), 0));
+    const auto changed = run (true), steady = run (false);
+    const auto release = onBlockBoundary (3.0, kRate);
+    for (std::size_t i = 0; i < release; ++i)
+        if (changed.l[i] != steady.l[i] || changed.r[i] != steady.r[i])
+            FAIL ("tempo changed the frozen output at sample " << i);
+    CHECK_FALSE (same (changed, steady, release));
 }
 
 TEST_CASE ("moving Shape after a release leaves the returning network alone", "[freeze][shape]")

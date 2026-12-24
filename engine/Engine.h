@@ -37,6 +37,7 @@ public:
     // thread runs the engine.
     tempo::Duration preDelayDuration() const noexcept;
     tempo::Duration sizeDuration() const noexcept;
+    static tempo::Duration sizeDuration (double sizeMs, double syncChoice, double bpm) noexcept;
     static tempo::Duration preDelayDuration (double preDelayMs, double syncChoice, double bpm) noexcept;
 
     // Channel pointers may alias (in-place). numIn is 1 or 2, numOut is 2. A mono input feeds both outputs.
@@ -44,7 +45,7 @@ public:
 
     // Time the effect takes to die out, for the host: infinite when frozen or at the end of the Decay
     // range, unless a reverse Shape at -100 leaves only the swell to be heard.
-    static double tailSeconds (double decay, double preDelayMs, double shape, bool freeze = false) noexcept;
+    static double tailSeconds (double decay, double preDelayMs, double shape, bool freeze = false, double sizeMs = 0.0) noexcept;
 
     double sampleRate() const noexcept { return sampleRate_; }
 
