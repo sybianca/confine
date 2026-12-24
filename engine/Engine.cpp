@@ -44,6 +44,9 @@ constexpr auto kMix = indexOf ("mix");
 constexpr auto kOutput = indexOf ("output");
 constexpr auto kBypass = indexOf ("bypass");
 constexpr auto kSwirl = indexOf ("swirl");
+constexpr auto kSweep = indexOf ("sweep");
+constexpr auto kSweepRate = indexOf ("sweep_rate");
+constexpr auto kSweepRes = indexOf ("sweep_res");
 
 // A sync choice of 0 is Off: the knob applies (ADR 0002). A note is kept within the knob's range.
 tempo::Duration syncedDuration (std::size_t knob, double knobMs, double syncChoice, double bpm) noexcept
@@ -168,6 +171,7 @@ void Engine::prepare (double sampleRate, int)
     const double lowCutHz = std::get<kLowCut> (values_), highCutHz = std::get<kHighCut> (values_);
     lowCut_.prepare (Cut::Type::lowCut, sampleRate, lowCutHz, lowCutOff (lowCutHz));
     highCut_.prepare (Cut::Type::highCut, sampleRate, highCutHz, highCutOff (highCutHz));
+    sweep_.prepare (sampleRate, std::get<kSweep> (values_), std::get<kSweepRate> (values_), std::get<kSweepRes> (values_));
     gateRampLength_ = std::max (1, static_cast<int> (std::lround (kGateRampMs * sampleRate / 1000.0)));
     inputGate_.reset (gateTarget (networkSettings()));
     guard_.reset (guardTarget (std::get<kDecay> (values_), std::get<kFreeze> (values_)));
@@ -219,6 +223,7 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
         const double lowCutHz = std::get<kLowCut> (values_), highCutHz = std::get<kHighCut> (values_);
         lowCut_.setTarget (lowCutHz, lowCutOff (lowCutHz));
         highCut_.setTarget (highCutHz, highCutOff (highCutHz));
+        sweep_.setTargets (std::get<kSweep> (values_), std::get<kSweepRate> (values_), std::get<kSweepRes> (values_));
         width_.setTarget (widthTarget (std::get<kWidth> (values_)), levelRampLength_);
         wetAmount_.setTarget (wetTarget (std::get<kMix> (values_), std::get<kBypass> (values_)), levelRampLength_);
         outputGain_.setTarget (outputTarget (std::get<kOutput> (values_), std::get<kBypass> (values_)), levelRampLength_);
@@ -239,6 +244,7 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
             effect[1] *= gate;
             preDelay_.process (effect[0], effect[1]);
             network_.process (effect[0], effect[1], wet[0], wet[1]);
+            sweep_.process (wet[0], wet[1]); // before the guard, which bounds it in the endless modes
             lowCut_.process (wet[0], wet[1]);
             highCut_.process (wet[0], wet[1]);
             applyWidth (wet[0], wet[1], width_.next());

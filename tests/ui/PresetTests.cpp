@@ -108,7 +108,7 @@ TEST_CASE ("a preset survives its text within 1e-6, without Bypass or Freeze")
     for (std::size_t i = 0; i < kNumParams; ++i)
     {
         const auto& info = params::kAll[i];
-        const double x = info.min + (info.max - info.min) * (0.123456789 + 0.04 * static_cast<double> (i));
+        const double x = info.min + (info.max - info.min) * std::fmod (0.123456789 + 0.04 * static_cast<double> (i), 1.0);
         preset.values[i] = info.kind == params::Kind::Float ? static_cast<double> (static_cast<float> (x))
                                                             : std::round (x);
     }

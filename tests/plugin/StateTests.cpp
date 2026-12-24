@@ -48,16 +48,16 @@ void randomise (ConfineProcessor& p, unsigned seed)
 }
 } // namespace
 
-TEST_CASE ("20 parameters with SPEC ids, ranges, defaults and version hints")
+TEST_CASE ("23 parameters with SPEC ids, ranges, defaults and version hints")
 {
     ConfineProcessor p;
-    REQUIRE (p.getParameters().size() == 20);
+    REQUIRE (p.getParameters().size() == 23);
     for (const auto& info : confine::params::kAll)
     {
         CAPTURE (info.id);
         auto* r = param (p, info.id);
         CHECK (r->getParameterID() == juce::String (info.id.data(), info.id.size()));
-        CHECK (r->getVersionHint() == (info.id == "swirl" ? 2 : 1));
+        CHECK (r->getVersionHint() == info.since);
         CHECK (r->isAutomatable());
         CHECK_THAT (static_cast<double> (r->convertFrom0to1 (0.0f)), Catch::Matchers::WithinAbs (info.min, 1e-4));
         CHECK_THAT (static_cast<double> (r->convertFrom0to1 (1.0f)), Catch::Matchers::WithinRel (info.max, 1e-5));

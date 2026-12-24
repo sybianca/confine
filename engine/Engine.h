@@ -11,6 +11,7 @@
 #include "Network.h"
 #include "ParamTable.h"
 #include "PreDelay.h"
+#include "Sweep.h"
 #include "Ramp.h"
 #include "Tempo.h"
 
@@ -58,6 +59,7 @@ private:
 
     PreDelay preDelay_; // effect input only: the dry signal never goes through it
     Network network_;
+    Sweep sweep_;          // on the effect only
     Cut lowCut_, highCut_; // on the effect only
     Ramp inputGate_;       // effect input: 0 while frozen
     Ramp guard_;           // ceiling on the effect: 1 = infinite Decay or Freeze

@@ -45,9 +45,12 @@ double valueAt (std::size_t p, double x)
 }
 
 // `travel` runs from 0 to 2 (two seconds) once the engine has settled.
-Stereo render (std::size_t p, double rate, double start, const std::function<double (double)>& travel, double shape = 0.0)
+Stereo render (std::size_t p, double rate, double start, const std::function<double (double)>& travel, double shape = 0.0,
+               double sweep = 0.0)
 {
     Engine e;
+    if (sweep > 0.0)
+        e.setParameter ("sweep", sweep);
     e.setParameter ("shape", shape);
     e.setParameter ("mix", 50.0);
     e.setParameter ("size", 120.0);
@@ -127,13 +130,15 @@ TEST_CASE ("automating any parameter over its whole range does not click", "[aut
             const auto id = params::kAll[p].id;
             INFO ("parameter " << id << " at " << rate << " Hz");
             const std::size_t from = samples (kSettleSeconds, rate);
-            const Stereo low = render (p, rate, 0.0, {}), high = render (p, rate, 1.0, {});
+            // Sweep rate and Resonance are silent at Sweep 0: automated with the filter fully in.
+            const double filtered = id == "sweep_rate" || id == "sweep_res" ? 100.0 : 0.0;
+            const Stereo low = render (p, rate, 0.0, {}, 0.0, filtered), high = render (p, rate, 1.0, {}, 0.0, filtered);
             const float steady = std::max (maxStep (low, from), maxStep (high, from));
             const std::pair<const char*, double (*) (double)> moves[] = { { "sweep", sweep }, { "jumps", jumps } };
             for (const auto& [name, travel] : moves)
             {
                 INFO (name);
-                const Stereo out = render (p, rate, 0.0, travel);
+                const Stereo out = render (p, rate, 0.0, travel, 0.0, filtered);
                 CHECK_FALSE (identical (out, low)); // the setting did move
                 CHECK (std::max (clickDbfs (out.l, rate, from), clickDbfs (out.r, rate, from)) < kClickLimitDbfs);
                 CHECK (maxStep (out, from) <= 1.5f * steady + 0.002f);

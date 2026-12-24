@@ -151,7 +151,10 @@ int focusOrderOf (Param param) noexcept
         case Param::mix:          return focus::mix;
         case Param::output:       return focus::output;
         case Param::bypass:
-        case Param::swirl:        break; // its control comes with CONF-49
+        case Param::swirl:
+        case Param::sweep:
+        case Param::sweepRate:
+        case Param::sweepRes:     break; // their controls come with CONF-49
     }
     return 0;
 }

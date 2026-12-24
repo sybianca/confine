@@ -23,6 +23,7 @@ constexpr Expected kSpec[] = {
     { "high_decay", 10, 100, 50 },    { "low_cut", 20, 1000, 20 },    { "high_cut", 1000, 20000, 20000 },
     { "width", 0, 200, 100 },         { "mix", 0, 100, 35 },          { "output", -24, 12, 0 },
     { "bypass", 0, 1, 0 },            { "swirl", 0, 100, 0 },
+    { "sweep", 0, 100, 0 },           { "sweep_rate", 0.01, 10, 0.25 }, { "sweep_res", 0, 100, 70 },
 };
 } // namespace
 
@@ -148,7 +149,7 @@ TEST_CASE ("physical midpoints follow the specified parameter curves")
         double expected = (p.min + p.max) / 2.0;
         if (p.id == "pre_delay")
             expected = 250.0;
-        else if (p.id == "size" || p.id == "mod_rate" || p.id == "decay" || p.id == "low_cut" || p.id == "high_cut")
+        else if (p.id == "size" || p.id == "mod_rate" || p.id == "decay" || p.id == "low_cut" || p.id == "high_cut" || p.id == "sweep_rate")
             expected = std::sqrt (p.min * p.max);
         CHECK_THAT (fromNormalized (p, 0.5), Catch::Matchers::WithinAbs (expected, 1e-9));
         CHECK_THAT (toNormalized (p, expected), Catch::Matchers::WithinAbs (0.5, 1e-9));
@@ -170,6 +171,6 @@ TEST_CASE ("parameters added after the first release carry a later version hint"
     for (const auto& p : kAll)
     {
         CAPTURE (p.id);
-        CHECK (p.since == (p.id == "swirl" ? 2 : 1));
+        CHECK (p.since == (p.id.substr (0, 5) == "sweep" ? 3 : p.id == "swirl" ? 2 : 1));
     }
 }

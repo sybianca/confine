@@ -42,7 +42,7 @@ inline constexpr std::array<std::string_view, 15> kSyncNames {
     "Off", "1/64", "1/64.", "1/32", "1/32.", "1/16", "1/16.", "1/8", "1/8.", "1/4", "1/4.", "1/2", "1/2.", "1/1", "1/1."
 };
 
-inline constexpr std::array<Info, 20> kAll { {
+inline constexpr std::array<Info, 23> kAll { {
     { "pre_delay",      "Pre-delay",      Kind::Float,  Curve::Cubic,  Format::Milliseconds, 0.0,   2000.0, 40.0 },
     { "pre_delay_sync", "Pre-delay sync", Kind::Choice, Curve::Linear, Format::Sync,         0.0,   14.0,   0.0 },
     { "shape",          "Shape",          Kind::Float,  Curve::Linear, Format::Shape,        -100.0, 100.0, 0.0 },
@@ -64,6 +64,9 @@ inline constexpr std::array<Info, 20> kAll { {
     { "bypass",         "Bypass",         Kind::Toggle, Curve::Linear, Format::Toggle,       0.0,   1.0,    0.0 },
     // Added after the first release, in order, after everything that was there (ADR 0017).
     { "swirl",          "Swirl",          Kind::Float,  Curve::Linear, Format::Percent,      0.0,   100.0,  0.0,  2 },
+    { "sweep",          "Sweep",          Kind::Float,  Curve::Linear, Format::Percent,      0.0,   100.0,  0.0,  3 },
+    { "sweep_rate",     "Sweep rate",     Kind::Float,  Curve::Log,    Format::Hertz,        0.01,  10.0,   0.25, 3 },
+    { "sweep_res",      "Resonance",      Kind::Float,  Curve::Linear, Format::Percent,      0.0,   100.0,  70.0, 3 },
 } };
 
 const Info* find (std::string_view id);

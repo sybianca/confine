@@ -16,6 +16,12 @@ La boucle reçoit un mélange de la prise fixe et de la prise en mouvement, cell
 
 L’[ADR 0010](0010-modulation.md) avait écarté la modulation dans la boucle : la hauteur dérive et la durée change. C’est ici l’effet recherché, à la demande.
 
+### Sweep, Sweep rate, Resonance (CONF-46)
+
+Un passe-bande résonant sur l’effet seul, avant Low cut, High cut, Width et le garde-fou. Sa fréquence suit un sinus : `700 Hz × 2^(2,3 × sin)`, commun aux deux canaux, qui tourne même à Sweep 0. À 100 %, l’effet vaut un quart de lui-même plus le passe-bande à +6 dB. Resonance va de Q 0,7 à 27 (9 à 70 %). Freeze ne l’arrête pas.
+
+Le filtre continue de sonner un instant après le réseau (moins d’une demi-seconde au plus aigu) : la traîne annoncée à l’hôte ne le compte pas. Hors des modes sans fin, un signal fort peut monter de 7 dB à la résonance, sans plafond.
+
 ## Conséquences
 
 - Au-dessus de 0, l’écart de hauteur dépasse Depth, les aigus s’usent plus vite (interpolation à chaque passage) et la traîne peut être plus courte que Decay, Decay infini compris.

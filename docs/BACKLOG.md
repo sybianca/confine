@@ -266,10 +266,10 @@ Retenu à l’écoute de maquettes le 24 décembre 2026 ([ADR 0017](adr/0017-car
   - Crête sous +6 dBFS en infini, niveau tenu à 0,5 dB sous Freeze, automation sans clic
   - Vérification manuelle : écoute du dosage
 
-- [ ] **CONF-46 Balayer un filtre résonant (Sweep, Sweep rate, Resonance)**
+- [x] **CONF-46 Balayer un filtre résonant (Sweep, Sweep rate, Resonance)**
 
   En tant que musicien, je veux un filtre qui vit sur la traîne.
-  - À 0, rendu inchangé ; sur l’effet seul ; crête tenue ; automation sans clic
+  - À 0, rendu identique au bit près ; sur l’effet seul ; crête sous +6 dBFS en infini ; automation sans clic
   - Vérification manuelle : écoute
 
 - [ ] **CONF-47 Chauffer la boucle (Heat)**
