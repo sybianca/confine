@@ -51,6 +51,7 @@ private:
     confine::Engine engine;
     std::atomic<double> bpm { confine::tempo::kDefaultBpm }; // of the last block, for the tail length
     static_assert (std::atomic<double>::is_always_lock_free);
+    static_assert (std::atomic<float>::is_always_lock_free); // the parameter values processBlock reads
     std::array<std::atomic<float>*, confine::params::kAll.size()> values {}; // same order as kAll
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ConfineProcessor)

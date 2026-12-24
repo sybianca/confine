@@ -149,12 +149,13 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - Une note trop longue est divisée par deux, et la durée réelle est affichée
   - Sans tempo fourni par l’hôte, 120 BPM s’applique
   - La durée réelle est donnée par le moteur et testée ; son affichage est reporté à J3, CONF-31 ([ADR 0015](adr/0015-calage-au-tempo.md))
-- [ ] **CONF-25 Garantir le temps réel**
+- [x] **CONF-25 Garantir le temps réel**
 
   En tant que musicien, je veux pouvoir ouvrir dix instances sans craquement.
   - Aucune allocation ni verrou dans `processBlock`, contrôlé par un test automatique
   - Blocs de 1 à 4096 échantillons, taille variable comprise
   - Sur M4, à 48 kHz et 128 échantillons : moins de 5 % d’un cœur performant
+  - Moyenne mesurée par `tools/confine-bench`, hors CI : 3,3 % au pire cas, sur batterie et machine chargée ([ADR 0014](adr/0014-temps-reel.md))
 
 ## J3 Interface
 
