@@ -87,6 +87,7 @@ Render renderImpulse (const Model& m, double seconds)
     set (Param::lowDecay, infoOf (Param::lowDecay).max);
     set (Param::highDecay, infoOf (Param::highDecay).max);
     set (Param::modDepth, 0.0);
+    set (Param::swirl, 0.0);
     set (Param::mix, infoOf (Param::mix).max);
     engine->prepare (size.rate, kRenderBlockSize);
 

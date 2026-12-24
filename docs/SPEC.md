@@ -21,7 +21,7 @@ JUCE 9 porte le projet, et CLAP passe par une extension tierce, car JUCE 9.0.7 n
 
 ## Périmètre
 
-La V1 tient en un moteur, 19 paramètres et une fenêtre. Tout le reste attend que ce moteur sonne bien.
+La V1 tient en un moteur, 20 paramètres et une fenêtre. Tout le reste attend que ce moteur sonne bien.
 
 **Dans la V1**
 
@@ -67,7 +67,7 @@ Le son direct contourne l’effet. À Shape négatif, la montée rejoint la sort
 6. **Freeze.** L’entrée de l’effet se ferme (le son direct passe toujours), les gains passent à 1, l’amortissement et la modulation s’effacent en 50 ms. Les retards s’arrêtent sur des valeurs entières, sinon l’interpolation use les aigus. Size et Spread attendent le relâchement ([ADR 0012](adr/0012-freeze.md)).
 7. **Decay infini.** Les gains passent à 1 et l’entrée reste ouverte ([ADR 0013](adr/0013-infini-et-plafond.md)). Un écrêtage doux dans chaque ligne borne l’énergie, et un garde-fou sur l’effet tient la crête sous +6 dBFS.
 8. **Changement de Size ou Spread.** Fondu de 50 ms entre deux têtes de lecture, sans glissement de hauteur.
-9. **Modulation.** Depth fixe l’écart de hauteur maximal en cents. L’excursion est limitée à 20 ms et au quart de la ligne ; l’affichage donne l’écart réellement obtenu, sur la ligne médiane, dès qu’il manque au moins un cent (« 50 → 2 ct »). La modulation agit sur la sortie des lignes, hors boucle ([ADR 0010](adr/0010-modulation.md)).
+9. **Modulation.** Depth fixe l’écart de hauteur maximal en cents. L’excursion est limitée à 20 ms et au quart de la ligne ; l’affichage donne l’écart réellement obtenu, sur la ligne médiane, dès qu’il manque au moins un cent (« 50 → 2 ct »). La modulation agit sur la sortie des lignes, hors boucle ([ADR 0010](adr/0010-modulation.md)). Swirl en fait entrer une part dans la boucle : le mouvement s’accumule alors d’un écho à l’autre ([ADR 0017](adr/0017-caractere.md)).
 10. **Diffusion.** Avant le réseau, quatre passe-tout de Schroeder en série par canal, de 0,7 à 8 ms ([ADR 0006](adr/0006-diffusion-de-l-entree.md)). Le coefficient vaut `0,5 × Density` et le signal diffusé se mêle au signal sec à puissance constante, selon Density. À 0 %, l’entrée traverse l’étage telle quelle, sans retard.
 11. **Pré-délai.** Seule l’entrée de l’effet est retardée, avant la diffusion. Un changement de Pre-delay fond en 50 ms entre deux têtes de lecture, sans glissement de hauteur ([ADR 0007](adr/0007-pre-delai.md)). La traîne annoncée à l’hôte inclut le pré-délai, la montée éventuelle et, si le réseau est entendu, Decay augmenté de Size + 120 ms ([ADR 0011](adr/0011-montee.md)).
 12. **Timbre, largeur et niveau.** Sur l’effet seul : Low cut et High cut à 12 dB par octave, retirés du calcul sur Off, puis Width en mid/side, qui garde la somme mono. Output s’applique en dernier, son direct compris ([ADR 0008](adr/0008-timbre-largeur-et-niveau.md)).
@@ -109,9 +109,11 @@ Chaque réglage affiche une valeur physique quand elle existe. Les identifiants 
 | Mix | `mix` | 0 à 100 % | 35 % | Équilibre direct et effet |
 | Output | `output` | −24 à +12 dB | 0 dB | Niveau final |
 | Bypass | `bypass` | Non, oui | Non | Contournement géré par l’hôte |
+| Swirl | `swirl` | 0 à 100 % | 0 % | Le mouvement s’accumule d’un écho à l’autre |
 
 - **Synchronisation.** Si la note dépasse 2 s au tempo courant, sa durée est divisée par deux jusqu’à tenir. Pour Size, une note sous 10 ms est doublée jusqu’à tenir. Sans tempo fourni par l’hôte, ou s’il se perd, 120 BPM s’applique. Un changement fond en 50 ms. L’interface affiche la durée réelle ([ADR 0015](adr/0015-calage-au-tempo.md)).
-- **Version des paramètres.** Chaque identifiant porte un `versionHint` de 1. Tout ajout ultérieur prend le numéro suivant, ce qu’exigent les hôtes AU.
+- **Version des paramètres.** Les 19 premiers identifiants portent un `versionHint` de 1, `swirl` de 2. Tout ajout ultérieur prend le numéro suivant, ce qu’exigent les hôtes AU.
+- **Effets de caractère.** À leur valeur par défaut, 0, le rendu est identique au bit près à celui d’un moteur qui ne les aurait pas. Decay, Low et High decay et Depth ne sont exacts qu’à 0 ([ADR 0017](adr/0017-caractere.md)).
 - **Verrou de Mix.** Cliquer sur le nom verrouille la valeur pendant le parcours des presets. C’est un état d’interface, pas un paramètre.
 
 ## Interface

@@ -254,6 +254,42 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - Plan et variantes à écouter avant tout changement du moteur
   - Vérification manuelle : écoute comparée à la version actuelle
 
+## J4 bis Caractère
+
+Retenu à l’écoute de maquettes le 24 décembre 2026 ([ADR 0017](adr/0017-caractere.md)). Passe avant CONF-41.
+
+- [x] **CONF-45 Faire tourbillonner la traîne (Swirl)**
+
+  En tant que musicien, je veux un mouvement qui s’accumule et s’affirme.
+  - À 0, rendu identique au bit près à la version précédente
+  - À 100, le mouvement de hauteur dépasse nettement Depth dans la traîne
+  - Crête sous +6 dBFS en infini, niveau tenu à 0,5 dB sous Freeze, automation sans clic
+  - Vérification manuelle : écoute du dosage
+
+- [ ] **CONF-46 Balayer un filtre résonant (Sweep, Sweep rate, Resonance)**
+
+  En tant que musicien, je veux un filtre qui vit sur la traîne.
+  - À 0, rendu inchangé ; sur l’effet seul ; crête tenue ; automation sans clic
+  - Vérification manuelle : écoute
+
+- [ ] **CONF-47 Chauffer la boucle (Heat)**
+
+  En tant que musicien, je veux que la traîne sature et s’emballe.
+  - À 0, rendu inchangé ; crête sous +6 dBFS à tout réglage sur 10 minutes ; traîne annoncée infinie dès l’auto-entretien
+  - Vérification manuelle : écoute
+
+- [ ] **CONF-48 Monter à l’octave (Shimmer)**
+
+  En tant que musicien, je veux une traîne qui s’élève.
+  - À 0, rendu inchangé ; charge sous 5 % d’un cœur ; aucune valeur invalide
+  - Vérification manuelle : écoute, repliement compris
+
+- [ ] **CONF-49 Placer les réglages dans la fenêtre**
+
+  En tant que musicien, je veux doser le caractère sans passer par l’hôte.
+  - Variantes d’interface choisies à l’œil avant de coder
+  - Nom, aide, clavier et lecteur d’écran comme les autres réglages
+
 ## J5 Windows et Linux, au mieux
 
 - [ ] **CONF-50 Windows**

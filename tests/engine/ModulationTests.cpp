@@ -160,9 +160,10 @@ namespace
 {
 constexpr std::size_t kBlock = 512;
 
-std::vector<float> render (const std::vector<float>& in, double rate, double depth, double hz)
+std::vector<float> render (const std::vector<float>& in, double rate, double depth, double hz, double swirl = 0.0)
 {
     Engine e;
+    e.setParameter ("swirl", swirl);
     e.setParameter ("mix", 100.0);
     e.setParameter ("pre_delay", 0.0);
     e.setParameter ("size", 60.0);
@@ -271,4 +272,31 @@ TEST_CASE ("the Depth really obtained is that of the median line")
            == Catch::Approx (confine::Modulation::achievedCents (50.0, 0.01, 2000.0)));
     CHECK (Engine::achievedDepthCents (50.0, 0.01, 320.0, 50.0) < 10.0); // a slow Rate leaves no room
     CHECK (Engine::achievedDepthCents (8.0, 0.5, 320.0, 50.0) == Catch::Approx (8.0).margin (0.01));
+}
+
+// CONF-45: Swirl lets the movement into the loop, where it piles up from one pass to the next.
+TEST_CASE ("Swirl makes the movement pile up in the loop", "[modulation][swirl]")
+{
+    constexpr double kRate = 48000.0, kTone = 5000.0, kDepth = 8.0, kHz = 0.3, kWindowMarginHz = 6.0;
+    std::vector<float> in (static_cast<std::size_t> (kRate * 3.0));
+    for (std::size_t i = 0; i < static_cast<std::size_t> (kRate * 0.5); ++i)
+        in[i] = 0.25f * static_cast<float> (std::sin (2.0 * kPi * kTone * static_cast<double> (i) / kRate));
+    const double reach = kTone * (std::exp2 (kDepth / 1200.0) - 1.0) + 2.0 * kHz + kWindowMarginHz;
+    const auto late = static_cast<std::size_t> (kRate * 1.5);
+    const double still = shareOutside (render (in, kRate, kDepth, kHz), late, kRate, kTone, reach);
+    const double swirled = shareOutside (render (in, kRate, kDepth, kHz, 100.0), late, kRate, kTone, reach);
+    CAPTURE (still, swirled);
+    CHECK (still < 0.05);
+    CHECK (swirled > 0.3);
+}
+
+TEST_CASE ("with Depth 0 Swirl changes nothing at all", "[modulation][swirl]")
+{
+    std::vector<float> in (48000);
+    std::mt19937 rng (5);
+    std::uniform_real_distribution<float> d (-0.5f, 0.5f);
+    for (auto& v : in)
+        v = d (rng);
+    const auto a = render (in, 48000.0, 0.0, 0.3), b = render (in, 48000.0, 0.0, 0.3, 100.0);
+    CHECK (std::memcmp (a.data(), b.data(), a.size() * sizeof (float)) == 0);
 }

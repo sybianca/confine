@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Single source of truth for the 19 parameters of docs/SPEC.md. No JUCE here: the plug-in wraps this
+// Single source of truth for the parameters of docs/SPEC.md. No JUCE here: the plug-in wraps this
 // table and confine-render reads it. Parameter ids are final (ADR 0002 for how special values are encoded).
 #pragma once
 
@@ -34,6 +34,7 @@ struct Info
     double min;
     double max;
     double def;
+    int since = kVersionHint; // the AU version hint: parameters added later take the next number
 };
 
 // "Off, 1/64 to 1/1, dotted": index 0 is Off.
@@ -41,7 +42,7 @@ inline constexpr std::array<std::string_view, 15> kSyncNames {
     "Off", "1/64", "1/64.", "1/32", "1/32.", "1/16", "1/16.", "1/8", "1/8.", "1/4", "1/4.", "1/2", "1/2.", "1/1", "1/1."
 };
 
-inline constexpr std::array<Info, 19> kAll { {
+inline constexpr std::array<Info, 20> kAll { {
     { "pre_delay",      "Pre-delay",      Kind::Float,  Curve::Cubic,  Format::Milliseconds, 0.0,   2000.0, 40.0 },
     { "pre_delay_sync", "Pre-delay sync", Kind::Choice, Curve::Linear, Format::Sync,         0.0,   14.0,   0.0 },
     { "shape",          "Shape",          Kind::Float,  Curve::Linear, Format::Shape,        -100.0, 100.0, 0.0 },
@@ -61,6 +62,8 @@ inline constexpr std::array<Info, 19> kAll { {
     { "mix",            "Mix",            Kind::Float,  Curve::Linear, Format::Percent,      0.0,   100.0,  35.0 },
     { "output",         "Output",         Kind::Float,  Curve::Linear, Format::Decibels,     -24.0, 12.0,   0.0 },
     { "bypass",         "Bypass",         Kind::Toggle, Curve::Linear, Format::Toggle,       0.0,   1.0,    0.0 },
+    // Added after the first release, in order, after everything that was there (ADR 0017).
+    { "swirl",          "Swirl",          Kind::Float,  Curve::Linear, Format::Percent,      0.0,   100.0,  0.0,  2 },
 } };
 
 const Info* find (std::string_view id);

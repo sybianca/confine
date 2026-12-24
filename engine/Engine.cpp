@@ -43,6 +43,7 @@ constexpr auto kWidth = indexOf ("width");
 constexpr auto kMix = indexOf ("mix");
 constexpr auto kOutput = indexOf ("output");
 constexpr auto kBypass = indexOf ("bypass");
+constexpr auto kSwirl = indexOf ("swirl");
 
 // A sync choice of 0 is Off: the knob applies (ADR 0002). A note is kept within the knob's range.
 tempo::Duration syncedDuration (std::size_t knob, double knobMs, double syncChoice, double bpm) noexcept
@@ -154,7 +155,8 @@ Network::Settings Engine::networkSettings() const noexcept
              std::get<kLowDecay> (values_), std::get<kHighDecay> (values_),
              std::get<kModDepth> (values_), std::get<kModRate> (values_), std::get<kShape> (values_),
              std::get<kFreeze> (values_) >= 0.5,
-             infinite && std::get<kBypass> (values_) >= 0.5 };
+             infinite && std::get<kBypass> (values_) >= 0.5,
+             std::get<kSwirl> (values_) };
 }
 
 void Engine::prepare (double sampleRate, int)

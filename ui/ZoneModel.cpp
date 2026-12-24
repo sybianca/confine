@@ -95,6 +95,7 @@ std::optional<Zone> zoneFor (Param highlighted, const ResponseRequest& request, 
         case Param::mix:
         case Param::output:
         case Param::bypass:
+        case Param::swirl:
             break;
     }
     return std::nullopt;

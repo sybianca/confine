@@ -22,7 +22,7 @@ constexpr Expected kSpec[] = {
     { "mod_rate", 0.01, 10, 0.3 },    { "mod_depth", 0, 50, 8 },      { "low_decay", 10, 100, 80 },
     { "high_decay", 10, 100, 50 },    { "low_cut", 20, 1000, 20 },    { "high_cut", 1000, 20000, 20000 },
     { "width", 0, 200, 100 },         { "mix", 0, 100, 35 },          { "output", -24, 12, 0 },
-    { "bypass", 0, 1, 0 },
+    { "bypass", 0, 1, 0 },            { "swirl", 0, 100, 0 },
 };
 } // namespace
 
@@ -163,4 +163,13 @@ TEST_CASE ("special values respect the exact ADR boundaries")
     CHECK (toText (*find ("high_cut"), 19500.01) == "Off");
     CHECK (toText (*find ("decay"), 59.49) == "59 s");
     CHECK (toText (*find ("decay"), 59.5) == "∞");
+}
+
+TEST_CASE ("parameters added after the first release carry a later version hint")
+{
+    for (const auto& p : kAll)
+    {
+        CAPTURE (p.id);
+        CHECK (p.since == (p.id == "swirl" ? 2 : 1));
+    }
 }

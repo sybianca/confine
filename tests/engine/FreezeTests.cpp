@@ -189,6 +189,18 @@ TEST_CASE ("Freeze clears the modulation within 50 ms", "[freeze]")
     CHECK (same (still, moving, onBlockBoundary (2.0, kRate) + samples (kGateSeconds, kRate) + 1));
 }
 
+TEST_CASE ("a frozen swirled tail holds its level for a minute", "[freeze][swirl]")
+{
+    constexpr double kRate = 48000.0;
+    const Settings s { { "swirl", 100.0 }, { "mod_depth", 50.0 }, { "mod_rate", 2.0 } };
+    const auto in = noise (63.0, 2.0, kRate, 3);
+    const Stereo out = render (s, kRate, in, { { 2.0, "freeze", 1.0 } });
+    const std::size_t window = samples (2.0, kRate);
+    const double early = db (energy (out, samples (3.0, kRate), samples (3.0, kRate) + window));
+    const double late = db (energy (out, in.size() - window, in.size()));
+    CHECK (std::abs (late - early) < 0.5);
+}
+
 TEST_CASE ("Size and Spread wait for the release of Freeze", "[freeze]")
 {
     constexpr double kRate = 48000.0;

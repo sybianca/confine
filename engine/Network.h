@@ -34,6 +34,7 @@ public:
         double shape;            // -100 to +100 (SPEC.md rule 5)
         bool freeze;             // SPEC.md rule 6: the loop holds, its input closes
         bool closed;             // the input alone closes: Bypass over an endless tail
+        double swirlPercent;     // how much of the movement goes into the loop (ADR 0017)
     };
 
     // Reserves the delay memory for the longest Size and starts from silence with `s` already in place.
@@ -93,6 +94,7 @@ private:
     Swell swell_;
     std::array<Diffuser, 2> diffuser_; // left, right: at Density 0 their output is the input
     std::array<Diffuser, 2> heardDiffuser_; // the same, for the swell heard directly (no direct input)
+    Ramp swirl_; // 0 = the loop is still, 1 = it takes what is heard moving
     Ramp angle_;
     float cos_ = 1.0f, sin_ = 0.0f;
     int rampLength_ = 1;

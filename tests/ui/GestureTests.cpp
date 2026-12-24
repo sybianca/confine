@@ -533,7 +533,7 @@ TEST_CASE ("the focus order is the reading order, one place per control")
         Param::density, Param::decay, Param::freeze, Param::mix, Param::modRate, Param::modDepth,
         Param::lowDecay, Param::highDecay, Param::lowCut, Param::highCut, Param::width, Param::output
     };
-    REQUIRE (reading.size() == kNumParams - 1);
+    REQUIRE (reading.size() == kNumParams - 2); // Bypass has no control, Swirl none before CONF-49
     int previous = ui::focus::presetBrowser;
     for (const auto p : reading)
     {

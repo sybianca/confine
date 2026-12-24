@@ -211,6 +211,7 @@ TEST_CASE ("the effect stays under +6 dBFS at the loudest settings", "[infinite]
         { "low cut", { { "low_cut", 1000.0 }, { "width", 200.0 } } },
         { "depth", { { "mod_depth", 50.0 }, { "width", 200.0 } } },
         { "reverse", { { "shape", -100.0 }, { "width", 200.0 } } },
+        { "swirl", { { "swirl", 100.0 }, { "mod_depth", 50.0 }, { "mod_rate", 10.0 }, { "width", 200.0 } } },
     };
     for (const auto& [name, settings] : cases)
         for (const bool freeze : { false, true })

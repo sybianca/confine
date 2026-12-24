@@ -119,6 +119,7 @@ void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
     loopDecay_ = s.freeze ? kForever : s.decaySeconds;
     frozen_ = s.freeze;
     hold_.reset (s.freeze ? 1.0f : 0.0f);
+    swirl_.reset (static_cast<float> (s.swirlPercent / 100.0));
     open_.reset (s.closed ? 0.0f : 1.0f);
     endless_.reset (loopDecay_ == kForever && ! s.freeze ? 1.0f : 0.0f);
     for (auto& blocker : dcBlocker_)
@@ -157,6 +158,7 @@ void Network::setTargets (const Settings& s) noexcept
     // The audible reverse taps must follow the same lengths as the frozen loop.
     wanted_ = s.freeze ? (fading_ ? next_ : current_) : lengthsFor (s);
     swell_.setTargets (s.shape, s.decaySeconds, swellLevel (wanted_, s.decaySeconds), rampLength_, s.freeze, fadeLength_, returnSamples);
+    swirl_.setTarget (static_cast<float> (s.swirlPercent / 100.0), rampLength_);
     angle_.setTarget (static_cast<float> (kQuarterPi * s.densityPercent / 100.0), rampLength_);
     diffuser_[0].setDensity (s.densityPercent, rampLength_);
     diffuser_[1].setDensity (s.densityPercent, rampLength_);
@@ -235,6 +237,7 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
     modulation_.advance();
     const float hold = hold_.next();
     const bool modulated = modulation_.active() && hold < 1.0f;
+    const float swirl = swirl_.next() * (1.0f - hold); // a frozen loop is still (SPEC.md rule 6)
     const float mix = fading_ ? static_cast<float> (++fadePosition_) / static_cast<float> (fadeLength_) : 0.0f;
 
     const auto read = [this] (int line, int length) noexcept
@@ -251,19 +254,25 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
     {
         const auto line = static_cast<std::size_t> (i);
         float tap = read (i, current_[line]);
-        float looped = tap * currentGain_[line].next();
+        float gain = currentGain_[line].next();
+        float looped = tap * gain;
         if (fading_)
         {
             const float incoming = read (i, next_[line]);
+            const float incomingGain = nextGain_[line].next();
             tap += mix * (incoming - tap);
-            looped += mix * (incoming * nextGain_[line].next() - looped);
+            looped += mix * (incoming * incomingGain - looped);
+            gain += mix * (incomingGain - gain);
         }
-        // What is heard may move; what goes round the loop (`looped`) never does.
+        // What is heard may move; what goes round the loop (`looped`) only does with Swirl.
         if (modulated)
         {
             float moved = movedTap (i, current_[line]);
             if (fading_)
                 moved += mix * (movedTap (i, next_[line]) - moved);
+            // A blend of the still and the moving tap: it never adds level.
+            if (swirl > 0.0f)
+                looped += swirl * gain * (moved - tap);
             // Freeze crossfades to the still tap: shrinking the excursion that fast would glide.
             tap = hold > 0.0f ? moved + hold * (tap - moved) : moved;
         }

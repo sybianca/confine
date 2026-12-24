@@ -64,7 +64,7 @@ std::unique_ptr<juce::RangedAudioParameter> makeFloat (const Info& info)
                                                           const auto parsed = fromText (*p, utf8Input (t));
                                                           return static_cast<float> (parsed.value_or (p->def));
                                                       });
-    return std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { toJuce (info.id), kVersionHint }, toJuce (info.name), range,
+    return std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { toJuce (info.id), info.since }, toJuce (info.name), range,
                                                         static_cast<float> (info.def), attributes);
 }
 
@@ -73,7 +73,7 @@ std::unique_ptr<juce::RangedAudioParameter> makeChoice (const Info& info)
     juce::StringArray names;
     for (const auto& n : kSyncNames)
         names.add (toJuce (n));
-    return std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { toJuce (info.id), kVersionHint }, toJuce (info.name), names,
+    return std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { toJuce (info.id), info.since }, toJuce (info.name), names,
                                                          static_cast<int> (info.def));
 }
 
@@ -83,7 +83,7 @@ std::unique_ptr<juce::RangedAudioParameter> makeToggle (const Info& info)
                           .withStringFromValueFunction ([] (bool v, int) { return juce::String (v ? "Yes" : "No"); })
                           .withValueFromStringFunction ([p = &info] (const juce::String& t)
                                                         { return fromText (*p, t.toStdString()).value_or (p->def) >= 0.5; });
-    return std::make_unique<juce::AudioParameterBool> (juce::ParameterID { toJuce (info.id), kVersionHint }, toJuce (info.name), info.def >= 0.5,
+    return std::make_unique<juce::AudioParameterBool> (juce::ParameterID { toJuce (info.id), info.since }, toJuce (info.name), info.def >= 0.5,
                                                        attributes);
 }
 } // namespace
