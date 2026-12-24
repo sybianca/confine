@@ -221,11 +221,16 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
 
 ## J4 Finition
 
-- [ ] **CONF-40 Comparer aux références**
+- [x] **CONF-40 Comparer aux références**
 
   En tant que responsable du projet, je veux situer Confine face à Supermassive et, si vous l’avez, Blackhole.
   - Mêmes sources, niveaux alignés à 0,5 dB, écoute à l’aveugle
   - Trois forces et trois faiblesses notées ; les faiblesses deviennent des stories
+  - Écoute à l’aveugle du 24 décembre 2026, Supermassive et Blackhole, un auditeur, neuf séries classées : tout est jugé très acceptable, et proche entre les trois. Ce sont des impressions, pas une mesure
+  - Forces d’après le classement : nappes longues, voix. Faiblesse retenue à l’écoute : la pièce courte, très proche de Blackhole
+  - Clos d’un commun accord sans les trois forces et trois faiblesses : on cherche un effet créatif, pas la fidélité à une référence
+  - Outils : `scripts/compare_references.py` et `scripts/au_render.swift` ; les rendus restent hors du dépôt
+
 - [ ] **CONF-41 Livrer 24 presets**
 
   En tant que musicien, je veux un point de départ utile dans chaque famille.
@@ -243,6 +248,11 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   En tant que futur lecteur du dépôt, je veux compiler et comprendre le moteur.
   - README : compilation, installation, limites connues
   - Une page sur le moteur, avec schéma et formules
+- [ ] **CONF-44 Retravailler la pièce courte**
+
+  En tant que musicien, je veux une pièce courte aussi convaincante que les nappes.
+  - Plan et variantes à écouter avant tout changement du moteur
+  - Vérification manuelle : écoute comparée à la version actuelle
 
 ## J5 Windows et Linux, au mieux
 
