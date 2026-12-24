@@ -29,6 +29,8 @@ public:
     bool isEndless() const noexcept override; // Decay at infinity
     void finishEditing() override;
     juce::String valueText() const;           // as painted
+    juce::String label() const;               // the name as painted
+    bool isDimmed() const noexcept { return shown_.dimmed; } // without effect for now, yet usable
     juce::String getTooltip() override;       // needs a juce::TooltipWindow in the window
 
     void paint (juce::Graphics&) override;
@@ -52,7 +54,7 @@ private:
     {
         juce::String text;
         float position = 0.0f; // of the dial, 0 to 1
-        bool endless = false, locked = false;
+        bool endless = false, locked = false, dimmed = false;
         bool operator== (const Shown&) const = default;
     };
 

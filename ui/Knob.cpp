@@ -100,6 +100,7 @@ void Knob::refresh()
     now.position = static_cast<float> (gesture_.position());
     now.endless = param_ == Param::decay && value >= params::kDecayInfiniteFromS;
     now.locked = param_ == Param::mix && context_.presets.isMixLocked();
+    now.dimmed = (param_ == Param::sweepRate || param_ == Param::sweepRes) && context_.parameters.get (Param::sweep) <= 0.0;
 
     if (! (now == shown_))
     {
@@ -146,6 +147,15 @@ juce::Rectangle<int> Knob::valueArea() const noexcept
 
 void Knob::resized() { entry_.setBounds (valueArea().expanded (0, kEntryPadPx).getIntersection (getLocalBounds())); }
 
+juce::String Knob::label() const
+{
+    if (param_ == Param::sweep)
+        return text (strings::kSweepAmountLabel);
+    if (param_ == Param::sweepRate)
+        return text (strings::kSweepRateLabel);
+    return text (strings::kParamNames[indexOf (param_)]);
+}
+
 void Knob::paintDial (juce::Graphics& g) const
 {
     const bool big = style_ == Style::big;
@@ -170,7 +180,7 @@ void Knob::paintDial (juce::Graphics& g) const
     const float origin = info.min < 0.0 ? static_cast<float> (params::toNormalized (info, 0.0)) : 0.0f;
     if (std::abs (shown_.position - origin) >= kSmallestArc)
     {
-        g.setColour (shown_.endless ? theme::kEndless : theme::kEffect);
+        g.setColour (shown_.dimmed ? theme::kTextSecondary : shown_.endless ? theme::kEndless : theme::kEffect);
         strokeArc (g, centre, track, trackWidth, juce::jmin (origin, shown_.position),
                    juce::jmax (origin, shown_.position));
     }
@@ -194,10 +204,10 @@ void Knob::paintTexts (juce::Graphics& g) const
 {
     const bool big = style_ == Style::big;
     const auto just = big ? juce::Justification::centred : juce::Justification::centredLeft;
-    const auto name = text (strings::kParamNames[indexOf (param_)]);
+    const auto name = label();
     const auto nameFont = fonts_->semiBold (big ? theme::kFontLargePx : theme::kFontBodyPx);
 
-    g.setColour (lit_ ? theme::kTextHot : theme::kText);
+    g.setColour (lit_ ? theme::kTextHot : shown_.dimmed ? theme::kTextSecondary : theme::kText);
     g.setFont (nameFont);
     g.drawText (name, nameArea(), just, false);
 
@@ -218,7 +228,7 @@ void Knob::paintTexts (juce::Graphics& g) const
         g.fillRect (body);
     }
 
-    g.setColour (shown_.endless ? theme::kEndless : theme::kText);
+    g.setColour (shown_.dimmed ? theme::kTextSecondary : shown_.endless ? theme::kEndless : theme::kText);
     g.setFont (fonts_->regular (big ? theme::kFontValuePx : theme::kFontBodyPx));
     g.drawText (shown_.text, valueArea(), just, false);
 }

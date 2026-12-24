@@ -150,13 +150,13 @@ int focusOrderOf (Param param) noexcept
         case Param::width:        return focus::width;
         case Param::mix:          return focus::mix;
         case Param::output:       return focus::output;
-        case Param::bypass:
-        case Param::swirl:
-        case Param::sweep:
-        case Param::sweepRate:
-        case Param::sweepRes:
-        case Param::heat:
-        case Param::shimmer:      break; // their controls come with CONF-49
+        case Param::swirl:        return focus::swirl;
+        case Param::shimmer:      return focus::shimmer;
+        case Param::heat:         return focus::heat;
+        case Param::sweep:        return focus::sweep;
+        case Param::sweepRate:    return focus::sweepRate;
+        case Param::sweepRes:     return focus::resonance;
+        case Param::bypass:       break;
     }
     return 0;
 }

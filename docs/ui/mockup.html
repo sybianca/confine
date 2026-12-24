@@ -15,7 +15,7 @@ body{margin:0}
 </style>
 </head>
 <body>
-<template id="tpl"><div style="width: 1000px; height: 584px; box-sizing: border-box; background: #2A2D2F; color: #ECEDEA; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; overflow: hidden; user-select: none">
+<template id="tpl"><div style="width: 1000px; height: 668px; box-sizing: border-box; background: #2A2D2F; color: #ECEDEA; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; overflow: hidden; user-select: none">
 
 <div style="height: 48px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0">
 <div style="font-size: 17px; font-weight: 600; width: 200px">Confine</div>
@@ -94,7 +94,24 @@ body{margin:0}
 <sc-for list="{{g.knobs}}" as="k" hint-placeholder-count="2">
 <div onMouseEnter="{{k.enter}}" onMouseLeave="{{k.leave}}" style="flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; position: relative">
 <svg aria-hidden="true" width="36" height="36" viewBox="0 0 72 72" style="flex-shrink: 0"><circle cx="36" cy="36" r="22" fill="{{k.face}}"></circle><path d="{{k.track}}" fill="none" stroke="#50565A" stroke-width="7"></path><path d="{{k.arc}}" fill="none" stroke="{{k.color}}" stroke-width="7"></path><line x1="{{k.x1}}" y1="{{k.y1}}" x2="{{k.x2}}" y2="{{k.y2}}" stroke="#ECEDEA" stroke-width="5" stroke-linecap="round"></line></svg>
-<div style="white-space: nowrap; line-height: 18px"><div style="font-weight: 600; color: {{k.labelColor}}">{{k.label}}</div><div>{{k.value}}</div></div>
+<div style="white-space: nowrap; line-height: 18px"><div style="font-weight: 600; color: {{k.labelColor}}">{{k.label}}</div><div style="color: {{k.valueColor}}">{{k.value}}</div></div>
+<input type="range" aria-label="{{k.label}}" aria-valuetext="{{k.value}}" min="0" max="1000" step="5" value="{{k.n}}" onInput="{{k.input}}" onChange="{{k.input}}" onPointerDown="{{k.down}}" onDoubleClick="{{k.reset}}" onFocus="{{k.enter}}" onBlur="{{k.leave}}" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ns-resize; touch-action: none">
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+
+<div style="padding: 0 24px; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); column-gap: 16px; flex-shrink: 0; margin-top: 16px">
+<sc-for list="{{character}}" as="g" hint-placeholder-count="2">
+<div style="grid-column: span {{g.span}}">
+<div style="border-top: 1px solid #50565A; padding-top: 6px; color: #A9AFB2">{{g.name}}</div>
+<div style="display: flex; padding-top: 8px">
+<sc-for list="{{g.knobs}}" as="k" hint-placeholder-count="2">
+<div onMouseEnter="{{k.enter}}" onMouseLeave="{{k.leave}}" style="flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; position: relative">
+<svg aria-hidden="true" width="36" height="36" viewBox="0 0 72 72" style="flex-shrink: 0"><circle cx="36" cy="36" r="22" fill="{{k.face}}"></circle><path d="{{k.track}}" fill="none" stroke="#50565A" stroke-width="7"></path><path d="{{k.arc}}" fill="none" stroke="{{k.color}}" stroke-width="7"></path><line x1="{{k.x1}}" y1="{{k.y1}}" x2="{{k.x2}}" y2="{{k.y2}}" stroke="#ECEDEA" stroke-width="5" stroke-linecap="round"></line></svg>
+<div style="white-space: nowrap; line-height: 18px"><div style="font-weight: 600; color: {{k.labelColor}}">{{k.label}}</div><div style="color: {{k.valueColor}}">{{k.value}}</div></div>
 <input type="range" aria-label="{{k.label}}" aria-valuetext="{{k.value}}" min="0" max="1000" step="5" value="{{k.n}}" onInput="{{k.input}}" onChange="{{k.input}}" onPointerDown="{{k.down}}" onDoubleClick="{{k.reset}}" onFocus="{{k.enter}}" onBlur="{{k.leave}}" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ns-resize; touch-action: none">
 </div>
 </sc-for>
@@ -149,7 +166,13 @@ const DEF={
  lowc:{label:'Low cut',m:LOG(20,1000),d:20,f:v=>v<21?'Off':hz(v),h:'Removes lows from the whole effect. Your dry sound is untouched.'},
  highc:{label:'High cut',m:LOG(1000,20000),d:20000,f:v=>v>19500?'Off':hz(v),h:'Removes highs from the whole effect. Your dry sound is untouched.'},
  width:{label:'Width',m:LIN(0,200),d:100,f:pc,h:'Stereo width of the effect. 0 % is mono, 100 % is as generated.'},
- out:{label:'Output',m:LIN(-24,12),d:0,bi:24/36,f:v=>(v>0.05?'+':'')+v.toFixed(1)+' dB',h:'Final level, dry sound included.'}
+ out:{label:'Output',m:LIN(-24,12),d:0,bi:24/36,f:v=>(v>0.05?'+':'')+v.toFixed(1)+' dB',h:'Final level, dry sound included.'},
+ swirl:{label:'Swirl',m:LIN(0,100),d:0,f:pc,h:'Lets the movement into the echoes, where it piles up. 0 % keeps it out.'},
+ shimmer:{label:'Shimmer',m:LIN(0,100),d:0,f:pc,h:'Sends the echoes an octave higher, again and again.'},
+ heat:{label:'Heat',m:LIN(0,100),d:0,f:pc,h:'Saturates the echoes. High up, the tail feeds itself and may never stop.'},
+ sweep:{label:'Amount',m:LIN(0,100),d:0,f:pc,h:'A resonant filter that sweeps up and down across the effect.'},
+ swrate:{label:'Rate',m:LOG(.01,10),d:.25,f:v=>v.toFixed(2)+' Hz',h:'Speed of the Sweep.'},
+ swres:{label:'Resonance',m:LIN(0,100),d:70,f:pc,h:'How sharp the Sweep is. High values whistle.'}
 };
 const base=()=>{const o={};for(const k in DEF)o[k]=DEF[k].d;return o;};
 const PRESETS=[
@@ -218,6 +241,7 @@ class Component extends DCLogic {
    end:{x:ex,label:st.freeze?'Frozen':inf?'\u221E':rev?'Stops at '+endT.toFixed(1)+' s':'\u221260 dB at '+endT.toFixed(1)+' s'},
    groups:[{name:'Start',span:2,knobs:[K('pre'),K('shape')]},{name:'Space',span:3,knobs:[K('size'),K('spread'),K('density')]},{name:'Time',span:2,knobs:[K('decay')],hasFreeze:true},{name:'Blend',span:1,knobs:[K('mix')]}],
    small:[{name:'Motion',span:2,knobs:[K('rate'),K('depth')]},{name:'Tone',span:4,knobs:[K('lowd'),K('highd'),K('lowc'),K('highc')]},{name:'Level',span:2,knobs:[K('width'),K('out')]}],
+   character:[{name:'Character',span:4,knobs:[K('swirl'),K('shimmer'),K('heat')]},{name:'Sweep',span:4,knobs:[K('sweep'),K('swrate'),K('swres')].map((o,i)=>i&&!(st.v.sweep>0)?{...o,labelColor:'#A9AFB2',valueColor:'#A9AFB2',color:'#A9AFB2'}:o)}],
    freeze:st.freeze,toggleFreeze:()=>this.setState(s=>({freeze:!s.freeze})),enterFreeze:()=>{if(!this.state.drag)this.setState({hot:'freeze'});},leaveFreeze:()=>{if(!this.state.drag)this.setState({hot:null});},
    fzBg:st.freeze?'#F5A06A':'#3A3F42',fzFg:st.freeze?'#1E1410':'#ECEDEA',fzBorder:st.freeze?'#F5A06A':'#6A7276',fzText:st.freeze?'Held':'Hold',
    helpGap:help[0]?'12px':'0px',helpName:help[0],helpText:help[1],presetName:PRESETS[st.pi].name,prev:()=>this.load(st.pi-1),next:()=>this.load(st.pi+1),toggleBrowser:()=>this.setState(s=>({browser:!s.browser})),showTrace:!st.browser,showBrowser:st.browser,

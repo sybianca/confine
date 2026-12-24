@@ -36,6 +36,10 @@ Charge avec les quatre effets au maximum (M4, 24 décembre 2026) : 3,7 % en moye
 
 Pour l’automation de Shimmer, le seuil de clic au-dessus de 5 kHz devient le niveau que le réglage produit à l’arrêt, plus 1 dB : les octaves empilées sont du contenu.
 
+### Dans la fenêtre (CONF-49)
+
+Choisi sur maquettes : une rangée de plus, la fenêtre passant de 1000 × 584 à 1000 × 668. « Character » réunit Swirl, Shimmer et Heat ; « Sweep » réunit Amount, Rate et Resonance, noms affichés seulement : l’hôte et le lecteur d’écran gardent « Sweep », « Sweep rate » et « Resonance ». Rate et Resonance sont grisés tant que Sweep est à 0, mais restent réglables. `docs/ui/mockup.html` et ses captures suivent.
+
 ## Conséquences
 
 - Au-dessus de 0, l’écart de hauteur dépasse Depth, les aigus s’usent plus vite (interpolation à chaque passage) et la traîne peut être plus courte que Decay, Decay infini compris.

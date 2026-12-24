@@ -84,6 +84,12 @@ MainView::MainView (const Context& c)
     knob (Param::highCut, Style::small, layout::kHighCutCell);
     knob (Param::width, Style::small, layout::kWidthCell);
     knob (Param::output, Style::small, layout::kOutputCell);
+    knob (Param::swirl, Style::small, layout::kSwirlCell);
+    knob (Param::shimmer, Style::small, layout::kShimmerCell);
+    knob (Param::heat, Style::small, layout::kHeatCell);
+    knob (Param::sweep, Style::small, layout::kSweepCell);
+    knob (Param::sweepRate, Style::small, layout::kSweepRateCell);
+    knob (Param::sweepRes, Style::small, layout::kResonanceCell);
 
     addAndMakeVisible (helpBar_);
 
@@ -175,6 +181,8 @@ void MainView::paint (juce::Graphics& g)
     g.setFont (fonts_->regular (theme::kFontBodyPx));
     paintGroups (g, layout::kBigGroups, strings::kBigGroupNames, layout::kBigRuleY, layout::kBigTitleY);
     paintGroups (g, layout::kSmallGroups, strings::kSmallGroupNames, layout::kSmallRuleY, layout::kSmallTitleY);
+    paintGroups (g, layout::kCharacterGroups, strings::kCharacterGroupNames, layout::kCharacterRuleY,
+                 layout::kCharacterTitleY);
 }
 
 void MainView::resized() {} // every child is at its Layout.h rectangle for good: Editor scales the view

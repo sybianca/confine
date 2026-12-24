@@ -15,6 +15,10 @@ inline constexpr const char* kProductName = "Confine";
 // Group titles, in the order of layout::kBigGroups and kSmallGroups
 inline constexpr std::array<const char*, 4> kBigGroupNames { "Start", "Space", "Time", "Blend" };
 inline constexpr std::array<const char*, 3> kSmallGroupNames { "Motion", "Tone", "Level" };
+inline constexpr std::array<const char*, 2> kCharacterGroupNames { "Character", "Sweep" };
+// Under the "Sweep" title. Hosts and screen readers keep the full names below.
+inline constexpr const char* kSweepAmountLabel = "Amount";
+inline constexpr const char* kSweepRateLabel = "Rate";
 
 // Indexed as params::kAll (the names are those of the table, checked by a test)
 inline constexpr std::array<const char*, 25> kParamNames {

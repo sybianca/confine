@@ -284,7 +284,7 @@ Retenu à l’écoute de maquettes le 24 décembre 2026 ([ADR 0017](adr/0017-car
   - À 0, rendu inchangé ; charge sous 5 % d’un cœur ; aucune valeur invalide
   - Vérification manuelle : écoute, repliement compris
 
-- [ ] **CONF-49 Placer les réglages dans la fenêtre**
+- [x] **CONF-49 Placer les réglages dans la fenêtre**
 
   En tant que musicien, je veux doser le caractère sans passer par l’hôte.
   - Variantes d’interface choisies à l’œil avant de coder

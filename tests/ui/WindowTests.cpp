@@ -10,6 +10,7 @@
 
 #include "ControlGesture.h"
 #include "Editor.h"
+#include "Knob.h"
 #include "Layout.h"
 #include "MainView.h"
 #include "PluginProcessor.h"
@@ -127,7 +128,7 @@ TEST_CASE ("Window: every component sits at its Layout.h rectangle")
     CHECK (view.getWidth() == layout::kWidth);
     CHECK (view.getHeight() == layout::kHeight);
 
-    const std::array<std::pair<Param, juce::Rectangle<int>>, 18> expected { {
+    const std::array<std::pair<Param, juce::Rectangle<int>>, 24> expected { {
         { Param::preDelay, layout::kPreDelayCell },   { Param::preDelaySync, layout::kPreDelaySync },
         { Param::shape, layout::kShapeCell },         { Param::size, layout::kSizeCell },
         { Param::sizeSync, layout::kSizeSync },       { Param::spread, layout::kSpreadCell },
@@ -137,6 +138,9 @@ TEST_CASE ("Window: every component sits at its Layout.h rectangle")
         { Param::lowDecay, layout::kLowDecayCell },   { Param::highDecay, layout::kHighDecayCell },
         { Param::lowCut, layout::kLowCutCell },       { Param::highCut, layout::kHighCutCell },
         { Param::width, layout::kWidthCell },         { Param::output, layout::kOutputCell },
+        { Param::swirl, layout::kSwirlCell },         { Param::shimmer, layout::kShimmerCell },
+        { Param::heat, layout::kHeatCell },           { Param::sweep, layout::kSweepCell },
+        { Param::sweepRate, layout::kSweepRateCell }, { Param::sweepRes, layout::kResonanceCell },
     } };
     for (const auto& [param, bounds] : expected)
     {
@@ -188,6 +192,7 @@ TEST_CASE ("Window: wordmark, group rules and titles match the mockup within 2 p
     };
     groups (layout::kBigGroups, strings::kBigGroupNames, layout::kBigRuleY, layout::kBigTitleY);
     groups (layout::kSmallGroups, strings::kSmallGroupNames, layout::kSmallRuleY, layout::kSmallTitleY);
+    groups (layout::kCharacterGroups, strings::kCharacterGroupNames, layout::kCharacterRuleY, layout::kCharacterTitleY);
 }
 
 TEST_CASE ("Window: controls and help bar draw where the mockup does, within 2 px")
@@ -208,7 +213,9 @@ TEST_CASE ("Window: controls and help bar draw where the mockup does, within 2 p
         checkSameInk (window, reference, cell.withTrimmedTop (kValueY).withHeight (kValueHeight + 2), "value");
     }
     for (const auto& cell : { layout::kRateCell, layout::kDepthCell, layout::kLowDecayCell, layout::kHighDecayCell,
-                              layout::kLowCutCell, layout::kHighCutCell, layout::kWidthCell, layout::kOutputCell })
+                              layout::kLowCutCell, layout::kHighCutCell, layout::kWidthCell, layout::kOutputCell,
+                              layout::kSwirlCell, layout::kShimmerCell, layout::kHeatCell, layout::kSweepCell,
+                              layout::kSweepRateCell, layout::kResonanceCell })
         checkSameInk (window, reference, cell.expanded (0, 2), "small knob");
     checkSameInk (window, reference, layout::kPreDelaySync.expanded (3, 2), "Pre-delay sync");
     checkSameInk (window, reference, layout::kSizeSync.expanded (3, 2), "Size sync");
@@ -307,16 +314,16 @@ TEST_CASE ("Editor: opens at 100 % and keeps fixed proportions from 75 to 200 %"
     Fixture f;
     const auto editor = f.open();
     CHECK (editor->getWidth() == 1000);
-    CHECK (editor->getHeight() == 584);
+    CHECK (editor->getHeight() == 668);
     CHECK (f.scale.load() == 100);
     CHECK (editor->isResizable());
     auto* limits = editor->getConstrainer();
     REQUIRE (limits != nullptr);
     CHECK (limits->getMinimumWidth() == 750);
-    CHECK (limits->getMinimumHeight() == 438);
+    CHECK (limits->getMinimumHeight() == 501);
     CHECK (limits->getMaximumWidth() == 2000);
-    CHECK (limits->getMaximumHeight() == 1168);
-    CHECK (limits->getFixedAspectRatio() == Catch::Approx (1000.0 / 584.0));
+    CHECK (limits->getMaximumHeight() == 1336);
+    CHECK (limits->getFixedAspectRatio() == Catch::Approx (1000.0 / 668.0));
 
     auto* view = child<MainView> (*editor);
     REQUIRE (view != nullptr);
@@ -333,10 +340,10 @@ TEST_CASE ("Editor: opens at 100 % and keeps fixed proportions from 75 to 200 %"
 
     editor->setBoundsConstrained ({ 0, 0, 5000, 5000 });
     CHECK (editor->getWidth() == 2000);
-    CHECK (editor->getHeight() == 1168);
+    CHECK (editor->getHeight() == 1336);
     editor->setBoundsConstrained ({ 0, 0, 100, 100 });
     CHECK (editor->getWidth() == 750);
-    CHECK (editor->getHeight() == 438);
+    CHECK (editor->getHeight() == 501);
 }
 
 TEST_CASE ("Editor: draws vectors at the final size, not a stretched picture")
@@ -364,7 +371,7 @@ TEST_CASE ("Editor: the size is found again on reopening, then taken by new inst
     }
     CHECK_FALSE (f.settings.getFile().exists()); // only a size the user chose is written
 
-    f.open()->setSize (1500, 876);
+    f.open()->setSize (1500, 1002);
     CHECK (f.scale.load() == 150);
     CHECK (f.settings.getFile().existsAsFile());
     CHECK (f.open()->getWidth() == 1500); // same session
@@ -398,7 +405,7 @@ TEST_CASE ("Editor: the corner handle resizes, by keyboard too")
     const auto editor = f.open();
     auto* handle = child<juce::ResizableCornerComponent> (*editor);
     REQUIRE (handle != nullptr);
-    CHECK (handle->getBounds() == juce::Rectangle<int> (1000 - 16, 584 - 16, 16, 16));
+    CHECK (handle->getBounds() == juce::Rectangle<int> (1000 - 16, 668 - 16, 16, 16));
     CHECK (handle->getTitle() == text (strings::kResizeWindow));
     CHECK (handle->getWantsKeyboardFocus());
     CHECK (handle->getExplicitFocusOrder() == focus::resizeHandle);
@@ -423,7 +430,7 @@ TEST_CASE ("Editor: keyboard order follows the reading order up to the handle")
     CHECK (child<PresetBar> (*view)->getExplicitFocusOrder() == focus::previousPreset);
     CHECK (child<CompareBar> (*view)->getExplicitFocusOrder() == focus::undo);
     CHECK (child<PresetBrowser> (*view)->getExplicitFocusOrder() == focus::presetBrowser);
-    const std::array<std::pair<Param, int>, 18> order { {
+    const std::array<std::pair<Param, int>, 24> order { {
         { Param::preDelay, focus::preDelay },   { Param::preDelaySync, focus::preDelaySync },
         { Param::shape, focus::shape },         { Param::size, focus::size },
         { Param::sizeSync, focus::sizeSync },   { Param::spread, focus::spread },
@@ -433,6 +440,9 @@ TEST_CASE ("Editor: keyboard order follows the reading order up to the handle")
         { Param::lowDecay, focus::lowDecay },   { Param::highDecay, focus::highDecay },
         { Param::lowCut, focus::lowCut },       { Param::highCut, focus::highCut },
         { Param::width, focus::width },         { Param::output, focus::output },
+        { Param::swirl, focus::swirl },         { Param::shimmer, focus::shimmer },
+        { Param::heat, focus::heat },           { Param::sweep, focus::sweep },
+        { Param::sweepRate, focus::sweepRate }, { Param::sweepRes, focus::resonance },
     } };
     for (const auto& [param, expected] : order)
     {
@@ -556,4 +566,30 @@ TEST_CASE ("window: a value still being typed goes to the slot it was typed in")
     CHECK_FALSE (entry->isOpen());
     f.compare.select (CompareSlots::Slot::a);
     CHECK (f.parameters.get (Param::mix) == Catch::Approx (80.0));
+}
+
+TEST_CASE ("window: the Sweep group names its knobs, and greys what Sweep leaves silent")
+{
+    Fixture f;
+    MainView view (f.context);
+    auto* amount = dynamic_cast<Knob*> (control (view, Param::sweep));
+    auto* rate = dynamic_cast<Knob*> (control (view, Param::sweepRate));
+    auto* resonance = dynamic_cast<Knob*> (control (view, Param::sweepRes));
+    REQUIRE (amount != nullptr);
+    REQUIRE (rate != nullptr);
+    REQUIRE (resonance != nullptr);
+    CHECK (amount->label() == "Amount");
+    CHECK (rate->label() == "Rate");
+    CHECK (resonance->label() == "Resonance");
+
+    view.refresh();
+    CHECK_FALSE (amount->isDimmed());
+    CHECK (rate->isDimmed());
+    CHECK (resonance->isDimmed());
+    CHECK (rate->isEnabled()); // grey, but it can be set ahead of time
+
+    f.parameters.write (Param::sweep, 50.0);
+    view.refresh();
+    CHECK_FALSE (rate->isDimmed());
+    CHECK_FALSE (resonance->isDimmed());
 }

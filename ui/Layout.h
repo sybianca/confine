@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Every rectangle of the 1000 x 584 window at 100 %, measured from docs/ui/. The window is scaled as a
+// Every rectangle of the 1000 x 668 window at 100 %, measured from docs/ui/. The window is scaled as a
 // whole (one AffineTransform on MainView), so nothing here depends on the scale.
 // "Window" rectangles are in MainView coordinates; "local" ones are relative to their component.
 #pragma once
@@ -14,7 +14,7 @@ using Rect = juce::Rectangle<int>;
 
 // Window
 inline constexpr int kWidth = 1000;
-inline constexpr int kHeight = 584;
+inline constexpr int kHeight = 668;
 inline constexpr int kMargin = 24;
 inline constexpr int kMinScalePercent = 75;
 inline constexpr int kMaxScalePercent = 200;
@@ -89,6 +89,9 @@ inline constexpr int kBigTitleY = 283;
 inline constexpr int kSmallRuleY = 456;
 inline constexpr int kSmallTitleY = 463;
 inline constexpr int kTitleHeight = 17;
+inline constexpr int kCharacterRuleY = 540;
+inline constexpr int kCharacterTitleY = 547;
+inline constexpr std::array<Group, 2> kCharacterGroups { { { 24, 468 }, { 508, 468 } } }; // Character, Sweep
 inline constexpr std::array<Group, 4> kBigGroups { { { 24, 226 }, { 266, 347 }, { 629, 226 }, { 871, 105 } } };   // Start, Space, Time, Blend
 inline constexpr std::array<Group, 3> kSmallGroups { { { 24, 226 }, { 266, 468 }, { 750, 226 } } };              // Motion, Tone, Level
 
@@ -114,6 +117,12 @@ inline const Rect kLowCutCell { 500, 488, 117, 36 };
 inline const Rect kHighCutCell { 617, 488, 117, 36 };
 inline const Rect kWidthCell { 750, 488, 113, 36 };
 inline const Rect kOutputCell { 863, 488, 113, 36 };
+inline const Rect kSwirlCell { 24, 572, 156, 36 };
+inline const Rect kShimmerCell { 180, 572, 156, 36 };
+inline const Rect kHeatCell { 336, 572, 156, 36 };
+inline const Rect kSweepCell { 508, 572, 156, 36 };
+inline const Rect kSweepRateCell { 664, 572, 156, 36 };
+inline const Rect kResonanceCell { 820, 572, 156, 36 };
 
 // Knob angles: 135 degrees (bottom left, clockwise from three o'clock) to 405.
 inline constexpr float kKnobStartDegrees = 135.0f;
@@ -158,7 +167,7 @@ inline constexpr float kRadius = 6.0f;
 } // namespace freeze
 
 // Help bar
-inline const Rect kHelpBar { 0, 542, 1000, 42 };
+inline const Rect kHelpBar { 0, 626, 1000, 42 };
 inline constexpr int kHelpNameGap = 12;
 
 // Resize handle, bottom right (plan J3, B5)
