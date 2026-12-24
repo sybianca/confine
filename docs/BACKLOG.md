@@ -231,7 +231,7 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - Clos d’un commun accord sans les trois forces et trois faiblesses : on cherche un effet créatif, pas la fidélité à une référence
   - Outils : `scripts/compare_references.py` et `scripts/au_render.swift` ; les rendus restent hors du dépôt
 
-- [ ] **CONF-41 Livrer 24 presets**
+- [x] **CONF-41 Livrer 24 presets**
 
   En tant que musicien, je veux un point de départ utile dans chaque famille.
   - Six par catégorie : Spaces, Echoes, Swells, Endless

@@ -177,13 +177,29 @@ const DEF={
 const base=()=>{const o={};for(const k in DEF)o[k]=DEF[k].d;return o;};
 const PRESETS=[
  {name:'Open field',cat:'Spaces',desc:'Long, smooth, natural',v:{}},
- {name:'Small lie',cat:'Spaces',desc:'Short room, slightly too wide',v:{size:38,decay:.9,density:100,spread:85,pre:8,width:140}},
+ {name:'Small lie',cat:'Spaces',desc:'Short room, slightly too wide',v:{size:38,decay:0.9,density:100,spread:85,pre:8,width:140}},
+ {name:'Plaster hall',cat:'Spaces',desc:'Bright hall, dense and even',v:{size:160,decay:2.8,density:95,spread:70,pre:20,highd:70}},
+ {name:'Stairwell',cat:'Spaces',desc:'Hard walls, close by',v:{size:90,decay:1.8,density:65,spread:30,pre:5,highd:75}},
+ {name:'Tin roof',cat:'Spaces',desc:'Thin and metallic',v:{size:55,decay:2.2,density:60,spread:45,highd:90,lowc:250,sweep:25,swrate:0.6,swres:60}},
+ {name:'Deep cellar',cat:'Spaces',desc:'Dark, thick, slow to leave',v:{size:240,decay:5,density:90,highd:30,highc:4000,heat:20,pre:15}},
  {name:'Loose steps',cat:'Echoes',desc:'Clusters that blur as they fade',v:{size:500,spread:22,density:25,decay:7,pre:0}},
  {name:'Straight line',cat:'Echoes',desc:'Single repeats, no blur',v:{size:500,spread:0,density:0,decay:6,pre:0}},
+ {name:'Dotted road',cat:'Echoes',desc:'Dotted eighths that keep the tempo',v:{spread:4,density:10,decay:5,pre:0,size:375}},
+ {name:'Quarter walls',cat:'Echoes',desc:'Wide quarter notes',v:{spread:12,density:30,decay:6,pre:0,width:150,size:500}},
+ {name:'Worn tape',cat:'Echoes',desc:'Repeats that warm and wobble',v:{size:340,spread:4,density:12,decay:6,pre:0,heat:45,highd:35,swirl:20,depth:14,rate:0.8}},
+ {name:'Wrong radio',cat:'Echoes',desc:'Echoes through a moving filter',v:{size:420,spread:10,density:15,decay:7,pre:0,sweep:70,swres:80,swrate:0.18}},
  {name:'Before the hit',cat:'Swells',desc:'Rises, then cuts',v:{shape:-100,decay:3,pre:0,mix:60}},
  {name:'Slow dawn',cat:'Swells',desc:'Rises, then fades for a long time',v:{shape:70,decay:14,size:700}},
+ {name:'Rising tide',cat:'Swells',desc:'A wide swell that turns',v:{shape:45,decay:9,size:450,density:100,swirl:35,depth:14,width:140}},
+ {name:'Sharp intake',cat:'Swells',desc:'A short breath backwards',v:{shape:-70,decay:1.5,size:120,pre:0,mix:55}},
+ {name:'Paper lantern',cat:'Swells',desc:'Swells and floats upwards',v:{shape:60,decay:8,shimmer:35,highd:85,density:95}},
+ {name:'Undertow',cat:'Swells',desc:'A dark swell that pulls round',v:{shape:-60,decay:4,swirl:60,depth:20,highc:5000,mix:50}},
  {name:'No far wall',cat:'Endless',desc:'Never ends, accepts new layers',v:{decay:60,size:900,density:100,spread:90}},
- {name:'Held breath',cat:'Endless',desc:'Ready for Freeze',v:{decay:30,size:600,density:100,depth:14}}
+ {name:'Held breath',cat:'Endless',desc:'Play once, it stays',v:{decay:60,size:600,density:100,depth:14}},
+ {name:'Ladder of light',cat:'Endless',desc:'Climbs octave after octave',v:{decay:60,size:520,density:100,shimmer:50,highd:100,mix:40}},
+ {name:'Low furnace',cat:'Endless',desc:'A saturated rumble',v:{decay:60,size:700,density:100,heat:70,highc:3000,lowd:100}},
+ {name:'Slow carousel',cat:'Endless',desc:'A bed that keeps turning',v:{decay:60,size:800,density:100,swirl:70,depth:25,rate:0.4}},
+ {name:'Searchlight',cat:'Endless',desc:'A bed swept by a slow beam',v:{decay:60,size:750,density:100,sweep:85,swrate:0.05,swres:75}}
 ];
 const arc=(a,b,r=30)=>{if(b<a)[a,b]=[b,a];if(b-a<.002)return'';const P=n=>{const t=(135+270*n)*Math.PI/180;return(36+r*Math.cos(t)).toFixed(2)+' '+(36+r*Math.sin(t)).toFixed(2);};return'M'+P(a)+'A'+r+' '+r+' 0 '+((b-a)*270>180?1:0)+' 1 '+P(b);};
 const rng=s=>()=>((s=Math.imul(s,1664525)+1013904223|0)>>>0)/4294967296;

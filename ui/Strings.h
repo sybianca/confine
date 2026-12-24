@@ -114,21 +114,37 @@ inline constexpr const char* kErrorWrite = "The preset could not be saved.";
 inline constexpr const char* kErrorDelete = "The preset could not be deleted.";
 inline constexpr const char* kErrorRead = "That preset file cannot be read.";
 
-// Factory presets (provisional, plan J3, D8), in browser order
+// Factory presets (CONF-41), in browser order
 struct PresetText
 {
     const char* name;
     const char* description;
 };
-inline constexpr std::array<PresetText, 8> kFactoryPresets { {
+inline constexpr std::array<PresetText, 24> kFactoryPresets { {
     { "Open field", "Long, smooth, natural" },
     { "Small lie", "Short room, slightly too wide" },
+    { "Plaster hall", "Bright hall, dense and even" },
+    { "Stairwell", "Hard walls, close by" },
+    { "Tin roof", "Thin and metallic" },
+    { "Deep cellar", "Dark, thick, slow to leave" },
     { "Loose steps", "Clusters that blur as they fade" },
     { "Straight line", "Single repeats, no blur" },
+    { "Dotted road", "Dotted eighths that keep the tempo" },
+    { "Quarter walls", "Wide quarter notes" },
+    { "Worn tape", "Repeats that warm and wobble" },
+    { "Wrong radio", "Echoes through a moving filter" },
     { "Before the hit", "Rises, then cuts" },
     { "Slow dawn", "Rises, then fades for a long time" },
+    { "Rising tide", "A wide swell that turns" },
+    { "Sharp intake", "A short breath backwards" },
+    { "Paper lantern", "Swells and floats upwards" },
+    { "Undertow", "A dark swell that pulls round" },
     { "No far wall", "Never ends, accepts new layers" },
-    { "Held breath", "Ready for Freeze" },
+    { "Held breath", "Play once, it stays" },
+    { "Ladder of light", "Climbs octave after octave" },
+    { "Low furnace", "A saturated rumble" },
+    { "Slow carousel", "A bed that keeps turning" },
+    { "Searchlight", "A bed swept by a slow beam" },
 } };
 
 // Compare and history

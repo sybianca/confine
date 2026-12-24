@@ -77,15 +77,16 @@ juce::String param (const juce::String& id, const juce::String& value)
 } // namespace
 
 //==============================================================================
-TEST_CASE ("factory presets are the eight of Strings.h, two per category")
+TEST_CASE ("factory presets are the 24 of Strings.h, six per category")
 {
     const auto& presets = factoryPresets();
     REQUIRE (static_cast<int> (presets.size()) == kNumFactory);
+    REQUIRE (kNumFactory == 24);
     for (std::size_t i = 0; i < presets.size(); ++i)
     {
         CHECK (presets[i].name == juce::String::fromUTF8 (strings::kFactoryPresets[i].name));
         CHECK (presets[i].description == juce::String::fromUTF8 (strings::kFactoryPresets[i].description));
-        CHECK (presets[i].category == static_cast<int> (i / 2));
+        CHECK (presets[i].category == static_cast<int> (i / 6));
         for (std::size_t p = 0; p < kNumParams; ++p)
         {
             CHECK (presets[i].values[p] >= params::kAll[p].min);
@@ -94,10 +95,13 @@ TEST_CASE ("factory presets are the eight of Strings.h, two per category")
         CHECK (valueOf (presets[i].values, Param::freeze) < 0.5);
         CHECK (valueOf (presets[i].values, Param::bypass) < 0.5);
         for (std::size_t j = i + 1; j < presets.size(); ++j)
+        {
             CHECK (presets[i].values != presets[j].values);
+            CHECK (presets[i].name != presets[j].name);
+        }
+        if (i >= 18) // Endless: they never end
+            CHECK (valueOf (presets[i].values, Param::decay) >= params::kDecayInfiniteFromS);
     }
-    for (std::size_t i = 6; i < 7; ++i) // "No far wall" never ends
-        CHECK (valueOf (presets[i].values, Param::decay) >= params::kDecayInfiniteFromS);
 }
 
 TEST_CASE ("a preset survives its text within 1e-6, without Bypass or Freeze")
@@ -584,9 +588,9 @@ TEST_CASE ("the bar shows the preset, its asterisk, and steps through the list")
 TEST_CASE ("the browser opens on the current category and a choice loads and closes")
 {
     Window w;
-    w.session.load (4); // Swells
+    w.session.load (12); // the first of Swells
     w.browser.open();
-    CHECK (find (w.browser, "tile:" + w.store.get (4).name) != nullptr);
+    CHECK (find (w.browser, "tile:" + w.store.get (12).name) != nullptr);
     CHECK (find (w.browser, "tile:" + w.store.get (0).name) == nullptr);
     CHECK (find (w.browser, "save") == nullptr);
     for (int i = 0; i < static_cast<int> (strings::kCategoryNames.size()); ++i)
@@ -594,8 +598,8 @@ TEST_CASE ("the browser opens on the current category and a choice loads and clo
     CHECK (ui::layout::browser::kCategories.contains (find (w.browser, "category4")->getBounds()));
 
     click (w.browser, "category1");
-    click (w.browser, "tile:" + w.store.get (3).name);
-    CHECK (w.session.currentIndex() == 3);
+    click (w.browser, "tile:" + w.store.get (7).name); // the second of Echoes
+    CHECK (w.session.currentIndex() == 7);
     CHECK (w.closed == 1);
 
     CHECK (w.browser.keyPressed (juce::KeyPress (juce::KeyPress::escapeKey)));

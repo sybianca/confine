@@ -125,6 +125,10 @@ Chaque réglage affiche une valeur physique quand elle existe. Les identifiants 
 - **Effets de caractère.** À leur valeur par défaut, 0, le rendu est identique au bit près à celui d’un moteur qui ne les aurait pas. Decay, Low et High decay et Depth ne sont exacts qu’à 0 ([ADR 0017](adr/0017-caractere.md)).
 - **Verrou de Mix.** Cliquer sur le nom verrouille la valeur pendant le parcours des presets. C’est un état d’interface, pas un paramètre.
 
+## Presets d’usine
+
+Six par catégorie : Spaces, Echoes, Swells, Endless. Hors Endless, leurs niveaux se tiennent à 3 LU près et aucun ne dépasse 0 dBFS : sonie BS.1770 de la sortie complète, au Mix du preset, en moyenne sur une caisse claire, une voix et un accord synthétisés.
+
 ## Interface
 
 La fenêtre montre dans le temps ce que font les réglages. [La maquette manipulable](ui/mockup.html) fait référence pour les dimensions, les couleurs et les textes.

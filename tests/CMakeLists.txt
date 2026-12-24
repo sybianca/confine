@@ -30,7 +30,7 @@ catch_discover_tests(confine_plugin_tests)
 # Interface, presets and history (J3): one file per lot.
 set(CONFINE_UI_TEST_SOURCES
   ui/Main.cpp ui/FoundationTests.cpp ui/ControlsTests.cpp ui/GestureTests.cpp ui/WindowTests.cpp
-  ui/ResponseTests.cpp ui/PresetTests.cpp ui/HistoryTests.cpp)
+  ui/ResponseTests.cpp ui/PresetTests.cpp ui/PresetLevelTests.cpp ui/HistoryTests.cpp)
 add_executable(confine_ui_tests ${CONFINE_UI_TEST_SOURCES} ${CONFINE_UI_SOURCES} ${CONFINE_PLUGIN_CORE_SOURCES})
 target_include_directories(confine_ui_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugin ${CMAKE_SOURCE_DIR}/ui)
 # Warnings inside JUCE headers are not ours to fix.
