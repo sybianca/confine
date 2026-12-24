@@ -82,6 +82,24 @@ TEST_CASE ("ten minutes of full-scale noise into an endless tail stay valid and 
     CHECK (peak <= kCeiling);
 }
 
+TEST_CASE ("ten minutes of full-scale noise into a hot tail stay valid and under +6 dBFS", "[infinite][heat]")
+{
+    Engine e = infinite();
+    e.setParameter ("heat", 100.0);
+    bool finite = true;
+    float peak = 0.0f;
+    stream (e, 600.0, 600.0, 1.0f, [&] (double, const float* l, const float* r, std::size_t n)
+    {
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            finite = finite && std::isfinite (l[i]) && std::isfinite (r[i]);
+            peak = std::max ({ peak, std::abs (l[i]), std::abs (r[i]) });
+        }
+    });
+    CHECK (finite);
+    CHECK (peak <= kCeiling);
+}
+
 TEST_CASE ("layers stay: an endless tail loses less than 1 dB in 50 s", "[infinite]")
 {
     Engine e = infinite();

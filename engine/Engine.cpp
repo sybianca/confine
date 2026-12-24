@@ -47,6 +47,7 @@ constexpr auto kSwirl = indexOf ("swirl");
 constexpr auto kSweep = indexOf ("sweep");
 constexpr auto kSweepRate = indexOf ("sweep_rate");
 constexpr auto kSweepRes = indexOf ("sweep_res");
+constexpr auto kHeat = indexOf ("heat");
 
 // A sync choice of 0 is Off: the knob applies (ADR 0002). A note is kept within the knob's range.
 tempo::Duration syncedDuration (std::size_t knob, double knobMs, double syncChoice, double bpm) noexcept
@@ -66,9 +67,9 @@ float wetTarget (double mixPercent, double bypass) noexcept
 // would otherwise hand the lines, later, what was played meanwhile.
 float gateTarget (const Network::Settings& s) noexcept { return s.freeze || s.closed ? 0.0f : 1.0f; }
 
-float guardTarget (double decay, double freeze) noexcept
+float guardTarget (double decay, double freeze, double heat) noexcept
 {
-    return freeze >= 0.5 || decay >= params::kDecayInfiniteFromS ? 1.0f : 0.0f;
+    return freeze >= 0.5 || heat > 0.0 || decay >= params::kDecayInfiniteFromS ? 1.0f : 0.0f;
 }
 
 bool lowCutOff (double hz) noexcept { return hz < params::kLowCutOffBelowHz; }
@@ -106,7 +107,8 @@ Engine::Engine()
         values_[i] = params::kAll[i].def;
 }
 
-double Engine::tailSeconds (double decay, double preDelayMs, double shape, bool freeze, double sizeMs) noexcept
+double Engine::tailSeconds (double decay, double preDelayMs, double shape, bool freeze, double sizeMs,
+                            double heatPercent, double spreadPercent) noexcept
 {
     if (freeze)
         return std::numeric_limits<double>::infinity();
@@ -114,8 +116,10 @@ double Engine::tailSeconds (double decay, double preDelayMs, double shape, bool 
     // The first pass is heard before feedback attenuation, even for a very short Decay.
     const double firstPass = sizeMs / 1000.0 + kDiffusionTailSeconds + Modulation::kMaxExcursionSeconds;
     // Decay starts to count once that first pass is out, so the two add up.
-    const double tail = decay >= params::kDecayInfiniteFromS ? std::numeric_limits<double>::infinity()
-                                                            : decay + firstPass;
+    double heard = decay; // Heat may stretch it, or never let it end
+    const bool endless = decay >= params::kDecayInfiniteFromS
+                         || Network::sustains (decay, sizeMs, spreadPercent, heatPercent, &heard);
+    const double tail = endless ? std::numeric_limits<double>::infinity() : heard + firstPass;
     if (std::abs (shape) < params::kShapeDirectBelow)
         return preDelay + tail;
     const double swell = Swell::lengthSeconds (decay);
@@ -158,8 +162,9 @@ Network::Settings Engine::networkSettings() const noexcept
              std::get<kLowDecay> (values_), std::get<kHighDecay> (values_),
              std::get<kModDepth> (values_), std::get<kModRate> (values_), std::get<kShape> (values_),
              std::get<kFreeze> (values_) >= 0.5,
-             infinite && std::get<kBypass> (values_) >= 0.5,
-             std::get<kSwirl> (values_) };
+             std::get<kBypass> (values_) >= 0.5
+                 && (infinite || Network::sustains (decay, sizeDuration().ms, std::get<kSpread> (values_), std::get<kHeat> (values_))),
+             std::get<kSwirl> (values_), std::get<kHeat> (values_) };
 }
 
 void Engine::prepare (double sampleRate, int)
@@ -174,7 +179,7 @@ void Engine::prepare (double sampleRate, int)
     sweep_.prepare (sampleRate, std::get<kSweep> (values_), std::get<kSweepRate> (values_), std::get<kSweepRes> (values_));
     gateRampLength_ = std::max (1, static_cast<int> (std::lround (kGateRampMs * sampleRate / 1000.0)));
     inputGate_.reset (gateTarget (networkSettings()));
-    guard_.reset (guardTarget (std::get<kDecay> (values_), std::get<kFreeze> (values_)));
+    guard_.reset (guardTarget (std::get<kDecay> (values_), std::get<kFreeze> (values_), std::get<kHeat> (values_)));
     width_.reset (widthTarget (std::get<kWidth> (values_)));
     wetAmount_.reset (wetTarget (std::get<kMix> (values_), std::get<kBypass> (values_)));
     outputGain_.reset (outputTarget (std::get<kOutput> (values_), std::get<kBypass> (values_)));
@@ -219,7 +224,7 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
         const Network::Settings settings = networkSettings();
         network_.setTargets (settings);
         inputGate_.setTarget (gateTarget (settings), gateRampLength_);
-        guard_.setTarget (guardTarget (std::get<kDecay> (values_), std::get<kFreeze> (values_)), gateRampLength_);
+        guard_.setTarget (guardTarget (std::get<kDecay> (values_), std::get<kFreeze> (values_), std::get<kHeat> (values_)), gateRampLength_);
         const double lowCutHz = std::get<kLowCut> (values_), highCutHz = std::get<kHighCut> (values_);
         lowCut_.setTarget (lowCutHz, lowCutOff (lowCutHz));
         highCut_.setTarget (highCutHz, highCutOff (highCutHz));

@@ -21,7 +21,7 @@ JUCE 9 porte le projet, et CLAP passe par une extension tierce, car JUCE 9.0.7 n
 
 ## Périmètre
 
-La V1 tient en un moteur, 23 paramètres et une fenêtre. Tout le reste attend que ce moteur sonne bien.
+La V1 tient en un moteur, 24 paramètres et une fenêtre. Tout le reste attend que ce moteur sonne bien.
 
 **Dans la V1**
 
@@ -72,6 +72,8 @@ Le son direct contourne l’effet. À Shape négatif, la montée rejoint la sort
 11. **Pré-délai.** Seule l’entrée de l’effet est retardée, avant la diffusion. Un changement de Pre-delay fond en 50 ms entre deux têtes de lecture, sans glissement de hauteur ([ADR 0007](adr/0007-pre-delai.md)). La traîne annoncée à l’hôte inclut le pré-délai, la montée éventuelle et, si le réseau est entendu, Decay augmenté de Size + 120 ms ([ADR 0011](adr/0011-montee.md)).
 12. **Timbre, largeur et niveau.** Sur l’effet seul : Sweep, un passe-bande résonant de 142 Hz à 3,4 kHz ([ADR 0017](adr/0017-caractere.md)), puis Low cut et High cut à 12 dB par octave, retirés du calcul sur Off, puis Width en mid/side, qui garde la somme mono. Output s’applique en dernier, son direct compris ([ADR 0008](adr/0008-timbre-largeur-et-niveau.md)).
 
+13. **Heat.** Chaque ligne mêle à son signal une version saturée, avec jusqu’à 2,6 dB de gain par passage. Quand ce gain compense la perte due à Decay, la traîne s’auto-entretient et est annoncée infinie à l’hôte. Le garde-fou de l’effet est actif dès que Heat dépasse 0 ([ADR 0017](adr/0017-caractere.md)).
+
 ### Ce que le prototype a montré
 
 | Essai (48 kHz) | Résultat | Conséquence |
@@ -113,9 +115,10 @@ Chaque réglage affiche une valeur physique quand elle existe. Les identifiants 
 | Sweep | `sweep` | 0 à 100 % | 0 % | Un filtre résonant monte et descend sur l’effet |
 | Sweep rate | `sweep_rate` | 0,01 à 10 Hz, log | 0,25 Hz | Vitesse du balayage |
 | Resonance | `sweep_res` | 0 à 100 % | 70 % | Acuité du filtre |
+| Heat | `heat` | 0 à 100 % | 0 % | La traîne sature, puis s’auto-entretient |
 
 - **Synchronisation.** Si la note dépasse 2 s au tempo courant, sa durée est divisée par deux jusqu’à tenir. Pour Size, une note sous 10 ms est doublée jusqu’à tenir. Sans tempo fourni par l’hôte, ou s’il se perd, 120 BPM s’applique. Un changement fond en 50 ms. L’interface affiche la durée réelle ([ADR 0015](adr/0015-calage-au-tempo.md)).
-- **Version des paramètres.** Les 19 premiers identifiants portent un `versionHint` de 1, `swirl` de 2, les trois du balayage de 3. Tout ajout ultérieur prend le numéro suivant, ce qu’exigent les hôtes AU.
+- **Version des paramètres.** Les 19 premiers identifiants portent un `versionHint` de 1, `swirl` de 2, les trois du balayage de 3, `heat` de 4. Tout ajout ultérieur prend le numéro suivant, ce qu’exigent les hôtes AU.
 - **Effets de caractère.** À leur valeur par défaut, 0, le rendu est identique au bit près à celui d’un moteur qui ne les aurait pas. Decay, Low et High decay et Depth ne sont exacts qu’à 0 ([ADR 0017](adr/0017-caractere.md)).
 - **Verrou de Mix.** Cliquer sur le nom verrouille la valeur pendant le parcours des presets. C’est un état d’interface, pas un paramètre.
 

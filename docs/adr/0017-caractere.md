@@ -22,8 +22,15 @@ Un passe-bande résonant sur l’effet seul, avant Low cut, High cut, Width et l
 
 Le filtre continue de sonner un instant après le réseau (moins d’une demi-seconde au plus aigu) : la traîne annoncée à l’hôte ne le compte pas. Hors des modes sans fin, un signal fort peut monter de 7 dB à la résonance, sans plafond.
 
+### Heat (CONF-47)
+
+Dans chaque ligne, après les filtres : `boucle = x + Heat × (saturé − x)`, avec `saturé = passe-haut (tanh (5 × 1,35 × x) / 5)`. Les petits signaux gagnent `1 + 0,35 × Heat` par passage, les grands sont retenus : la boucle qui s’emballe se stabilise près de −17 dBFS par ligne. Le passe-haut à 5 Hz empêche une composante continue de grossir.
+
+La traîne est annoncée infinie quand la ligne la plus courte reçoit au moins ce que Decay lui retire. C’est une borne haute : à Density élevée, elle peut s’éteindre tout de même. Sous Bypass, l’entrée d’une boucle qui s’auto-entretient se ferme, comme en Decay infini. Freeze coupe Heat.
+
 ## Conséquences
 
 - Au-dessus de 0, l’écart de hauteur dépasse Depth, les aigus s’usent plus vite (interpolation à chaque passage) et la traîne peut être plus courte que Decay, Decay infini compris.
 - Freeze coupe Swirl avec la modulation, en 50 ms.
+- Charge, `confine-bench` avec Swirl, Sweep et Heat au maximum (48 kHz, blocs de 128, M4 sur batterie et chargé, 24 décembre 2026) : 4,7 % en moyenne au pire cas, pour un seuil de 5 %. Il reste très peu de marge pour le shimmer.
 - La courbe de réponse l’ignore, comme Depth.

@@ -52,7 +52,8 @@ double ConfineProcessor::getTailLengthSeconds() const
     const auto preDelay = confine::Engine::preDelayDuration (value ("pre_delay"), value ("pre_delay_sync"), tempo);
     const auto size = confine::Engine::sizeDuration (value ("size"), value ("size_sync"), tempo);
     const double tail = confine::Engine::tailSeconds (value ("decay"), preDelay.ms, value ("shape"),
-                                                      value ("freeze") >= 0.5, size.ms);
+                                                      value ("freeze") >= 0.5, size.ms,
+                                                      value ("heat"), value ("spread"));
     if (! is_clap || std::isfinite (tail))
         return tail;
     // The CLAP wrapper turns seconds into samples, where an infinite time rounds to 0. CLAP reads

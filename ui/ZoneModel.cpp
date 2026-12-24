@@ -99,6 +99,7 @@ std::optional<Zone> zoneFor (Param highlighted, const ResponseRequest& request, 
         case Param::sweep:
         case Param::sweepRate:
         case Param::sweepRes:
+        case Param::heat:
             break;
     }
     return std::nullopt;

@@ -24,6 +24,7 @@ constexpr Expected kSpec[] = {
     { "width", 0, 200, 100 },         { "mix", 0, 100, 35 },          { "output", -24, 12, 0 },
     { "bypass", 0, 1, 0 },            { "swirl", 0, 100, 0 },
     { "sweep", 0, 100, 0 },           { "sweep_rate", 0.01, 10, 0.25 }, { "sweep_res", 0, 100, 70 },
+    { "heat", 0, 100, 0 },
 };
 } // namespace
 
@@ -171,6 +172,6 @@ TEST_CASE ("parameters added after the first release carry a later version hint"
     for (const auto& p : kAll)
     {
         CAPTURE (p.id);
-        CHECK (p.since == (p.id.substr (0, 5) == "sweep" ? 3 : p.id == "swirl" ? 2 : 1));
+        CHECK (p.since == (p.id == "heat" ? 4 : p.id.substr (0, 5) == "sweep" ? 3 : p.id == "swirl" ? 2 : 1));
     }
 }

@@ -272,7 +272,7 @@ Retenu à l’écoute de maquettes le 24 décembre 2026 ([ADR 0017](adr/0017-car
   - À 0, rendu identique au bit près ; sur l’effet seul ; crête sous +6 dBFS en infini ; automation sans clic
   - Vérification manuelle : écoute
 
-- [ ] **CONF-47 Chauffer la boucle (Heat)**
+- [x] **CONF-47 Chauffer la boucle (Heat)**
 
   En tant que musicien, je veux que la traîne sature et s’emballe.
   - À 0, rendu inchangé ; crête sous +6 dBFS à tout réglage sur 10 minutes ; traîne annoncée infinie dès l’auto-entretien

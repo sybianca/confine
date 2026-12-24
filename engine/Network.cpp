@@ -13,7 +13,10 @@ constexpr double kFadeMs = 50.0;          // Size or Spread change: crossfade be
 constexpr double kRampMs = 20.0;          // Decay, Low decay, High decay and Density smoothing.
 constexpr double kForever = std::numeric_limits<double>::infinity(); // a loop that loses nothing
 constexpr double kLongestDecaySeconds = 60.0; // where an endless Decay has to be counted
-constexpr double kDcCornerHz = 5.0;           // on the input of an endless loop
+constexpr double kDcCornerHz = 5.0;           // on the input of an endless loop, and in a hot one
+constexpr float kHeatDrive = 5.0f;            // how hard the saturator is hit: it levels off near -17 dBFS
+constexpr double kHeatBoost = 1.35;           // small-signal gain of each pass at full Heat, +2.6 dB
+constexpr double kLineRatio = 12.0;           // longest to shortest line at Spread 100 (SPEC.md rule 1)
 constexpr double kSpreadRatio = 12.0;     // At Spread 100 % the shortest line is Size / 12.
 constexpr int kMinLengthSamples = 8;
 constexpr int kInterpolationPoints = 4;
@@ -44,6 +47,19 @@ int samplesFor (double ms, double sampleRate)
     return static_cast<int> (std::lround (ms * sampleRate / 1000.0));
 }
 } // namespace
+
+bool Network::sustains (double decaySeconds, double sizeMs, double spreadPercent, double heatPercent,
+                        double* seconds) noexcept
+{
+    const double boostDb = 20.0 * std::log10 (1.0 + (kHeatBoost - 1.0) * heatPercent / 100.0);
+    const double shortest = sizeMs / 1000.0 * std::pow (kLineRatio, -spreadPercent / 100.0);
+    const double lostPerSecond = 60.0 / decaySeconds - (shortest > 0.0 ? boostDb / shortest : 0.0);
+    if (boostDb > 0.0 && lostPerSecond <= 0.0)
+        return true;
+    if (seconds != nullptr)
+        *seconds = boostDb > 0.0 ? 60.0 / lostPerSecond : decaySeconds;
+    return false;
+}
 
 double Network::medianLineMs (double sizeMs, double spreadPercent) noexcept
 {
@@ -120,10 +136,14 @@ void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
     frozen_ = s.freeze;
     hold_.reset (s.freeze ? 1.0f : 0.0f);
     swirl_.reset (static_cast<float> (s.swirlPercent / 100.0));
+    heat_.reset (static_cast<float> (s.heatPercent / 100.0));
     open_.reset (s.closed ? 0.0f : 1.0f);
     endless_.reset (loopDecay_ == kForever && ! s.freeze ? 1.0f : 0.0f);
     for (auto& blocker : dcBlocker_)
         blocker.prepare (sampleRate, kDcCornerHz);
+    for (auto& blocker : heatBlocker_)
+        blocker.prepare (sampleRate, kDcCornerHz);
+    heated_ = false;
     lowDecayPercent_ = s.lowDecayPercent;
     highDecayPercent_ = s.highDecayPercent;
     for (std::size_t i = 0; i < tone_.size(); ++i)
@@ -159,6 +179,7 @@ void Network::setTargets (const Settings& s) noexcept
     wanted_ = s.freeze ? (fading_ ? next_ : current_) : lengthsFor (s);
     swell_.setTargets (s.shape, s.decaySeconds, swellLevel (wanted_, s.decaySeconds), rampLength_, s.freeze, fadeLength_, returnSamples);
     swirl_.setTarget (static_cast<float> (s.swirlPercent / 100.0), rampLength_);
+    heat_.setTarget (static_cast<float> (s.heatPercent / 100.0), rampLength_);
     angle_.setTarget (static_cast<float> (kQuarterPi * s.densityPercent / 100.0), rampLength_);
     diffuser_[0].setDensity (s.densityPercent, rampLength_);
     diffuser_[1].setDensity (s.densityPercent, rampLength_);
@@ -238,6 +259,13 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
     const float hold = hold_.next();
     const bool modulated = modulation_.active() && hold < 1.0f;
     const float swirl = swirl_.next() * (1.0f - hold); // a frozen loop is still (SPEC.md rule 6)
+    const float heat = heat_.next() * (1.0f - hold);   // and linear
+    if (heat <= 0.0f && heated_)
+    {
+        for (auto& blocker : heatBlocker_)
+            blocker.prepare (sampleRate_, kDcCornerHz);
+        heated_ = false;
+    }
     const float mix = fading_ ? static_cast<float> (++fadePosition_) / static_cast<float> (fadeLength_) : 0.0f;
 
     const auto read = [this] (int line, int length) noexcept
@@ -284,6 +312,14 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
         if (tone.highDb.moving())
             tone.high.setCut (tone.highDb.next());
         feedback[i] = tone.high.process (tone.low.process (looped));
+        if (heat > 0.0f)
+        {
+            // A blend with the saturated signal: small signals gain, large ones are held back.
+            constexpr auto kInput = kHeatDrive * static_cast<float> (kHeatBoost);
+            const float hot = heatBlocker_[line].process (std::tanh (kInput * feedback[i]) / kHeatDrive);
+            feedback[i] += heat * (hot - feedback[i]);
+            heated_ = true;
+        }
     }
 
     applyFeedbackMatrix (feedback, cos_, sin_);

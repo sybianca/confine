@@ -100,7 +100,8 @@ void everythingOn (Values& e)
     for (const auto& [id, value] : { std::pair<const char*, double> { "shape", -75.0 }, { "size", 1500.0 },
                                      { "density", 100.0 }, { "mod_depth", 50.0 }, { "mod_rate", 5.0 },
                                      { "low_cut", 200.0 }, { "high_cut", 6000.0 }, { "width", 150.0 },
-                                     { "mix", 60.0 }, { "output", -3.0 }, { "decay", 20.0 } })
+                                     { "mix", 60.0 }, { "output", -3.0 }, { "decay", 20.0 },
+                                     { "swirl", 100.0 }, { "sweep", 100.0 }, { "heat", 100.0 } })
         set (e, id, value);
 }
 
@@ -122,6 +123,11 @@ void move (Values& e, double t)
     set (e, "width", between (0.0, 200.0, sweep (t, 3.9)));
     set (e, "mix", between (0.0, 100.0, sweep (t, 4.7)));
     set (e, "output", between (-24.0, 12.0, sweep (t, 5.9)));
+    set (e, "swirl", between (10.0, 100.0, sweep (t, 3.5)));
+    set (e, "sweep", between (10.0, 100.0, sweep (t, 2.5)));
+    set (e, "sweep_rate", between (0.1, 10.0, sweep (t, 4.1)));
+    set (e, "sweep_res", between (0.0, 100.0, sweep (t, 3.2)));
+    set (e, "heat", between (10.0, 100.0, sweep (t, 4.9)));
 }
 
 // Pre-delay and Size on notes, and a tempo that never stands still.

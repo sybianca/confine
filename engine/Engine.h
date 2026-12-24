@@ -46,7 +46,8 @@ public:
 
     // Time the effect takes to die out, for the host: infinite when frozen or at the end of the Decay
     // range, unless a reverse Shape at -100 leaves only the swell to be heard.
-    static double tailSeconds (double decay, double preDelayMs, double shape, bool freeze = false, double sizeMs = 0.0) noexcept;
+    static double tailSeconds (double decay, double preDelayMs, double shape, bool freeze = false, double sizeMs = 0.0,
+                               double heatPercent = 0.0, double spreadPercent = 0.0) noexcept;
 
     // Pitch deviation of the modulation really obtained, in cents, on the median of the sixteen lines.
     static double achievedDepthCents (double depthCents, double rateHz, double sizeMs, double spreadPercent) noexcept;

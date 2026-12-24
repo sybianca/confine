@@ -155,3 +155,11 @@ TEST_CASE ("lost tempo bypasses jitter filtering at the whole-note boundary", "[
         CHECK (p.getTailLengthSeconds() == Approx (fallback));
     }
 }
+
+TEST_CASE ("the host is told that a tail sustained by Heat never ends")
+{
+    ConfineProcessor p;
+    CHECK (std::isfinite (p.getTailLengthSeconds()));
+    p.editorContext().parameters.write (confine::Param::heat, 100.0);
+    CHECK (std::isinf (p.getTailLengthSeconds()));
+}
