@@ -22,3 +22,7 @@ JSON
 ```
 
 - The validators (`auval`, pluginval, clap-validator) run locally with `scripts/validate-macos.sh`. Running them in CI is part of CONF-50 and CONF-51.
+
+## Timing limits
+
+The 100 ms limit for reading 500 user presets is checked on local machines only. When the `CI` environment variable is set, the test still reads them and reports the time, without judging it.
