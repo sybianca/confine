@@ -136,7 +136,7 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   En tant que musicien, je veux ajouter des couches qui ne s’éteignent jamais.
   - Dix minutes de bruit à pleine échelle ne produisent aucune valeur invalide
   - La durée de traîne annoncée à l’hôte est infinie, et la traîne continue dans Live et Reaper une fois la lecture arrêtée (essai manuel)
-- [ ] **CONF-23 Plafonner le niveau en infini**
+- [x] **CONF-23 Plafonner le niveau en infini**
 
   En tant que musicien au casque, je veux être protégé d’une montée brutale.
   - Même essai : crête de l’effet sous +6 dBFS avant Output (le prototype atteint +12,7)

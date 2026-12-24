@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <vector>
 
+#include "Ceiling.h"
 #include "Diffuser.h"
 #include "FdnMatrix.h"
 #include "Modulation.h"
@@ -74,6 +75,8 @@ private:
     Ramp hold_;                 // 0 = running, 1 = frozen
     Ramp open_;                 // 0 = the lines take no input
     bool frozen_ = false;
+    Ramp endless_;              // 1 = infinite Decay, not frozen: the lines are clipped, the input loses its DC
+    std::array<DcBlocker, 2> dcBlocker_;
     double lowDecayPercent_ = 100.0, highDecayPercent_ = 100.0;
     std::array<Tone, kNumLines> tone_ {};
 

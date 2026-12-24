@@ -49,6 +49,11 @@ float wetTarget (double mixPercent, double bypass) noexcept
 
 float gateTarget (double freeze) noexcept { return freeze >= 0.5 ? 0.0f : 1.0f; }
 
+float guardTarget (double decay, double freeze) noexcept
+{
+    return freeze >= 0.5 || decay >= params::kDecayInfiniteFromS ? 1.0f : 0.0f;
+}
+
 bool lowCutOff (double hz) noexcept { return hz < params::kLowCutOffBelowHz; }
 bool highCutOff (double hz) noexcept { return hz > params::kHighCutOffAboveHz; }
 
@@ -121,6 +126,7 @@ void Engine::prepare (double sampleRate, int)
     highCut_.prepare (Cut::Type::highCut, sampleRate, highCutHz, highCutOff (highCutHz));
     gateRampLength_ = std::max (1, static_cast<int> (std::lround (kGateRampMs * sampleRate / 1000.0)));
     inputGate_.reset (gateTarget (std::get<kFreeze> (values_)));
+    guard_.reset (guardTarget (std::get<kDecay> (values_), std::get<kFreeze> (values_)));
     width_.reset (widthTarget (std::get<kWidth> (values_)));
     wetAmount_.reset (wetTarget (std::get<kMix> (values_), std::get<kBypass> (values_)));
     outputGain_.reset (outputTarget (std::get<kOutput> (values_), std::get<kBypass> (values_)));
@@ -164,6 +170,7 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
         preDelay_.setDelayMs (std::get<kPreDelay> (values_));
         network_.setTargets (networkSettings());
         inputGate_.setTarget (gateTarget (std::get<kFreeze> (values_)), gateRampLength_);
+        guard_.setTarget (guardTarget (std::get<kDecay> (values_), std::get<kFreeze> (values_)), gateRampLength_);
         const double lowCutHz = std::get<kLowCut> (values_), highCutHz = std::get<kHighCut> (values_);
         lowCut_.setTarget (lowCutHz, lowCutOff (lowCutHz));
         highCut_.setTarget (highCutHz, highCutOff (highCutHz));
@@ -190,6 +197,11 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
             lowCut_.process (wet[0], wet[1]);
             highCut_.process (wet[0], wet[1]);
             applyWidth (wet[0], wet[1], width_.next());
+            // Before Output (ADR 0008). Outside the endless modes the samples are not touched.
+            const float guard = guard_.next();
+            if (guard > 0.0f)
+                for (float& sample : wet)
+                    sample += guard * (softClip (sample, kGuardKnee, kGuardCeiling) - sample);
             amount = wetAmount_.next();
             gain = outputGain_.next();
         }

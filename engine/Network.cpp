@@ -13,6 +13,7 @@ constexpr double kFadeMs = 50.0;          // Size or Spread change: crossfade be
 constexpr double kRampMs = 20.0;          // Decay, Low decay, High decay and Density smoothing.
 constexpr double kForever = std::numeric_limits<double>::infinity(); // a loop that loses nothing
 constexpr double kLongestDecaySeconds = 60.0; // where an endless Decay has to be counted
+constexpr double kDcCornerHz = 5.0;           // on the input of an endless loop
 constexpr double kSpreadRatio = 12.0;     // At Spread 100 % the shortest line is Size / 12.
 constexpr int kMinLengthSamples = 8;
 constexpr int kInterpolationPoints = 4;
@@ -109,6 +110,9 @@ void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
     frozen_ = s.freeze;
     hold_.reset (s.freeze ? 1.0f : 0.0f);
     open_.reset (s.closed ? 0.0f : 1.0f);
+    endless_.reset (loopDecay_ == kForever && ! s.freeze ? 1.0f : 0.0f);
+    for (auto& blocker : dcBlocker_)
+        blocker.prepare (sampleRate, kDcCornerHz);
     lowDecayPercent_ = s.lowDecayPercent;
     highDecayPercent_ = s.highDecayPercent;
     current_ = next_ = wanted_ = lengthsFor (s);
@@ -156,6 +160,7 @@ void Network::setTargets (const Settings& s) noexcept
     wanted_ = s.freeze ? (fading_ ? next_ : current_) : lengthsFor (s);
 
     const double loopDecay = s.freeze ? kForever : s.decaySeconds;
+    endless_.setTarget (loopDecay == kForever && ! s.freeze ? 1.0f : 0.0f, fadeLength_);
     const bool toneChanged = loopDecay != loopDecay_ || s.lowDecayPercent != lowDecayPercent_
                              || s.highDecayPercent != highDecayPercent_;
     decaySeconds_ = s.decaySeconds;
@@ -267,9 +272,25 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
     swell_.process (inLeft, inRight);
     const float in[2] = { diffuser_[0].process (inLeft), diffuser_[1].process (inRight) };
     const float open = (1.0f - hold) * open_.next(); // Freeze also closes the lines: nothing late gets in
-    const float inject[2] = { open * in[0], open * in[1] };
+    // An endless loop would keep any constant offset and grow without bound. A frozen one takes no input
+    // and must not be bent: its level would sink.
+    const float endless = endless_.next();
+    float inject[2];
+    for (std::size_t c = 0; c < 2; ++c)
+    {
+        // The gate comes first, so that nothing played behind it stays in the filter. The filter always
+        // runs, so that it can join in.
+        const float gated = open * in[c];
+        const float highPassed = dcBlocker_[c].process (gated);
+        inject[c] = endless > 0.0f ? gated + endless * (highPassed - gated) : gated;
+    }
     for (int i = 0; i < kNumLines; ++i)
-        memory_[static_cast<std::size_t> (i * capacity_ + write_)] = feedback[i] + lineSign (i) * kTapGain * inject[i & 1];
+    {
+        float value = feedback[i] + lineSign (i) * kTapGain * inject[i & 1];
+        if (endless > 0.0f)
+            value += endless * (softClip (value, kLineKnee, kLineCeiling) - value);
+        memory_[static_cast<std::size_t> (i * capacity_ + write_)] = value;
+    }
 
     if (++write_ == capacity_)
         write_ = 0;

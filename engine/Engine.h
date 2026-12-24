@@ -46,6 +46,7 @@ private:
     Network network_;
     Cut lowCut_, highCut_; // on the effect only
     Ramp inputGate_;       // effect input: 0 while frozen
+    Ramp guard_;           // ceiling on the effect: 1 = infinite Decay or Freeze
     Ramp width_;           // of the effect: 0 = mono, 1 = as the network gives it
     Ramp wetAmount_;       // Mix, forced to 0 by Bypass
     Ramp outputGain_;      // Output, forced to unity by Bypass
