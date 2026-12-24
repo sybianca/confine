@@ -47,30 +47,31 @@ TEST_CASE ("the announced tail follows the synced Pre-delay at the host's tempo,
     ConfineProcessor p;
     set (p, "decay", 8.0f);
     set (p, "pre_delay_sync", 9.0f); // 1/4
-    CHECK (p.getTailLengthSeconds() == Approx (8.5)); // before any block
+    constexpr double kFirstPass = 0.32 + 0.12; // default Size, diffusion and modulation
+    CHECK (p.getTailLengthSeconds() == Approx (8.5 + kFirstPass)); // before any block
 
     Head head;
     p.setPlayHead (&head);
     p.prepareToPlay (48000.0, 64);
     const auto tail = [&] { block (p); return p.getTailLengthSeconds(); };
-    const auto at90 = [&] { head.tempo (90.0); CHECK (tail() == Approx (8.0 + 2.0 / 3.0)); };
+    const auto at90 = [&] { head.tempo (90.0); CHECK (tail() == Approx (8.0 + 2.0 / 3.0 + kFirstPass)); };
 
     at90();
     head.info = {}; // no position
-    CHECK (tail() == Approx (8.5));
+    CHECK (tail() == Approx (8.5 + kFirstPass));
     at90();
     head.info = juce::AudioPlayHead::PositionInfo(); // a position without a tempo
-    CHECK (tail() == Approx (8.5));
+    CHECK (tail() == Approx (8.5 + kFirstPass));
     for (const double bad : { 0.0, -1.0, std::numeric_limits<double>::quiet_NaN() })
     {
         CAPTURE (bad);
         at90();
         head.tempo (bad);
-        CHECK (tail() == Approx (8.5));
+        CHECK (tail() == Approx (8.5 + kFirstPass));
     }
     at90();
     p.setPlayHead (nullptr);
-    CHECK (tail() == Approx (8.5));
+    CHECK (tail() == Approx (8.5 + kFirstPass));
 }
 
 TEST_CASE ("the host's tempo reaches the echoes")

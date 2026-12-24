@@ -207,13 +207,31 @@ TEST_CASE ("sweeping Shape from -100 to +100 in 2 s keeps the level on steady no
     }
 }
 
+TEST_CASE ("the announced tail lasts until a long first pass has died out", "[shape]")
+{
+    constexpr double kRate = 48000.0, kDecay = 2.5, kSizeMs = 2000.0;
+    constexpr double kRemainingDb = -60.0; // what Decay means
+    constexpr double kWindow = 0.1;
+    Engine e = wetOnly (0.0, kDecay, kRate);
+    e.setParameter ("size", kSizeMs);
+    e.setParameter ("spread", 100.0);
+    e.prepare (kRate, static_cast<int> (kBlock));
+    const Stereo out = run (e, impulse (12.0, kRate));
+    const std::size_t w = samples (kWindow, kRate);
+    const std::size_t loudest = samples (loudestAt (out, kRate, kWindow), kRate);
+    const std::size_t end = samples (Engine::tailSeconds (kDecay, 0.0, 0.0, false, kSizeMs), kRate);
+    REQUIRE (end + w < out.l.size());
+    CHECK (db (energy (out, end, end + w) / energy (out, loudest, loudest + w)) <= kRemainingDb);
+}
+
 TEST_CASE ("the tail told to the host covers the swell", "[shape]")
 {
-    CHECK (Engine::tailSeconds (8.0, 500.0, 0.0) == Approx (8.5));
-    CHECK (Engine::tailSeconds (8.0, 500.0, 1.9) == Approx (8.5));
-    CHECK (Engine::tailSeconds (8.0, 500.0, 60.0) == Approx (12.5));
-    CHECK (Engine::tailSeconds (2.0, 0.0, 100.0) == Approx (4.0));
-    CHECK (Engine::tailSeconds (8.0, 0.0, -60.0) == Approx (12.0)); // the network is still heard
+    constexpr double kFirstPass = 0.12; // Size 0: diffusion and modulation alone
+    CHECK (Engine::tailSeconds (8.0, 500.0, 0.0) == Approx (8.5 + kFirstPass));
+    CHECK (Engine::tailSeconds (8.0, 500.0, 1.9) == Approx (8.5 + kFirstPass));
+    CHECK (Engine::tailSeconds (8.0, 500.0, 60.0) == Approx (12.5 + kFirstPass));
+    CHECK (Engine::tailSeconds (2.0, 0.0, 100.0) == Approx (4.0 + kFirstPass));
+    CHECK (Engine::tailSeconds (8.0, 0.0, -60.0) == Approx (12.0 + kFirstPass)); // the network is still heard
     const double reverse = Engine::tailSeconds (8.0, 500.0, -100.0); // the swell alone, and the diffusion
     CHECK (reverse >= 4.5);
     CHECK (reverse <= 4.7);

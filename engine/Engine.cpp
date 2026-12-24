@@ -109,8 +109,9 @@ double Engine::tailSeconds (double decay, double preDelayMs, double shape, bool 
     const double preDelay = preDelayMs / 1000.0;
     // The first pass is heard before feedback attenuation, even for a very short Decay.
     const double firstPass = sizeMs / 1000.0 + kDiffusionTailSeconds + Modulation::kMaxExcursionSeconds;
+    // Decay starts to count once that first pass is out, so the two add up.
     const double tail = decay >= params::kDecayInfiniteFromS ? std::numeric_limits<double>::infinity()
-                                                            : std::max (decay, firstPass);
+                                                            : decay + firstPass;
     if (std::abs (shape) < params::kShapeDirectBelow)
         return preDelay + tail;
     const double swell = Swell::lengthSeconds (decay);

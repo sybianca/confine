@@ -10,7 +10,7 @@ Statut : accepté le 24 décembre 2026, après écoute d'une maquette. Précise 
 4. **Shape négatif** : la sortie passe du réseau à la montée, à puissance constante, sur toute la course. La montée entendue a sa propre diffusion : reprise après celle du réseau, elle laisserait passer l'entrée directe, sans retard, entre |Shape| 2 et 50. À −100, Low et High decay, Rate et Depth ne s'entendent plus ; Size et Spread n'agissent plus que sur le niveau (point 5).
 5. **Niveau de la montée entendue en direct** : il suit celui du réseau sur un bruit stationnaire, estimé à `0,75 × Decay / (6,9 × somme des longueurs)`, borné de −12 à +3 dB. Size et Spread changent donc aussi le niveau à −100 : environ 15 dB de Size 10 à 2000 ms à Decay 8 s.
 6. **Changements en lecture** : Shape est lissé sur 20 ms ; un Decay qui déplace les prises fond en 50 ms entre les anciennes et les nouvelles.
-7. **Traîne annoncée à l'hôte** : Pre-delay + durée du réseau au centre, Pre-delay + montée + durée du réseau ailleurs, Pre-delay + montée + 0,1 s à −100. La durée du réseau vaut au minimum Size + 120 ms, même si Decay est plus court. Le premier écho sort avant atténuation. Aux 100 ms de diffusion s’ajoutent les 20 ms d’excursion maximale de la modulation. Ce minimum ne change que la durée annoncée.
+7. **Traîne annoncée à l'hôte** : Pre-delay + durée du réseau au centre, Pre-delay + montée + durée du réseau ailleurs, Pre-delay + montée + 0,1 s à −100. La durée du réseau vaut Decay + Size + 120 ms : Decay ne compte qu’une fois le premier passage sorti. Le premier écho sort avant atténuation. Aux 100 ms de diffusion s’ajoutent les 20 ms d’excursion maximale de la modulation. Ce délai ne change que la durée annoncée.
 
 ## Écartées, à l'écoute ou à la mesure
 

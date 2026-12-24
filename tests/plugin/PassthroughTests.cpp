@@ -161,7 +161,7 @@ TEST_CASE ("parameters reach the engine and the tail length follows Decay")
 
     setReal (p, "decay", 12.0f);
     setReal (p, "pre_delay", 500.0f);
-    CHECK (std::abs (p.getTailLengthSeconds() - 12.5) < 1.0e-3);
+    CHECK (std::abs (p.getTailLengthSeconds() - 12.67) < 1.0e-3); // Pre-delay, Size 50 ms, 120 ms and Decay
 }
 
 // CLAP counts the tail in samples and reads "endless" from INT32_MAX: rounding an infinite time gives 0.

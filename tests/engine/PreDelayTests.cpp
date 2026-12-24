@@ -188,8 +188,10 @@ TEST_CASE ("changing Pre-delay mid-signal does not click")
     }
 }
 
-TEST_CASE ("the tail announced to the host is Pre-delay plus Decay")
+TEST_CASE ("the tail announced to the host is Pre-delay, the first pass and Decay")
 {
-    CHECK (Engine::tailSeconds (8.0, 2000.0, 0.0) == Approx (10.0));
-    CHECK (Engine::tailSeconds (8.0, 0.0, 0.0) == Approx (8.0));
+    constexpr double kFirstPass = 0.12; // Size 0: diffusion and modulation alone
+    CHECK (Engine::tailSeconds (8.0, 2000.0, 0.0) == Approx (10.0 + kFirstPass));
+    CHECK (Engine::tailSeconds (8.0, 0.0, 0.0) == Approx (8.0 + kFirstPass));
+    CHECK (Engine::tailSeconds (8.0, 0.0, 0.0, false, 1000.0) == Approx (9.0 + kFirstPass));
 }
