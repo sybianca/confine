@@ -9,6 +9,9 @@ namespace confine::tempo
 {
 
 inline constexpr double kDefaultBpm = 120.0; // when the host gives no tempo
+// A change of tempo smaller than this is ignored: each one crossfades the synced lines, which wears
+// down an endless tail.
+inline constexpr double kIgnoredBpmRatio = 0.001;
 inline constexpr double kMinBpm = 1.0, kMaxBpm = 10000.0; // keeps the halving and doubling short
 inline constexpr double kBeatMsAtOneBpm = 60000.0; // a quarter note
 inline constexpr double kShortestNoteBeats = 0.0625; // 1/64

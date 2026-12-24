@@ -21,4 +21,4 @@ Statut : accepté le 24 décembre 2026, avec le plan de CONF-24. Précise SPEC.m
 
 ## Limites connues
 
-- Un tempo qui bouge érode une traîne calée sur lui, en infini surtout : chaque changement relance un fondu de 50 ms entre deux positions, et ces fondus s'enchaînent. Comportement inchangé, à trancher.
+- Un tempo qui bouge érode une traîne calée sur lui, en infini surtout : chaque changement relance un fondu de 50 ms entre deux positions, et ces fondus s’enchaînent. Les écarts de moins de 0,1 % avec le tempo tenu sont donc ignorés par le plug-in ; une dérive lente finit par passer ce seuil. L’écho peut s’écarter d’autant de la note (2 ms sur 2 s). Une vraie rampe de tempo érode toujours.

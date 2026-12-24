@@ -61,6 +61,9 @@ void ConfineProcessor::readTempo() noexcept
         if (const auto position = head->getPosition())
             if (const auto given = position->getBpm())
                 hostBpm = confine::tempo::sanitiseBpm (*given);
+    const double held = bpm.load (std::memory_order_relaxed);
+    if (std::abs (hostBpm - held) < confine::tempo::kIgnoredBpmRatio * held)
+        hostBpm = held;
     bpm.store (hostBpm, std::memory_order_relaxed);
     engine.setTempo (hostBpm);
 }

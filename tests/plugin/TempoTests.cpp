@@ -74,6 +74,21 @@ TEST_CASE ("the announced tail follows the synced Pre-delay at the host's tempo,
     CHECK (tail() == Approx (8.5 + kFirstPass));
 }
 
+TEST_CASE ("tempo changes under 0.1 % are ignored, and a slow drift still gets through")
+{
+    ConfineProcessor p;
+    set (p, "pre_delay_sync", 9.0f); // 1/4
+    Head head;
+    head.tempo (120.0);
+    p.setPlayHead (&head);
+    p.prepareToPlay (48000.0, 64);
+    const auto tail = [&] (double bpm) { head.tempo (bpm); block (p); return p.getTailLengthSeconds(); };
+    const double at120 = tail (120.0);
+    CHECK (tail (120.1) == at120); // 0.08 %
+    CHECK (tail (119.9) == at120);
+    CHECK (tail (120.2) == Approx (at120 - 0.5 + 60.0 / 120.2).margin (1.0e-9)); // 0.17 % from the tempo held
+}
+
 TEST_CASE ("the host's tempo reaches the echoes")
 {
     ConfineProcessor p;
