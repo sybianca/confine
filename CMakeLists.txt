@@ -15,6 +15,7 @@ include(cmake/ConfineWarnings.cmake)
 
 add_subdirectory(engine)
 add_subdirectory(tools/confine-render)
+add_subdirectory(ui)
 add_subdirectory(plugin)
 # Local load measurement, never part of the default build or of CI (ADR 0014).
 if(APPLE)

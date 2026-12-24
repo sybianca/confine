@@ -7,7 +7,11 @@
 #include <array>
 #include <atomic>
 
+#include "CompareSlots.h"
+#include "Context.h"
 #include "Engine.h"
+#include "ParameterSet.h"
+#include "PresetStore.h"
 
 class ConfineProcessor final : public juce::AudioProcessor,
                                public clap_juce_extensions::clap_properties
@@ -42,6 +46,9 @@ public:
 
     static constexpr int kStateVersion = 1;
 
+    // What the editor works on. The processor outlives it.
+    confine::ui::Context editorContext() noexcept { return { parameters, compare, presets, bpm, windowScalePercent }; }
+
 private:
     void resetToDefaults();
     void updateEngine() noexcept;
@@ -53,6 +60,13 @@ private:
     static_assert (std::atomic<double>::is_always_lock_free);
     static_assert (std::atomic<float>::is_always_lock_free); // the parameter values processBlock reads
     std::array<std::atomic<float>*, confine::params::kAll.size()> values {}; // same order as kAll
+
+    // Interface state (J3). The order matters: each one refers to those above it.
+    confine::ParameterSet parameters { apvts };
+    confine::CompareSlots compare { parameters };
+    confine::PresetStore presetStore { confine::PresetStore::defaultUserDirectory() };
+    confine::PresetSession presets { presetStore, parameters };
+    std::atomic<int> windowScalePercent { 0 }; // 0: the session holds no size
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ConfineProcessor)
 };

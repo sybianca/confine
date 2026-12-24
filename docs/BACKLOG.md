@@ -159,56 +159,65 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
 
 ## J3 Interface
 
-- [ ] **CONF-30 Dessiner les contrôles**
+- [x] **CONF-30 Dessiner les contrôles**
 
   En tant que musicien, je veux lire chaque valeur d’un coup d’œil.
   - Grand bouton, petit bouton, interrupteur et bouton Sync conformes à la maquette
   - États repos, survol, glissement, focus clavier et désactivé
-- [ ] **CONF-31 Composer la fenêtre**
+  - Vérification manuelle : aspect à 100 % et sur Retina, focus et désactivé à l’œil
+- [x] **CONF-31 Composer la fenêtre**
 
   En tant que musicien, je veux la taille qui convient à mon écran.
   - Comparaison avec `docs/ui/` à 100 % : positions à 2 px près
   - Nette de 75 à 200 %, sur écran Retina et externe
   - La taille est retrouvée à la réouverture
   - Pre-delay et Size calés affichent leur durée réelle (reporté de CONF-24) ; les 14 notes de SPEC.md sont proposées
-- [ ] **CONF-32 Tracer la réponse**
+  - Vérification manuelle : courbe et boutons d’en-tête comparés à l’œil, netteté et taille retrouvée dans Live et Reaper ([ADR 0016](adr/0016-interface.md))
+- [x] **CONF-32 Tracer la réponse**
 
   En tant que musicien, je veux voir la forme de la traîne avant de l’entendre.
   - Calcul hors du thread audio, avec le code de `engine/` à basse fréquence
   - Mise à jour en moins de 50 ms après un geste
   - Le repère −60 dB correspond à la durée mesurée à 5 % près
-- [ ] **CONF-33 Expliquer chaque réglage**
+  - Vérification manuelle : délai du geste à l’image (le test s’arrête au résultat calculé)
+- [x] **CONF-33 Expliquer chaque réglage**
 
   En tant que débutant, je veux comprendre un bouton sans ouvrir de manuel.
   - Survol et focus clavier éclairent la zone concernée et affichent la phrase d’aide
   - Les textes viennent tous de `ui/Strings.h`
-- [ ] **CONF-34 Régler avec précision**
+  - Vérification manuelle : survol et focus dans un hôte
+- [x] **CONF-34 Régler avec précision**
 
   En tant que mixeur, je veux taper « 1.2 s » ou affiner à la souris.
   - Saisie acceptée avec ou sans unité, virgule ou point
   - Maj, double-clic, molette et flèches conformes aux specs
   - Un geste produit un seul point d’annulation dans l’hôte
-- [ ] **CONF-35 Signaler les états sans fin**
+  - Vérification manuelle : un seul point d’annulation dans Live et Reaper, clic droit (absent en AU)
+- [x] **CONF-35 Signaler les états sans fin**
 
   En tant que musicien, je veux savoir pourquoi le son ne s’arrête pas.
   - Freeze et Decay infini passent la courbe en orange
   - Le texte « Frozen » ou « ∞ » accompagne toujours la couleur
-- [ ] **CONF-36 Parcourir les presets**
+  - Avec Decay infini et Shape −100, « ∞ » reste sur le bouton : le son s’arrête
+- [x] **CONF-36 Parcourir les presets**
 
   En tant que musicien, je veux essayer des ambiances rapidement.
   - Catégories, liste, flèches précédent et suivant
   - Enregistrer, renommer et supprimer un preset utilisateur
   - Le verrou de Mix conserve la valeur
-- [ ] **CONF-37 Comparer et revenir en arrière**
+  - Vérification manuelle : clics en changeant de preset pendant qu’un son joue
+- [x] **CONF-37 Comparer et revenir en arrière**
 
   En tant que mixeur, je veux comparer deux réglages.
   - A et B sont sauvegardés avec la session
   - Annuler et rétablir couvrent au moins 50 gestes
-- [ ] **CONF-38 Utiliser sans souris**
+  - Vérification manuelle : A et B retrouvés après rechargement du projet
+- [x] **CONF-38 Utiliser sans souris**
 
   En tant qu’utilisateur de VoiceOver, je veux accéder à tous les réglages.
   - Ordre de tabulation identique à l’ordre de lecture
   - Nom, valeur et unité annoncés pour chaque contrôle
+  - Vérification manuelle : VoiceOver et ordre de tabulation dans Live et Reaper
 
 ## J4 Finition
 

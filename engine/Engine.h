@@ -47,6 +47,9 @@ public:
     // range, unless a reverse Shape at -100 leaves only the swell to be heard.
     static double tailSeconds (double decay, double preDelayMs, double shape, bool freeze = false, double sizeMs = 0.0) noexcept;
 
+    // Pitch deviation of the modulation really obtained, in cents, on the median of the sixteen lines.
+    static double achievedDepthCents (double depthCents, double rateHz, double sizeMs, double spreadPercent) noexcept;
+
     double sampleRate() const noexcept { return sampleRate_; }
 
 private:

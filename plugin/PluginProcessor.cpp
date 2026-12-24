@@ -8,6 +8,7 @@
 #include <locale>
 #include <sstream>
 
+#include "Editor.h"
 #include "ParamTable.h"
 #include "Parameters.h"
 
@@ -15,6 +16,8 @@ namespace
 {
 constexpr auto kStateTag = "Confine";
 constexpr auto kParamTag = "PARAM";
+constexpr auto kWindowTag = "UI";
+constexpr auto kScaleAttribute = "scale"; // percent
 constexpr int kValueDigits = 9; // enough for a float to survive a text round trip
 } // namespace
 
@@ -29,6 +32,11 @@ ConfineProcessor::ConfineProcessor()
         const auto id = confine::params::kAll[i].id;
         values[i] = apvts.getRawParameterValue (juce::String (id.data(), id.size()));
     }
+
+    const auto stateChanged = [this] { updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); };
+    presets.onChanged = stateChanged;
+    compare.onSwitched = [this] (int slot) { presets.showSlot (slot); };
+    compare.onChanged = stateChanged;
 }
 
 void ConfineProcessor::updateEngine() noexcept
@@ -84,19 +92,33 @@ void ConfineProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     juce::XmlElement root (kStateTag);
     root.setAttribute ("stateVersion", kStateVersion);
+    // Asked for in the middle of an A/B switch or an undo, the state is the one being written.
+    const auto pending = compare.pending();
     for (const auto& info : confine::params::kAll)
         if (auto* p = apvts.getParameter (juce::String (info.id.data(), info.id.size())))
         {
             auto* e = root.createNewChildElement (kParamTag);
             e->setAttribute ("id", p->getParameterID());
-            e->setAttribute ("value", juce::String::toDecimalStringWithSignificantFigures (static_cast<double> (p->convertFrom0to1 (p->getValue())), kValueDigits));
+            double value = static_cast<double> (p->convertFrom0to1 (p->getValue()));
+            if (pending && info.id != "bypass" && info.id != "freeze") // an A/B switch leaves those two
+                value = (*pending)[static_cast<std::size_t> (&info - confine::params::kAll.data())];
+            e->setAttribute ("value", juce::String::toDecimalStringWithSignificantFigures (value, kValueDigits));
         }
+    root.addChildElement (compare.save().release());
+    root.addChildElement (presets.save().release());
+    if (const int scale = windowScalePercent.load(); scale > 0)
+        root.createNewChildElement (kWindowTag)->setAttribute (kScaleAttribute, scale);
     copyXmlToBinary (root, destData);
 }
 
 void ConfineProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
+    // What the session does not hold is forgotten, also when the state is rejected. Compare goes first:
+    // it stops a switch that would go on writing over this state.
+    compare.restore (nullptr);
     resetToDefaults();
+    presets.restore (nullptr);
+    windowScalePercent.store (0);
 
     if (data == nullptr || sizeInBytes <= 0)
         return;
@@ -124,6 +146,12 @@ void ConfineProcessor::setStateInformation (const void* data, int sizeInBytes)
         const auto clamped = static_cast<float> (std::clamp<double> (value, p->convertFrom0to1 (0.0f), p->convertFrom0to1 (1.0f)));
         p->setValueNotifyingHost (p->convertTo0to1 (clamped));
     }
+
+    compare.restore (xml->getChildByName (confine::CompareSlots::kStateTag));
+    presets.restore (xml->getChildByName (confine::PresetSession::kStateTag),
+                     compare.active() == confine::CompareSlots::Slot::b ? 1 : 0);
+    if (const auto* window = xml->getChildByName (kWindowTag))
+        windowScalePercent.store (std::max (0, window->getIntAttribute (kScaleAttribute)));
 }
 
 void ConfineProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
@@ -159,6 +187,6 @@ void ConfineProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
 
 juce::AudioProcessorEditor* ConfineProcessor::createEditor()
 {
-    return new juce::GenericAudioProcessorEditor (*this);
+    return new confine::ui::Editor (*this, editorContext());
 }
 

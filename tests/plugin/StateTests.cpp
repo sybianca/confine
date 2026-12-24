@@ -225,3 +225,168 @@ TEST_CASE ("regression unreadable state values are ignored independently")
     CHECK (real (p, "output") == Catch::Approx (0.f).margin (1e-5));
     CHECK (real (p, "width") == Catch::Approx (150.f));
 }
+
+TEST_CASE ("A and B, the preset choice, the Mix lock and the window size are saved with the session")
+{
+    ConfineProcessor first;
+    auto a = first.editorContext();
+    setReal (first, "decay", 3.0f);
+    a.compare.select (confine::CompareSlots::Slot::b);
+    setReal (first, "decay", 9.0f);
+    a.presets.setMixLocked (true);
+    a.windowScalePercent = 150;
+    juce::MemoryBlock state;
+    first.getStateInformation (state);
+
+    ConfineProcessor second;
+    auto b = second.editorContext();
+    second.setStateInformation (state.getData(), static_cast<int> (state.getSize()));
+    CHECK (b.presets.isMixLocked());
+    CHECK (b.windowScalePercent.load() == 150);
+    CHECK (b.compare.active() == confine::CompareSlots::Slot::b);
+    b.compare.select (confine::CompareSlots::Slot::a);
+    CHECK (b.parameters.get (confine::Param::decay) == Catch::Approx (3.0));
+
+    // A state that holds none of this, or that is rejected, forgets all of it.
+    for (const char* xml : { "<Confine stateVersion=\"1\"/>", "<Other/>" })
+    {
+        CAPTURE (xml);
+        second.setStateInformation (state.getData(), static_cast<int> (state.getSize()));
+        juce::MemoryBlock bare;
+        juce::AudioProcessor::copyXmlToBinary (*juce::parseXML (xml), bare);
+        second.setStateInformation (bare.getData(), static_cast<int> (bare.getSize()));
+        CHECK_FALSE (b.presets.isMixLocked());
+        CHECK (b.windowScalePercent.load() == 0);
+        CHECK (b.compare.active() == confine::CompareSlots::Slot::a);
+        CHECK_FALSE (b.compare.canUndo());
+    }
+}
+
+TEST_CASE ("each of A and B keeps its own preset name, through the session too")
+{
+    ConfineProcessor p;
+    auto c = p.editorContext();
+    const auto nameOf = [&c] (int i) { return c.presets.store().get (i).name; };
+    c.presets.load (0);
+    c.compare.select (confine::CompareSlots::Slot::b);
+    CHECK (c.presets.currentName() == nameOf (0)); // B starts as a copy of A
+    c.presets.load (3);
+    c.compare.select (confine::CompareSlots::Slot::a);
+    CHECK (c.presets.currentName() == nameOf (0));
+    CHECK_FALSE (c.presets.isModified());
+
+    juce::MemoryBlock state;
+    p.getStateInformation (state);
+    ConfineProcessor second;
+    auto d = second.editorContext();
+    second.setStateInformation (state.getData(), static_cast<int> (state.getSize()));
+    CHECK (d.presets.currentName() == nameOf (0));
+    d.compare.select (confine::CompareSlots::Slot::b);
+    CHECK (d.presets.currentName() == nameOf (3));
+    CHECK_FALSE (d.presets.isModified());
+}
+
+TEST_CASE ("the host is told of state that no parameter carries")
+{
+    struct Watch final : juce::AudioProcessorListener
+    {
+        void audioProcessorParameterChanged (juce::AudioProcessor*, int, float) override {}
+        void audioProcessorChanged (juce::AudioProcessor*, const ChangeDetails& d) override
+        {
+            told += d.nonParameterStateChanged ? 1 : 0;
+        }
+        int told = 0;
+    } watch;
+    ConfineProcessor p;
+    p.addListener (&watch);
+    auto c = p.editorContext();
+    const auto tells = [&watch] (const std::function<void()>& action)
+    {
+        const int before = watch.told;
+        action();
+        return watch.told > before;
+    };
+    CHECK (tells ([&] { c.presets.setMixLocked (true); }));
+    CHECK (tells ([&] { c.presets.load (1); }));
+    CHECK (tells ([&] { c.compare.select (confine::CompareSlots::Slot::b); }));
+    p.removeListener (&watch);
+}
+
+namespace
+{
+// Runs `action` when the host is first told that a gesture on `param` has ended.
+struct AtGestureEnd final : juce::AudioProcessorParameter::Listener
+{
+    AtGestureEnd (juce::AudioProcessorParameter& p, std::function<void()> a) : parameter (p), action (std::move (a))
+    {
+        parameter.addListener (this);
+    }
+    ~AtGestureEnd() override { parameter.removeListener (this); }
+    void parameterValueChanged (int, float) override {}
+    void parameterGestureChanged (int, bool starting) override
+    {
+        if (! starting && action)
+            std::exchange (action, {}) ();
+    }
+    juce::AudioProcessorParameter& parameter;
+    std::function<void()> action;
+};
+
+void makeTwoSlots (ConfineProcessor& p)
+{
+    auto c = p.editorContext();
+    c.presets.load (0);
+    c.compare.select (confine::CompareSlots::Slot::b);
+    c.presets.load (3);
+    c.compare.select (confine::CompareSlots::Slot::a);
+}
+}
+
+TEST_CASE ("a state taken in the middle of an A/B switch is whole")
+{
+    ConfineProcessor p;
+    makeTwoSlots (p);
+    auto c = p.editorContext();
+    const auto a = c.parameters.read();
+    juce::MemoryBlock state;
+    {
+        const AtGestureEnd probe (c.parameters.parameter (confine::Param::preDelay),
+                                  [&] { p.getStateInformation (state); });
+        const AtGestureEnd other (c.parameters.parameter (confine::Param::size), [&] { if (state.isEmpty()) p.getStateInformation (state); });
+        c.compare.select (confine::CompareSlots::Slot::b);
+    }
+    REQUIRE (! state.isEmpty());
+    const auto b = c.parameters.read();
+
+    ConfineProcessor second;
+    auto d = second.editorContext();
+    second.setStateInformation (state.getData(), static_cast<int> (state.getSize()));
+    CHECK (d.compare.active() == confine::CompareSlots::Slot::b);
+    CHECK (d.presets.currentName() == d.presets.store().get (3).name);
+    for (std::size_t i = 0; i < confine::kNumParams; ++i)
+        CHECK (d.parameters.read()[i] == Catch::Approx (b[i]).epsilon (1.0e-5));
+    d.compare.select (confine::CompareSlots::Slot::a);
+    CHECK (d.presets.currentName() == d.presets.store().get (0).name);
+    for (std::size_t i = 0; i < confine::kNumParams; ++i)
+        CHECK (d.parameters.read()[i] == Catch::Approx (a[i]).epsilon (1.0e-5));
+}
+
+TEST_CASE ("a session restored in the middle of an A/B switch is not overwritten")
+{
+    ConfineProcessor p;
+    makeTwoSlots (p);
+    auto c = p.editorContext();
+    const auto a = c.parameters.read();
+    juce::MemoryBlock saved;
+    p.getStateInformation (saved);
+    {
+        const auto restore = [&] { p.setStateInformation (saved.getData(), static_cast<int> (saved.getSize())); };
+        const AtGestureEnd probe (c.parameters.parameter (confine::Param::preDelay), restore);
+        const AtGestureEnd other (c.parameters.parameter (confine::Param::size), restore);
+        c.compare.select (confine::CompareSlots::Slot::b);
+    }
+    CHECK (c.compare.active() == confine::CompareSlots::Slot::a);
+    CHECK (c.presets.currentName() == c.presets.store().get (0).name);
+    for (std::size_t i = 0; i < confine::kNumParams; ++i)
+        CHECK (c.parameters.read()[i] == Catch::Approx (a[i]).epsilon (1.0e-5));
+}

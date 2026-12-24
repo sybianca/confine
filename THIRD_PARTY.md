@@ -11,7 +11,8 @@ Every dependency, fonts included, is listed here with its version and licence. P
 | [clap-juce-extensions](https://github.com/free-audio/clap-juce-extensions) | `main` at `cacbc07d54a86f35c2c4430ab37cdb57b6b746da` | MIT, Copyright 2019-2020 Paul Walker | CLAP format |
 | [clap](https://github.com/free-audio/clap), submodule of clap-juce-extensions | 1.2.10 (`195b42a004144fab0b3cf95e9c067187d15365b7`) | MIT | CLAP format |
 | [clap-helpers](https://github.com/free-audio/clap-helpers), submodule of clap-juce-extensions | `a380c978f429103e08afc1d17e9efbf3e3c96ee2` | MIT, Copyright (c) 2021 Alexandre Bique | CLAP format |
-| [IBM Plex Sans](https://github.com/IBM/plex) | Fontsource 5.3.1 | OFL-1.1, Copyright IBM Corp., Reserved Font Name "Plex" | `docs/ui/mockup.html`, later the plug-in |
+| [IBM Plex Sans](https://github.com/IBM/plex) | Fontsource 5.3.1 | OFL-1.1, Copyright IBM Corp., Reserved Font Name "Plex" | `docs/ui/mockup.html` |
+| [IBM Plex Sans](https://github.com/IBM/plex) | 2.0.0 (`@ibm/plex-sans@2.0.0`) | OFL-1.1, Copyright IBM Corp., Reserved Font Name "Plex"; licence text in `ui/fonts/OFL.txt` | `ui/fonts/IBMPlexSans-Regular.ttf`, `ui/fonts/IBMPlexSans-SemiBold.ttf`, embedded in the plug-in |
 
 ## Tests only
 

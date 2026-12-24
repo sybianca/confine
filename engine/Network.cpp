@@ -45,6 +45,15 @@ int samplesFor (double ms, double sampleRate)
 }
 } // namespace
 
+double Network::medianLineMs (double sizeMs, double spreadPercent) noexcept
+{
+    std::array<double, std::tuple_size_v<Lengths>> times {};
+    for (std::size_t i = 0; i < times.size(); ++i)
+        times[i] = sizeMs * std::exp (-spreadPercent / 100.0 * std::log (kSpreadRatio) * kLinePosition[i]);
+    std::sort (times.begin(), times.end());
+    return 0.5 * (times[times.size() / 2 - 1] + times[times.size() / 2]);
+}
+
 Network::Lengths Network::lengthsFor (const Settings& s) const noexcept
 {
     Lengths result {};

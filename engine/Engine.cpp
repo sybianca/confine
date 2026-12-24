@@ -120,6 +120,11 @@ double Engine::tailSeconds (double decay, double preDelayMs, double shape, bool 
     return preDelay + swell + tail;
 }
 
+double Engine::achievedDepthCents (double depthCents, double rateHz, double sizeMs, double spreadPercent) noexcept
+{
+    return Modulation::achievedCents (depthCents, rateHz, Network::medianLineMs (sizeMs, spreadPercent));
+}
+
 tempo::Duration Engine::preDelayDuration (double preDelayMs, double syncChoice, double bpm) noexcept
 {
     return syncedDuration (kPreDelay, preDelayMs, syncChoice, bpm);

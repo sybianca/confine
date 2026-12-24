@@ -45,6 +45,10 @@ public:
     // One sample in, one sample out.
     void process (float inLeft, float inRight, float& outLeft, float& outRight) noexcept;
 
+public:
+    // Median of the sixteen line times at these settings, in ms.
+    static double medianLineMs (double sizeMs, double spreadPercent) noexcept;
+
 private:
     using Lengths = std::array<int, kNumLines>;
     using Gains = std::array<Ramp, kNumLines>;

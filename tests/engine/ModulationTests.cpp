@@ -262,3 +262,13 @@ TEST_CASE ("with Depth 0 the Rate is not heard at all", "[modulation]")
     const auto c = render (in, 48000.0, 8.0, 0.3);
     CHECK (std::memcmp (a.data(), c.data(), a.size() * sizeof (float)) != 0);
 }
+
+TEST_CASE ("the Depth really obtained is that of the median line")
+{
+    using confine::Engine;
+    // Spread 0: every line lasts Size.
+    CHECK (Engine::achievedDepthCents (50.0, 0.01, 2000.0, 0.0)
+           == Catch::Approx (confine::Modulation::achievedCents (50.0, 0.01, 2000.0)));
+    CHECK (Engine::achievedDepthCents (50.0, 0.01, 320.0, 50.0) < 10.0); // a slow Rate leaves no room
+    CHECK (Engine::achievedDepthCents (8.0, 0.5, 320.0, 50.0) == Catch::Approx (8.0).margin (0.01));
+}

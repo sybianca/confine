@@ -67,7 +67,7 @@ Le son direct contourne l’effet. À Shape négatif, la montée rejoint la sort
 6. **Freeze.** L’entrée de l’effet se ferme (le son direct passe toujours), les gains passent à 1, l’amortissement et la modulation s’effacent en 50 ms. Les retards s’arrêtent sur des valeurs entières, sinon l’interpolation use les aigus. Size et Spread attendent le relâchement ([ADR 0012](adr/0012-freeze.md)).
 7. **Decay infini.** Les gains passent à 1 et l’entrée reste ouverte ([ADR 0013](adr/0013-infini-et-plafond.md)). Un écrêtage doux dans chaque ligne borne l’énergie, et un garde-fou sur l’effet tient la crête sous +6 dBFS.
 8. **Changement de Size ou Spread.** Fondu de 50 ms entre deux têtes de lecture, sans glissement de hauteur.
-9. **Modulation.** Depth fixe l’écart de hauteur maximal en cents. L’excursion est limitée à 20 ms et au quart de la ligne ; l’affichage donne l’écart réellement obtenu. La modulation agit sur la sortie des lignes, hors boucle ([ADR 0010](adr/0010-modulation.md)).
+9. **Modulation.** Depth fixe l’écart de hauteur maximal en cents. L’excursion est limitée à 20 ms et au quart de la ligne ; l’affichage donne l’écart réellement obtenu, sur la ligne médiane, dès qu’il manque au moins un cent (« 50 → 2 ct »). La modulation agit sur la sortie des lignes, hors boucle ([ADR 0010](adr/0010-modulation.md)).
 10. **Diffusion.** Avant le réseau, quatre passe-tout de Schroeder en série par canal, de 0,7 à 8 ms ([ADR 0006](adr/0006-diffusion-de-l-entree.md)). Le coefficient vaut `0,5 × Density` et le signal diffusé se mêle au signal sec à puissance constante, selon Density. À 0 %, l’entrée traverse l’étage telle quelle, sans retard.
 11. **Pré-délai.** Seule l’entrée de l’effet est retardée, avant la diffusion. Un changement de Pre-delay fond en 50 ms entre deux têtes de lecture, sans glissement de hauteur ([ADR 0007](adr/0007-pre-delai.md)). La traîne annoncée à l’hôte inclut le pré-délai, la montée éventuelle et, si le réseau est entendu, Decay augmenté de Size + 120 ms ([ADR 0011](adr/0011-montee.md)).
 12. **Timbre, largeur et niveau.** Sur l’effet seul : Low cut et High cut à 12 dB par octave, retirés du calcul sur Off, puis Width en mid/side, qui garde la somme mono. Output s’applique en dernier, son direct compris ([ADR 0008](adr/0008-timbre-largeur-et-niveau.md)).
@@ -120,7 +120,7 @@ La fenêtre montre dans le temps ce que font les réglages. [La maquette manipul
 
 ### Principes
 
-- **La courbe répond aux réglages, pas au son entrant.** Elle affiche la réponse à une impulsion, calculée par le même moteur à basse fréquence. L’axe du temps est dilaté au début, là où se jouent les premiers échos.
+- **La courbe répond aux réglages, pas au son entrant.** Elle affiche la réponse à une impulsion, calculée par le même moteur à basse fréquence. L’axe du temps est dilaté au début, là où se jouent les premiers échos. La courbe montre la bande médiane, entre 250 Hz et 4 kHz, là où Decay s’applique exactement : Low et High decay, les filtres, Depth, Width, Mix et Output ne la changent pas ([ADR 0016](adr/0016-interface.md)).
 - **Survoler, c’est comprendre.** Survoler un bouton éclaire sa zone sur la courbe, quand elle existe, et affiche une phrase en bas de la fenêtre.
 - **Lecture dans l’ordre du son.** Start, Space, Time, Blend en grand ; Motion, Tone, Level en petit.
 - **Valeurs toujours visibles.** Aucune n’est cachée derrière un survol.
@@ -141,8 +141,8 @@ La fenêtre montre dans le temps ce que font les réglages. [La maquette manipul
 ### Gestes
 
 - Glisser verticalement : 180 px parcourent toute la plage. Maj : réglage fin.
-- Double-clic : valeur par défaut. Clic sur la valeur : saisie au clavier, avec unité facultative.
-- Molette et flèches : pas de 0,5 %. Tabulation : parcours dans l’ordre de lecture.
+- Double-clic : valeur par défaut ; un bouton calé au tempo repasse à Off. Clic sur la valeur : saisie au clavier, avec unité facultative.
+- Molette et flèches : pas de 0,5 %, et d’une note sur un bouton calé au tempo. L sur Mix : verrou. Tabulation : parcours dans l’ordre de lecture.
 - Clic droit : menu de l’hôte, pour l’automation.
 - Chaque contrôle expose nom, valeur et unité aux lecteurs d’écran.
 
