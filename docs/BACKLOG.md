@@ -237,7 +237,7 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - Six par catégorie : Spaces, Echoes, Swells, Endless
   - Niveaux perçus à 3 LU près, hors Endless
   - Noms et réglages originaux
-- [ ] **CONF-42 Réduire la charge**
+- [x] **CONF-42 Réduire la charge**
 
   En tant que musicien, je veux garder des ressources pour le reste.
   - Profilage avant toute optimisation

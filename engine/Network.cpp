@@ -316,7 +316,7 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
         {
             // A blend with the saturated signal: small signals gain, large ones are held back.
             constexpr auto kInput = kHeatDrive * static_cast<float> (kHeatBoost);
-            const float hot = heatBlocker_[line].process (std::tanh (kInput * feedback[i]) / kHeatDrive);
+            const float hot = heatBlocker_[line].process (fastTanh (kInput * feedback[i]) / kHeatDrive);
             feedback[i] += heat * (hot - feedback[i]);
             heated_ = true;
         }

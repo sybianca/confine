@@ -3,6 +3,7 @@
 // in each line, a guard on the effect, and a high-pass that keeps a constant input out of the loop.
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 
 namespace confine
@@ -16,6 +17,16 @@ inline float softClip (float x, float knee, float ceiling) noexcept
         return x;
     const float room = ceiling - knee;
     return std::copysign (knee + room * std::tanh ((level - knee) / room), x);
+}
+
+// tanh as a ratio of polynomials, several times cheaper: within 1e-4 of it, never past 1.
+inline float fastTanh (float x) noexcept
+{
+    constexpr float kEnd = 4.97f; // where the ratio reaches 1
+    const float c = std::clamp (x, -kEnd, kEnd), q = c * c;
+    const float y = c * (135135.0f + q * (17325.0f + q * (378.0f + q)))
+                    / (135135.0f + q * (62370.0f + q * (3150.0f + q * 28.0f)));
+    return std::clamp (y, -1.0f, 1.0f);
 }
 
 // In each line of the loop.

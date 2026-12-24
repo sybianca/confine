@@ -23,6 +23,14 @@ public:
     {
         sampleRate_ = sampleRate;
         phase_ = 0.0;
+        sine_ = 0.0;
+        cosine_ = 1.0;
+        for (int line = 0; line < kNumLines; ++line)
+        {
+            const double shift = static_cast<double> ((line * kPhaseStride) % kNumLines) / kNumLines;
+            shiftSine_[line] = std::sin (kTwoPi * shift);
+            shiftCosine_[line] = std::cos (kTwoPi * shift);
+        }
         setTargets (depthCents, rateHz);
         excursion_ = targetExcursion_;
         held_ = slope_;
@@ -59,6 +67,11 @@ public:
         phase_ += speed_ / kTwoPi;
         if (phase_ >= 1.0)
             phase_ -= 1.0;
+        if (active())
+        {
+            sine_ = std::sin (kTwoPi * phase_);
+            cosine_ = std::cos (kTwoPi * phase_);
+        }
     }
 
     bool active() const noexcept { return excursion_ > 0.0; }
@@ -68,8 +81,9 @@ public:
     {
         if (! active())
             return 0.0;
-        const double shift = static_cast<double> ((line * kPhaseStride) % kNumLines) / kNumLines;
-        return std::min (excursion_, kMaxShareOfLine * length) * std::sin (kTwoPi * (phase_ + shift));
+        // The line's sine from the shared one: two sines a sample for the 16 lines.
+        return std::min (excursion_, kMaxShareOfLine * length)
+               * (sine_ * shiftCosine_[line] + cosine_ * shiftSine_[line]);
     }
 
     // Pitch deviation really obtained for a line of `lineMs` once settled: a slow Rate or a short line
@@ -98,6 +112,8 @@ private:
     double slope_ = 0.0, held_ = 0.0;
     double omega_ = 0.0, speed_ = 0.0; // radians per sample: wanted, and in force
     double excursion_ = 0.0, targetExcursion_ = 0.0; // samples
+    double sine_ = 0.0, cosine_ = 1.0;               // of the shared sine at phase_
+    double shiftSine_[kNumLines] = {}, shiftCosine_[kNumLines] = {}; // of each line's own phase
 };
 
 } // namespace confine

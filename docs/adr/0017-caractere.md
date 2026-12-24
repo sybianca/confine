@@ -32,5 +32,5 @@ La traîne est annoncée infinie quand la ligne la plus courte reçoit au moins 
 
 - Au-dessus de 0, l’écart de hauteur dépasse Depth, les aigus s’usent plus vite (interpolation à chaque passage) et la traîne peut être plus courte que Decay, Decay infini compris.
 - Freeze coupe Swirl avec la modulation, en 50 ms.
-- Charge, `confine-bench` avec Swirl, Sweep et Heat au maximum (48 kHz, blocs de 128, M4 sur batterie et chargé, 24 décembre 2026) : 4,7 % en moyenne au pire cas, pour un seuil de 5 %. Il reste très peu de marge pour le shimmer.
+- Charge (CONF-42, 24 décembre 2026, M4 sur batterie et chargé) : au pire cas de `confine-bench`, avec Swirl, Sweep et Heat, la moyenne passe de 5,2 à 3,3 % d'un cœur, pour un seuil de 5 %. Deux changements : une `tanh` approchée à 1e-4 près, et un seul sinus de modulation par échantillon, dont les 16 lignes tirent le leur. Rendus inchangés à −127 dBFS près ou mieux sur douze réglages, pour un critère de −90.
 - La courbe de réponse l’ignore, comme Depth.

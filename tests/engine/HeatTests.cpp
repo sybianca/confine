@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "Ceiling.h"
 #include "Engine.h"
 
 using confine::Engine;
@@ -125,4 +126,23 @@ TEST_CASE ("a tail that Heat sustains is announced as endless", "[heat]")
     // What is announced as finite does die.
     const auto out = run ({ { "heat", 100.0 }, { "decay", 0.5 }, { "spread", 0.0 } }, warm + 1.0, 0.5, 0.25f);
     CHECK (levelDb (out.l, 0.5 + warm, 0.4) < levelDb (out.l, 0.25, 0.25) - 60.0); // the noise stops at 0.5 s
+}
+
+TEST_CASE ("the saturator's tanh stays close to the real one", "[heat]")
+{
+    double worst = 0.0;
+    float last = -1.0f;
+    bool bounded = true, rising = true;
+    for (int i = -200000; i <= 200000; ++i)
+    {
+        const float x = static_cast<float> (i) * 1.0e-4f;
+        const float y = confine::fastTanh (x);
+        worst = std::max (worst, std::abs (static_cast<double> (y) - std::tanh (static_cast<double> (x))));
+        bounded = bounded && std::abs (y) <= 1.0f;
+        rising = rising && y >= last - 1.0e-6f;
+        last = y;
+    }
+    CHECK (worst < 1.0e-4);
+    CHECK (bounded);
+    CHECK (rising);
 }
