@@ -373,11 +373,13 @@ struct BarFixture : Fixture
 
     juce::Button& button (const char* title)
     {
+        juce::Button* found = nullptr;
         for (auto* child : bar.getChildren())
             if (auto* b = dynamic_cast<juce::Button*> (child); b != nullptr && b->getTitle() == title)
-                return *b;
-        FAIL ("no button " << title);
-        std::abort();
+                found = b;
+        INFO ("button " << title);
+        REQUIRE (found != nullptr);
+        return *found;
     }
 
     void press (const char* title, int keyCode = juce::KeyPress::returnKey)

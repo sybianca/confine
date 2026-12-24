@@ -34,10 +34,12 @@ set(CONFINE_UI_TEST_SOURCES
 add_executable(confine_ui_tests ${CONFINE_UI_TEST_SOURCES} ${CONFINE_UI_SOURCES} ${CONFINE_PLUGIN_CORE_SOURCES})
 target_include_directories(confine_ui_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugin ${CMAKE_SOURCE_DIR}/ui)
 # Warnings inside JUCE headers are not ours to fix.
-target_include_directories(confine_ui_tests SYSTEM PRIVATE ${CMAKE_SOURCE_DIR}/libs/JUCE/modules
+set(CONFINE_THIRD_PARTY_HEADERS ${CMAKE_SOURCE_DIR}/libs/JUCE/modules
   ${CMAKE_SOURCE_DIR}/libs/clap-juce-extensions/include
   ${CMAKE_SOURCE_DIR}/libs/clap-juce-extensions/clap-libs/clap/include
   ${CMAKE_SOURCE_DIR}/libs/clap-juce-extensions/clap-libs/clap-helpers/include)
+target_include_directories(confine_plugin_tests SYSTEM PRIVATE ${CONFINE_THIRD_PARTY_HEADERS})
+target_include_directories(confine_ui_tests SYSTEM PRIVATE ${CONFINE_THIRD_PARTY_HEADERS})
 target_compile_definitions(confine_ui_tests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1)
 target_link_libraries(confine_ui_tests PRIVATE
   confine_engine confine_fonts juce::juce_audio_utils juce::juce_recommended_config_flags clap_juce_extensions Catch2::Catch2)
