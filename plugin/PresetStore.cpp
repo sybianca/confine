@@ -18,8 +18,22 @@ constexpr int kUserCategory = static_cast<int> (ui::strings::kCategoryNames.size
 bool sameName (const juce::String& a, const juce::String& b) { return a.equalsIgnoreCase (b); }
 
 // Whether two values of a parameter are further apart than a save and a reload can make them.
-bool differs (double a, double b)
+bool differs (Param param, double a, double b)
 {
+    // Round-trip noise must never mask a change of mode.
+    const auto mode = [param] (double v)
+    {
+        switch (param)
+        {
+            case Param::decay:   return v >= params::kDecayInfiniteFromS;
+            case Param::lowCut:  return v < params::kLowCutOffBelowHz;
+            case Param::highCut: return v > params::kHighCutOffAboveHz;
+            case Param::shape:   return std::abs (v) < params::kShapeDirectBelow || v <= infoOf (param).min;
+            default:             return false;
+        }
+    };
+    if (mode (a) != mode (b))
+        return true;
     return std::abs (a - b) > presetfile::kRoundTripTolerance * std::max ({ 1.0, std::abs (a), std::abs (b) });
 }
 
@@ -234,7 +248,7 @@ void PresetSession::load (int index)
             if (generation() != session)
                 return; // the host restored a session from inside a callback: it wins
             const double value = param == Param::freeze ? 0.0 : preset.values[i];
-            if (differs (parameters_.get (param), value))
+            if (differs (param, parameters_.get (param), value))
                 parameters_.write (param, value);
         }
     }
@@ -344,7 +358,7 @@ bool PresetSession::isModified() const
     for (std::size_t i = 0; i < kNumParams; ++i)
     {
         const auto param = static_cast<Param> (i);
-        if (param != Param::freeze && param != Param::bypass && differs (now[i], current().loaded[i]))
+        if (param != Param::freeze && param != Param::bypass && differs (param, now[i], current().loaded[i]))
             return true;
     }
     return false;

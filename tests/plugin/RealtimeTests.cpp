@@ -210,6 +210,7 @@ TEST_CASE ("processBlock neither allocates nor locks while every setting moves")
     auto work = input;
     Calls calls;
     bool finite = true;
+    std::array<double, 2> outputEnergy {}, changeEnergy {};
     int hold = 0;
     for (int b = 0; b < kBlocks; ++b)
     {
@@ -231,10 +232,23 @@ TEST_CASE ("processBlock neither allocates nor locks while every setting moves")
         work = input;
         block (p, work, 0, n, calls);
         watch (calls, [&] { finite = finite && p.getTailLengthSeconds() >= 0.0; }); // CLAP asks on the audio thread too
-        for (const auto& channel : work)
-            finite = finite && std::all_of (channel.begin(), channel.end(), [] (float x) { return std::isfinite (x); });
+        for (std::size_t c = 0; c < work.size(); ++c)
+            for (std::size_t i = 0; i < static_cast<std::size_t> (n); ++i)
+            {
+                const double sample = work[c][i];
+                const double change = sample - input[c][i];
+                outputEnergy[c] += sample * sample;
+                changeEnergy[c] += change * change;
+                finite = finite && std::isfinite (sample);
+            }
     }
     CHECK (finite);
+    for (std::size_t c = 0; c < work.size(); ++c)
+    {
+        CAPTURE (c);
+        CHECK (outputEnergy[c] > 1.0);
+        CHECK (changeEnergy[c] > 1.0);
+    }
     CHECK (calls.fromNew == 0);
     CHECK (calls.heap == 0);
     CHECK (calls.locks == 0);

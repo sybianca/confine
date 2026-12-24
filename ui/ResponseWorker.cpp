@@ -6,7 +6,10 @@
 namespace confine::ui
 {
 
-ResponseWorker::ResponseWorker() : juce::Thread ("Confine curve") { idle_.signal(); }
+ResponseWorker::ResponseWorker (Render render) : juce::Thread ("Confine curve"), render_ (std::move (render))
+{
+    idle_.signal();
+}
 
 ResponseWorker::~ResponseWorker()
 {
@@ -46,7 +49,7 @@ void ResponseWorker::run()
             continue;
         }
         // Delivered even when a newer request has arrived meanwhile: a long drag must keep moving the curve.
-        const auto data = computeResponse (*next);
+        const auto data = render_ (*next);
         {
             const juce::ScopedLock lock (lock_);
             result_ = data;

@@ -70,7 +70,9 @@ void ControlGesture::start (Run run)
 // Writes only when the position moves: rounding alone must never open a gesture.
 void ControlGesture::moveBy (double delta)
 {
-    const double next = std::clamp (position_ + delta, 0.0, 1.0);
+    // Keep the end notes centred so reversing one step always leaves the last slice.
+    const double inset = target_ != param_ ? 0.5 / kNotes : 0.0;
+    const double next = std::clamp (position_ + delta, inset, 1.0 - inset);
     if (juce::exactlyEqual (next, position_))
         return;
     position_ = next;

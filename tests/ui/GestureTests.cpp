@@ -637,3 +637,17 @@ TEST_CASE ("a button is a toggle with a name and a state")
     CHECK (handler->getActions().invoke (juce::AccessibilityActionType::press));
     CHECK_FALSE (on);
 }
+
+TEST_CASE ("synced arrows reverse immediately after hitting a limit", "[j3-regression]")
+{
+    Fixture f;
+    for (const int direction : { 1, -1 })
+    {
+        const int edge = direction > 0 ? ControlGesture::kNotes : 1;
+        f.preset (Param::sizeSync, edge);
+        ControlGesture g (f.parameters, Param::size);
+        g.nudge (direction, false);
+        g.nudge (-direction, false);
+        CHECK (juce::roundToInt (f.parameters.get (Param::sizeSync)) == edge - direction);
+    }
+}

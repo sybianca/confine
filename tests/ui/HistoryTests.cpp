@@ -509,3 +509,36 @@ TEST_CASE ("compare: no lock is held while the host is told of undo, redo or a s
     check ([&f] { f.compare.redo(); });
     check ([&f] { f.compare.select (Slot::a); });
 }
+
+TEST_CASE ("undo and redo leave concurrent host automation alone", "[j3-regression]")
+{
+    Fixture f;
+    const auto original = f.get (Param::spread);
+    f.set.beginGesture (Param::spread);
+    f.set.set (Param::spread, 25.0);
+    auto& mix = f.set.parameter (Param::mix);
+    mix.setValueNotifyingHost (mix.convertTo0to1 (80.0f));
+    SECTION ("after mouse-up")
+    {
+        f.set.endGesture (Param::spread);
+        f.compare.undo();
+    }
+    SECTION ("while the wheel gesture is still open")
+    {
+        f.compare.undo();
+        f.set.endGesture (Param::spread);
+    }
+    SECTION ("after a round trip through slot B")
+    {
+        f.compare.select (Slot::b);
+        f.set.endGesture (Param::spread);
+        f.compare.select (Slot::a);
+        f.compare.undo();
+    }
+    CHECK (f.get (Param::spread) == Catch::Approx (original));
+    CHECK (f.get (Param::mix) == Catch::Approx (80.0));
+    mix.setValueNotifyingHost (mix.convertTo0to1 (70.0f));
+    f.compare.redo();
+    CHECK (f.get (Param::spread) == Catch::Approx (25.0));
+    CHECK (f.get (Param::mix) == Catch::Approx (70.0));
+}

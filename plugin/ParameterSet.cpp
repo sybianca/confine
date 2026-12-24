@@ -41,15 +41,29 @@ juce::RangedAudioParameter& ParameterSet::parameter (Param p) const noexcept { r
 
 void ParameterSet::openAction()
 {
-    if (openActions_++ == 0 && listener_ != nullptr)
-        listener_->gestureBegan (read());
+    if (openActions_++ != 0)
+        return;
+    written_.fill (false);
+    before_ = read();
+    if (listener_ != nullptr)
+        listener_->gestureBegan (before_);
+}
+
+ParameterValues ParameterSet::actionResult() const noexcept
+{
+    // Ignore host automation on parameters this action did not write.
+    auto result = before_;
+    for (std::size_t i = 0; i < kNumParams; ++i)
+        if (written_[i])
+            result[i] = get (static_cast<Param> (i));
+    return result;
 }
 
 void ParameterSet::closeAction()
 {
     jassert (openActions_ > 0);
     if (--openActions_ == 0 && listener_ != nullptr)
-        listener_->gestureEnded (read());
+        listener_->gestureEnded (actionResult());
 }
 
 void ParameterSet::beginGesture (Param p)
@@ -60,6 +74,7 @@ void ParameterSet::beginGesture (Param p)
 
 void ParameterSet::set (Param p, double value)
 {
+    written_[indexOf (p)] = true;
     auto& target = parameter (p);
     target.setValueNotifyingHost (target.convertTo0to1 (static_cast<float> (value)));
 }

@@ -16,7 +16,8 @@ namespace confine::ui
 class ResponseWorker final : private juce::Thread, private juce::AsyncUpdater
 {
 public:
-    ResponseWorker();
+    using Render = std::function<ResponseData (const ResponseRequest&)>;
+    explicit ResponseWorker (Render render = [] (const ResponseRequest& r) { return computeResponse (r); });
     ~ResponseWorker() override; // stops the thread; no callback afterwards
 
     std::function<void (const ResponseData&)> onResult; // set before the first request
@@ -33,6 +34,7 @@ private:
     void run() override;
     void handleAsyncUpdate() override;
 
+    const Render render_;
     juce::CriticalSection lock_;
     std::optional<ResponseRequest> pending_;
     std::optional<ResponseData> result_;

@@ -40,7 +40,7 @@ set(CONFINE_THIRD_PARTY_HEADERS ${CMAKE_SOURCE_DIR}/libs/JUCE/modules
   ${CMAKE_SOURCE_DIR}/libs/clap-juce-extensions/clap-libs/clap-helpers/include)
 target_include_directories(confine_plugin_tests SYSTEM PRIVATE ${CONFINE_THIRD_PARTY_HEADERS})
 target_include_directories(confine_ui_tests SYSTEM PRIVATE ${CONFINE_THIRD_PARTY_HEADERS})
-target_compile_definitions(confine_ui_tests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1)
+target_compile_definitions(confine_ui_tests PRIVATE JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1)
 target_link_libraries(confine_ui_tests PRIVATE
   confine_engine confine_fonts juce::juce_audio_utils juce::juce_recommended_config_flags clap_juce_extensions Catch2::Catch2)
 confine_enable_source_warnings(${CONFINE_UI_TEST_SOURCES} ${CONFINE_UI_SOURCES} ${CONFINE_PLUGIN_STATE_SOURCES})

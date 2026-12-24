@@ -77,6 +77,9 @@ public:
     void set (Param, double value);
     void endGesture (Param);
 
+    // Also used when undo or a slot switch ends a still-open gesture.
+    ParameterValues actionResult() const noexcept;
+
     // A whole gesture: double-click, typed value, button.
     void write (Param, double value);
 
@@ -93,6 +96,8 @@ private:
     std::array<std::atomic<float>*, kNumParams> raw_ {};
     GestureListener* listener_ = nullptr;
     int openActions_ = 0;
+    ParameterValues before_ {};
+    std::array<bool, kNumParams> written_ {};
 
     JUCE_DECLARE_NON_COPYABLE (ParameterSet)
 };

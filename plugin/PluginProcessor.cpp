@@ -68,10 +68,14 @@ void ConfineProcessor::readTempo() noexcept
     if (auto* head = getPlayHead())
         if (const auto position = head->getPosition())
             if (const auto given = position->getBpm())
-                hostBpm = confine::tempo::sanitiseBpm (*given);
-    const double held = bpm.load (std::memory_order_relaxed);
-    if (std::abs (hostBpm - held) < confine::tempo::kIgnoredBpmRatio * held)
-        hostBpm = held;
+                if (std::isfinite (*given) && *given > 0.0)
+                {
+                    // Filter jitter only in valid host readings. Losing tempo always resets to 120.
+                    hostBpm = confine::tempo::sanitiseBpm (*given);
+                    const double held = bpm.load (std::memory_order_relaxed);
+                    if (std::abs (hostBpm - held) < confine::tempo::kIgnoredBpmRatio * held)
+                        hostBpm = held;
+                }
     bpm.store (hostBpm, std::memory_order_relaxed);
     engine.setTempo (hostBpm);
 }

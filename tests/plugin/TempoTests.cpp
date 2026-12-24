@@ -131,3 +131,27 @@ TEST_CASE ("the host tail includes the first echo even when Size exceeds Decay")
     REQUIRE (buffer.getSample (0, echo) == Approx (1.0f).margin (0.001));
     CHECK (p.getTailLengthSeconds() * rate > echo);
 }
+
+TEST_CASE ("lost tempo bypasses jitter filtering at the whole-note boundary", "[j3-regression]")
+{
+    ConfineProcessor p;
+    Head head;
+    p.setPlayHead (&head);
+    set (p, "pre_delay_sync", 13.0f);
+    p.prepareToPlay (48000.0, 64);
+    const double fallback = p.getTailLengthSeconds();
+    for (const bool missing : { true, false })
+    {
+        head.tempo (90.0);
+        block (p);
+        head.tempo (119.95);
+        block (p);
+        REQUIRE (p.getTailLengthSeconds() < fallback - 0.9);
+        if (missing)
+            head.info = {};
+        else
+            head.tempo (0.0);
+        block (p);
+        CHECK (p.getTailLengthSeconds() == Approx (fallback));
+    }
+}

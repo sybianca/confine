@@ -65,7 +65,7 @@ void CompareSlots::select (Slot slot)
         if (slot == active_)
             return;
         const auto live = parameters_.read();
-        histories_[indexOfSlot (active_)].end (live); // a gesture still open belongs to the slot left
+        histories_[indexOfSlot (active_)].end (parameters_.actionResult()); // a gesture still open belongs to the slot left
         stored_[indexOfSlot (active_)] = live;
         active_ = slot;
         values = stored_[indexOfSlot (slot)]; // a slot not made yet is a copy of the live values
@@ -122,7 +122,7 @@ void CompareSlots::step (std::optional<ParameterValues> (EditHistory::*take) (co
         const juce::ScopedLock lock (lock_);
         auto& history = histories_[indexOfSlot (active_)];
         const auto live = parameters_.read();
-        history.end (live); // a gesture still open (wheel run) is the step to undo
+        history.end (parameters_.actionResult()); // a gesture still open (wheel run) is the step to undo
         values = (history.*take) (live);
         pending_ = values;
         generation = generation_;

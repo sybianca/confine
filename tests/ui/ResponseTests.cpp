@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 #include <thread>
 #include <vector>
 
@@ -433,7 +434,12 @@ TEST_CASE ("the worker delivers on the message thread, computed elsewhere, the l
 {
     std::vector<ResponseData> results;
     const auto messageThread = std::this_thread::get_id();
-    ResponseWorker worker;
+    std::vector<std::thread::id> renderThreads;
+    ResponseWorker worker ([&] (const ResponseRequest& r)
+    {
+        renderThreads.push_back (std::this_thread::get_id());
+        return computeResponse (r);
+    });
     worker.onResult = [&] (const ResponseData& d)
     {
         CHECK (std::this_thread::get_id() == messageThread);
@@ -445,6 +451,9 @@ TEST_CASE ("the worker delivers on the message thread, computed elsewhere, the l
         worker.request (with ({ { Param::decay, 1.0 + i } }));
     CHECK (results.empty()); // request() returns at once and calls nothing back
     REQUIRE (worker.waitUntilIdle (kTimeoutMs));
+    REQUIRE_FALSE (renderThreads.empty());
+    for (const auto& id : renderThreads)
+        CHECK (id != messageThread);
     worker.deliverPending();
     REQUIRE (results.size() == 1);
     const auto expected = computeResponse (with ({ { Param::decay, 20.0 } }));
@@ -459,7 +468,13 @@ TEST_CASE ("a destroyed worker calls nothing back")
         ResponseWorker worker;
         worker.onResult = [&] (const ResponseData&) { ++calls; };
         worker.request (with ({ { Param::decay, 59.0 } }));
+        REQUIRE (worker.waitUntilIdle (kTimeoutMs)); // a delivery is queued
     }
+    // A sentinel after the delivery proves the queue was actually processed.
+    const auto drained = std::make_shared<bool> (false);
+    REQUIRE (juce::MessageManager::callAsync ([drained] { *drained = true; }));
+    juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+    REQUIRE (*drained);
     CHECK (calls == 0);
 }
 

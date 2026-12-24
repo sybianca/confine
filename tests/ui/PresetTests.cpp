@@ -988,3 +988,27 @@ TEST_CASE ("deleting or replacing a preset reaches the slot that is not shown")
     w.session.showSlot (0);
     CHECK (w.session.currentName().isEmpty());
 }
+
+TEST_CASE ("preset loading respects the infinite decay boundary within round-trip tolerance", "[j3-regression]")
+{
+    Instance f;
+    auto values = defaultValues();
+    values[indexOf (Param::decay)] = 59.49995;
+    REQUIRE (f.store.saveUser ("Finite", values, false) == Error::none);
+    const int index = f.store.indexOfName ("Finite");
+    REQUIRE (index >= 0);
+    f.parameters.write (Param::decay, 59.5);
+    REQUIRE (f.parameters.get (Param::decay) >= params::kDecayInfiniteFromS);
+    f.session.load (index);
+    CHECK (f.parameters.get (Param::decay) < params::kDecayInfiniteFromS);
+    CHECK_FALSE (f.session.isModified());
+    f.parameters.write (Param::decay, 59.5);
+    CHECK (f.session.isModified());
+
+    REQUIRE (f.store.saveUser ("Endless", f.parameters.read(), false) == Error::none);
+    f.session.load (f.store.indexOfName ("Finite"));
+    REQUIRE (f.parameters.get (Param::decay) < params::kDecayInfiniteFromS);
+    f.session.load (f.store.indexOfName ("Endless"));
+    CHECK (f.parameters.get (Param::decay) >= params::kDecayInfiniteFromS);
+    CHECK_FALSE (f.session.isModified());
+}
