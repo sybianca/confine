@@ -278,7 +278,7 @@ Retenu à l’écoute de maquettes le 24 décembre 2026 ([ADR 0017](adr/0017-car
   - À 0, rendu inchangé ; crête sous +6 dBFS à tout réglage sur 10 minutes ; traîne annoncée infinie dès l’auto-entretien
   - Vérification manuelle : écoute
 
-- [ ] **CONF-48 Monter à l’octave (Shimmer)**
+- [x] **CONF-48 Monter à l’octave (Shimmer)**
 
   En tant que musicien, je veux une traîne qui s’élève.
   - À 0, rendu inchangé ; charge sous 5 % d’un cœur ; aucune valeur invalide

@@ -134,13 +134,18 @@ TEST_CASE ("automating any parameter over its whole range does not click", "[aut
             const double filtered = id == "sweep_rate" || id == "sweep_res" ? 100.0 : 0.0;
             const Stereo low = render (p, rate, 0.0, {}, 0.0, filtered), high = render (p, rate, 1.0, {}, 0.0, filtered);
             const float steady = std::max (maxStep (low, from), maxStep (high, from));
+            // Shimmer makes real content up there, octave on octave: its own automation is held to what the
+            // setting does standing still (CONF-48).
+            double clickLimit = kClickLimitDbfs;
+            if (id == "shimmer")
+                clickLimit = std::max ({ clickLimit, clickDbfs (high.l, rate, from) + 1.0, clickDbfs (high.r, rate, from) + 1.0 });
             const std::pair<const char*, double (*) (double)> moves[] = { { "sweep", sweep }, { "jumps", jumps } };
             for (const auto& [name, travel] : moves)
             {
                 INFO (name);
                 const Stereo out = render (p, rate, 0.0, travel, 0.0, filtered);
                 CHECK_FALSE (identical (out, low)); // the setting did move
-                CHECK (std::max (clickDbfs (out.l, rate, from), clickDbfs (out.r, rate, from)) < kClickLimitDbfs);
+                CHECK (std::max (clickDbfs (out.l, rate, from), clickDbfs (out.r, rate, from)) < clickLimit);
                 CHECK (maxStep (out, from) <= 1.5f * steady + 0.002f);
             }
         }

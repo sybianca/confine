@@ -13,6 +13,7 @@
 #include "Modulation.h"
 #include "Ramp.h"
 #include "Shelf.h"
+#include "Shimmer.h"
 #include "Swell.h"
 
 namespace confine
@@ -36,6 +37,7 @@ public:
         bool closed;             // the input alone closes: Bypass over an endless tail
         double swirlPercent;     // how much of the movement goes into the loop (ADR 0017)
         double heatPercent;      // saturation in the loop (ADR 0017)
+        double shimmerPercent;   // share of each line sent an octave up (ADR 0017)
     };
 
     // Reserves the delay memory for the longest Size and starts from silence with `s` already in place.
@@ -102,6 +104,7 @@ private:
     std::array<Diffuser, 2> heardDiffuser_; // the same, for the swell heard directly (no direct input)
     Ramp swirl_; // 0 = the loop is still, 1 = it takes what is heard moving
     Ramp heat_;  // 0 = the loop is linear
+    Shimmer shimmer_;
     std::array<DcBlocker, kNumLines> heatBlocker_; // on the saturated part: a loop that gains keeps no offset
     bool heated_ = false;
     Ramp angle_;

@@ -155,7 +155,8 @@ int focusOrderOf (Param param) noexcept
         case Param::sweep:
         case Param::sweepRate:
         case Param::sweepRes:
-        case Param::heat:         break; // their controls come with CONF-49
+        case Param::heat:
+        case Param::shimmer:      break; // their controls come with CONF-49
     }
     return 0;
 }

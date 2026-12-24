@@ -28,6 +28,14 @@ Dans chaque ligne, après les filtres : `boucle = x + Heat × (saturé − x)`, 
 
 La traîne est annoncée infinie quand la ligne la plus courte reçoit au moins ce que Decay lui retire. C’est une borne haute : à Density élevée, elle peut s’éteindre tout de même. Sous Bypass, l’entrée d’une boucle qui s’auto-entretient se ferme, comme en Decay infini. Freeze coupe Heat.
 
+### Shimmer (CONF-48)
+
+Dans chaque ligne, après les filtres et avant Heat : deux têtes de lecture croisées sur 60 ms, à vitesse double, donnent l’octave au-dessus. Mélange à puissance constante, choisi à l’écoute (variante B) : la traîne garde sa durée. Deux têtes en phase pouvant ajouter du niveau, le résultat passe par le plafond des lignes, et la part transposée perd ses graves sous 100 Hz. La maquette initiale, à mélange linéaire, explosait à 80 %.
+
+Charge avec les quatre effets au maximum (M4, 24 décembre 2026) : 3,7 % en moyenne au pire cas de `confine-bench`, pour un seuil de 5 %. À 0, rendu identique au bit près.
+
+Pour l’automation de Shimmer, le seuil de clic au-dessus de 5 kHz devient le niveau que le réglage produit à l’arrêt, plus 1 dB : les octaves empilées sont du contenu.
+
 ## Conséquences
 
 - Au-dessus de 0, l’écart de hauteur dépasse Depth, les aigus s’usent plus vite (interpolation à chaque passage) et la traîne peut être plus courte que Decay, Decay infini compris.

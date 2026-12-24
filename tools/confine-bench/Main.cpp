@@ -101,7 +101,7 @@ void everythingOn (Values& e)
                                      { "density", 100.0 }, { "mod_depth", 50.0 }, { "mod_rate", 5.0 },
                                      { "low_cut", 200.0 }, { "high_cut", 6000.0 }, { "width", 150.0 },
                                      { "mix", 60.0 }, { "output", -3.0 }, { "decay", 20.0 },
-                                     { "swirl", 100.0 }, { "sweep", 100.0 }, { "heat", 100.0 } })
+                                     { "swirl", 100.0 }, { "sweep", 100.0 }, { "heat", 100.0 }, { "shimmer", 100.0 } })
         set (e, id, value);
 }
 
@@ -128,6 +128,7 @@ void move (Values& e, double t)
     set (e, "sweep_rate", between (0.1, 10.0, sweep (t, 4.1)));
     set (e, "sweep_res", between (0.0, 100.0, sweep (t, 3.2)));
     set (e, "heat", between (10.0, 100.0, sweep (t, 4.9)));
+    set (e, "shimmer", between (10.0, 100.0, sweep (t, 5.1)));
 }
 
 // Pre-delay and Size on notes, and a tempo that never stands still.

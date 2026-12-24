@@ -17,14 +17,14 @@ inline constexpr std::array<const char*, 4> kBigGroupNames { "Start", "Space", "
 inline constexpr std::array<const char*, 3> kSmallGroupNames { "Motion", "Tone", "Level" };
 
 // Indexed as params::kAll (the names are those of the table, checked by a test)
-inline constexpr std::array<const char*, 24> kParamNames {
+inline constexpr std::array<const char*, 25> kParamNames {
     "Pre-delay", "Pre-delay sync", "Shape", "Size", "Size sync", "Spread", "Density", "Decay", "Freeze", "Rate",
     "Depth", "Low decay", "High decay", "Low cut", "High cut", "Width", "Mix", "Output", "Bypass",
-    "Swirl", "Sweep", "Sweep rate", "Resonance", "Heat"
+    "Swirl", "Sweep", "Sweep rate", "Resonance", "Heat", "Shimmer"
 };
 
 // Help bar sentence, indexed as params::kAll. Bypass has no control in the window.
-inline constexpr std::array<const char*, 24> kParamHelp {
+inline constexpr std::array<const char*, 25> kParamHelp {
     "Silence between your sound and the start of the effect.",
     "Locks Pre-delay to a note value at the host tempo.",
     "Left: swells, then stops. Centre: starts at once and fades. Right: swells, then fades.",
@@ -48,7 +48,8 @@ inline constexpr std::array<const char*, 24> kParamHelp {
     "A resonant filter that rises and falls across the effect. Your dry sound is untouched.",
     "Speed of the Sweep.",
     "How sharp the Sweep is. High values whistle.",
-    "Saturates the echoes. High up, the tail feeds itself and may never stop."
+    "Saturates the echoes. High up, the tail feeds itself and may never stop.",
+    "Sends the echoes an octave higher, again and again."
 };
 inline constexpr const char* kDefaultHelp = "Point at a control to see what it does. Double-click resets it, Shift makes fine moves.";
 

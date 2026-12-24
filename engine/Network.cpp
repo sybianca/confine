@@ -137,6 +137,7 @@ void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
     hold_.reset (s.freeze ? 1.0f : 0.0f);
     swirl_.reset (static_cast<float> (s.swirlPercent / 100.0));
     heat_.reset (static_cast<float> (s.heatPercent / 100.0));
+    shimmer_.prepare (sampleRate, s.shimmerPercent);
     open_.reset (s.closed ? 0.0f : 1.0f);
     endless_.reset (loopDecay_ == kForever && ! s.freeze ? 1.0f : 0.0f);
     for (auto& blocker : dcBlocker_)
@@ -180,6 +181,7 @@ void Network::setTargets (const Settings& s) noexcept
     swell_.setTargets (s.shape, s.decaySeconds, swellLevel (wanted_, s.decaySeconds), rampLength_, s.freeze, fadeLength_, returnSamples);
     swirl_.setTarget (static_cast<float> (s.swirlPercent / 100.0), rampLength_);
     heat_.setTarget (static_cast<float> (s.heatPercent / 100.0), rampLength_);
+    shimmer_.setTarget (s.shimmerPercent);
     angle_.setTarget (static_cast<float> (kQuarterPi * s.densityPercent / 100.0), rampLength_);
     diffuser_[0].setDensity (s.densityPercent, rampLength_);
     diffuser_[1].setDensity (s.densityPercent, rampLength_);
@@ -260,6 +262,7 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
     const bool modulated = modulation_.active() && hold < 1.0f;
     const float swirl = swirl_.next() * (1.0f - hold); // a frozen loop is still (SPEC.md rule 6)
     const float heat = heat_.next() * (1.0f - hold);   // and linear
+    shimmer_.advance (1.0f - hold);
     if (heat <= 0.0f && heated_)
     {
         for (auto& blocker : heatBlocker_)
@@ -312,6 +315,7 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
         if (tone.highDb.moving())
             tone.high.setCut (tone.highDb.next());
         feedback[i] = tone.high.process (tone.low.process (looped));
+        feedback[i] = shimmer_.process (i, feedback[i]);
         if (heat > 0.0f)
         {
             // A blend with the saturated signal: small signals gain, large ones are held back.
