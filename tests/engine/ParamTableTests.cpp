@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Expected values are copied from docs/SPEC.md on purpose, not derived from the table under test.
+#include <clocale>
+#include <string>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
@@ -75,6 +77,23 @@ TEST_CASE ("default texts follow the mockup")
     CHECK (text ("size_sync", 10) == "1/4.");
     CHECK (text ("freeze", 0) == "No");
     CHECK (text ("bypass", 1) == "Yes");
+}
+
+TEST_CASE ("texts read and write the same whatever the host's numeric locale")
+{
+    const std::string previous = std::setlocale (LC_NUMERIC, nullptr);
+    const bool comma = std::setlocale (LC_NUMERIC, "fr_FR.UTF-8") != nullptr;
+    if (! comma)
+        SKIP ("no comma-decimal locale on this machine");
+    const auto read = fromText (*find ("decay"), "1.25 s");
+    const auto readComma = fromText (*find ("decay"), "1,25");
+    const auto readDb = fromText (*find ("output"), "-3.5dB");
+    const auto written = toText (*find ("decay"), 1.25);
+    std::setlocale (LC_NUMERIC, previous.c_str());
+    CHECK (read.value_or (0.0) == 1.25);
+    CHECK (readComma.value_or (0.0) == 1.25);
+    CHECK (readDb.value_or (0.0) == -3.5);
+    CHECK (written.find (',') == std::string::npos);
 }
 
 TEST_CASE ("text input: unit optional, comma or point")

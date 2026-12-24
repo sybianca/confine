@@ -5,7 +5,8 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
-#include <cstdlib>
+#include <locale>
+#include <sstream>
 
 namespace confine::params
 {
@@ -18,7 +19,9 @@ std::string format (const char* fmt, double v)
 {
     std::array<char, 64> buf {};
     std::snprintf (buf.data(), buf.size(), fmt, v);
-    return buf.data();
+    std::string out (buf.data());
+    std::replace (out.begin(), out.end(), ',', '.'); // printf follows the host's locale
+    return out;
 }
 
 std::string lower (std::string_view s)
@@ -43,12 +46,35 @@ bool splitNumber (const std::string& text, double& number, std::string& unit)
 {
     std::string t = text;
     std::replace (t.begin(), t.end(), ',', '.');
-    const char* begin = t.c_str();
-    char* end = nullptr;
-    number = std::strtod (begin, &end);
-    if (end == begin || ! std::isfinite (number))
+
+    // The number is cut out by hand and read in the classic locale: the host may have set one with a
+    // decimal comma, and stream extraction on its own swallows the first letters of "dB".
+    std::size_t end = 0;
+    const auto isDigit = [&t] (std::size_t i) { return i < t.size() && std::isdigit (static_cast<unsigned char> (t[i])) != 0; };
+    const auto skipSign = [&t, &end] { if (end < t.size() && (t[end] == '+' || t[end] == '-')) ++end; };
+    const auto skipDigits = [&] { while (isDigit (end)) ++end; };
+    skipSign();
+    skipDigits();
+    if (end < t.size() && t[end] == '.')
+    {
+        ++end;
+        skipDigits();
+    }
+    if (end < t.size() && (t[end] == 'e' || t[end] == 'E'))
+    {
+        const std::size_t mantissa = end++;
+        skipSign();
+        if (isDigit (end))
+            skipDigits();
+        else
+            end = mantissa;
+    }
+
+    std::istringstream stream (t.substr (0, end));
+    stream.imbue (std::locale::classic());
+    if (! (stream >> number) || ! std::isfinite (number))
         return false;
-    unit = trim (std::string (end));
+    unit = trim (t.substr (end));
     return true;
 }
 } // namespace
