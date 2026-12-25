@@ -237,12 +237,14 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - Six par catégorie : Spaces, Echoes, Swells, Endless
   - Niveaux perçus à 3 LU près, hors Endless
   - Noms et réglages originaux
-- [x] **CONF-42 Réduire la charge**
+- [ ] **CONF-42 Réduire la charge**
 
   En tant que musicien, je veux garder des ressources pour le reste.
   - Profilage avant toute optimisation
   - Rendu inchangé à −90 dB près
   - Charge quasi nulle quand l’entrée et la traîne sont silencieuses
+
+  Mesuré le 25 décembre 2026 : les deux premiers critères sont tenus, pas le troisième. Au silence, la charge reste celle du jeu (0,7 % d’un cœur aux réglages par défaut, 1,8 % avec les effets, hors Heat).
 - [ ] **CONF-43 Documenter**
 
   En tant que futur lecteur du dépôt, je veux compiler et comprendre le moteur.
