@@ -46,7 +46,8 @@ public:
 
     // Once per sample. The delay of a line moves by at most `held_` samples per sample: that budget is
     // shared between the change of the excursion and the turning of the sine.
-    void advance() noexcept
+    // With `heard` false only the phase moves: the sines are worked out again at the next heard sample.
+    void advance (bool heard = true) noexcept
     {
         if (excursion_ > targetExcursion_)
         {
@@ -67,7 +68,7 @@ public:
         phase_ += speed_ / kTwoPi;
         if (phase_ >= 1.0)
             phase_ -= 1.0;
-        if (active())
+        if (heard && active())
         {
             sine_ = std::sin (kTwoPi * phase_);
             cosine_ = std::cos (kTwoPi * phase_);

@@ -124,6 +124,7 @@ void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
     modulation_.prepare (sampleRate, s.depthCents, s.rateHz);
     memory_.assign (static_cast<std::size_t> (capacity_) * kNumLines, 0.0f);
     write_ = 0;
+    loudest_ = 0.0f;
     fadeLength_ = std::max (1, samplesFor (kFadeMs, sampleRate));
     rampLength_ = std::max (1, samplesFor (kRampMs, sampleRate));
     fading_ = false;
@@ -246,6 +247,15 @@ float Network::movedTap (int line, int length) const noexcept
     return -t * tm * tmm / 6.0f * x[0] + tp * tm * tmm / 2.0f * x[1] - tp * t * tmm / 2.0f * x[2] + tp * t * tm / 6.0f * x[3];
 }
 
+void Network::skip (int samples) noexcept
+{
+    for (int n = 0; n < samples; ++n)
+    {
+        modulation_.advance (false);
+        shimmer_.turn();
+    }
+}
+
 void Network::process (float inLeft, float inRight, float& outLeft, float& outRight) noexcept
 {
     // A change that arrives during a fade waits for it to finish.
@@ -349,6 +359,8 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
         if (endless > 0.0f)
             value += endless * (softClip (value, kLineKnee, kLineCeiling) - value);
         memory_[static_cast<std::size_t> (i * capacity_ + write_)] = value;
+        if (watching_)
+            loudest_ = std::max (loudest_, std::abs (value));
     }
 
     if (++write_ == capacity_)

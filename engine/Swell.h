@@ -136,6 +136,9 @@ public:
             write_ = 0;
     }
 
+    // True while the hold of a released Freeze is still leaving, which may take as long as Decay.
+    bool releasing() const noexcept { return hold_.moving(); }
+
     // The swell of the last sample on its own, at the level it is heard at: it never holds the direct input.
     float tapsLeft() const noexcept { return tapsLeft_; }
     float tapsRight() const noexcept { return tapsRight_; }

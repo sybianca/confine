@@ -15,6 +15,8 @@ constexpr double kGateRampMs = 50.0;      // Freeze closing and opening the inpu
 constexpr double kOutputUnityToleranceDb = 0.001;
 constexpr float kNetworkInputLimit = 64.0f; // +36 dBFS: keeps a wild input from overflowing the loop.
 constexpr double kDiffusionTailSeconds = 0.1; // the diffusion rings on after the last tap of a swell
+constexpr float kSilence = 1.0e-7f;           // -140 dBFS: below this the effect may sleep
+constexpr double kQuietMarginSeconds = 0.5;   // over the memories: diffusion, filters, modulation
 
 constexpr std::size_t indexOf (std::string_view id)
 {
@@ -184,7 +186,28 @@ void Engine::prepare (double sampleRate, int)
     width_.reset (widthTarget (std::get<kWidth> (values_)));
     wetAmount_.reset (wetTarget (std::get<kMix> (values_), std::get<kBypass> (values_)));
     outputGain_.reset (outputTarget (std::get<kOutput> (values_), std::get<kBypass> (values_)));
+    quietNeeded_ = static_cast<int> (std::lround (sampleRate
+                                                  * ((params::kAll[kPreDelay].max + params::kAll[kSize].max) / 1000.0
+                                                     + Swell::kMaxSwellSeconds + kQuietMarginSeconds)));
+    quietSamples_ = 0;
+    asleep_ = false;
+    lastValues_ = values_;
+    lastBpm_ = bpm_;
     prepared_ = true;
+}
+
+// True if this block is silent, nothing was touched and nothing holds the effect awake.
+bool Engine::mayStaySilent (const float* left, const float* right, int numSamples) noexcept
+{
+    const bool untouched = values_ == lastValues_ && bpm_ == lastBpm_;
+    lastValues_ = values_;
+    lastBpm_ = bpm_;
+    if (! sleepEnabled_ || ! untouched || std::get<kFreeze> (values_) >= 0.5)
+        return false;
+    for (int n = 0; n < numSamples; ++n)
+        if (std::abs (toNetwork (left[n])) > kSilence || std::abs (toNetwork (right[n])) > kSilence)
+            return false;
+    return true;
 }
 
 bool Engine::setParameter (std::string_view id, double value)
@@ -219,7 +242,19 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
     const float* inLeft = in[0];
     const float* inRight = in[numIn > 1 ? 1 : 0];
 
-    if (prepared_)
+    const bool silent = prepared_ && mayStaySilent (inLeft, inRight, numSamples);
+    if (! silent)
+    {
+        asleep_ = false;
+        quietSamples_ = 0;
+    }
+    if (asleep_)
+    {
+        network_.skip (numSamples);
+        sweep_.skip (numSamples);
+    }
+
+    if (prepared_ && ! asleep_)
     {
         preDelay_.setDelayMs (preDelayDuration().ms);
         const Network::Settings settings = networkSettings();
@@ -235,6 +270,8 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
         outputGain_.setTarget (outputTarget (std::get<kOutput> (values_), std::get<kBypass> (values_)), levelRampLength_);
     }
 
+    float loudestEffect = 0.0f;
+    network_.watch (silent);
     for (int n = 0; n < numSamples; ++n)
     {
         // Read before writing: the buffers may be the same.
@@ -242,7 +279,13 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
         float wet[2] = { 0.0f, 0.0f };
         float amount = 0.0f;
         float gain = 1.0f;
-        if (prepared_)
+        if (asleep_)
+        {
+            // Settled long ago: the effect is silence, and the levels stand where they were.
+            amount = wetAmount_.value();
+            gain = outputGain_.value();
+        }
+        else if (prepared_)
         {
             float effect[2] = { toNetwork (dry[0]), toNetwork (dry[1]) };
             const float gate = inputGate_.next();
@@ -259,6 +302,8 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
             if (guard > 0.0f)
                 for (float& sample : wet)
                     sample += guard * (softClip (sample, kGuardKnee, kGuardCeiling) - sample);
+            if (silent)
+                loudestEffect = std::max ({ loudestEffect, std::abs (wet[0]), std::abs (wet[1]) });
             amount = wetAmount_.next();
             gain = outputGain_.next();
         }
@@ -273,6 +318,17 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
             out[c][n] = gain == 1.0f ? mixed : mixed * gain;
         }
     }
+
+    if (! prepared_ || asleep_)
+        return;
+    const float loudest = std::max (loudestEffect, network_.takeLoudest());
+    if (silent && loudest <= kSilence && ! network_.settling())
+    {
+        quietSamples_ = std::min (quietSamples_ + numSamples, quietNeeded_);
+        asleep_ = quietSamples_ >= quietNeeded_;
+    }
+    else
+        quietSamples_ = 0;
 }
 
 } // namespace confine

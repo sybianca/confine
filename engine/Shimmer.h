@@ -45,10 +45,7 @@ public:
     // Once per sample, before the lines. `thaw` is 0 when Freeze holds the loop, 1 otherwise.
     void advance (float thaw) noexcept
     {
-        write_ = write_ + 1 == size_ ? 0 : write_ + 1;
-        phase_ += 1.0 / (size_ - 2); // the delay shrinks by one sample per sample: an octave up
-        if (phase_ >= 1.0)
-            phase_ -= 1.0;
+        turn();
         const float amount = amount_.next() * thaw;
         active_ = amount > 0.0f;
         if (! active_)
@@ -59,6 +56,15 @@ public:
         bound_ = std::min (1.0f, amount / kBoundedFrom);
         sine_ = static_cast<float> (std::sin (kPi * phase_));
         cosine_ = static_cast<float> (std::cos (kPi * phase_));
+    }
+
+    // Once per sample of a silence that is not processed: the heads keep their place in time.
+    void turn() noexcept
+    {
+        write_ = write_ + 1 == size_ ? 0 : write_ + 1;
+        phase_ += 1.0 / (size_ - 2); // the delay shrinks by one sample per sample: an octave up
+        if (phase_ >= 1.0)
+            phase_ -= 1.0;
     }
 
     float process (int line, float x) noexcept

@@ -174,6 +174,8 @@ Une machine vérifie les seuils ; vous validez le son. Aucun test ne remplace l�
 | Automation sans clic | Pic au-dessus de 5 kHz sous −70 dBFS, sur un sinus à −12 dBFS ([ADR 0009](adr/0009-automation-sans-clic.md)) | Balayage et sauts de chaque paramètre |
 | Crête en infini | +6 dBFS avant Output | Bruit à pleine échelle, 10 min |
 | Charge sur M4, 48 kHz, 128 échantillons | 5 % d’un cœur performant | Banc de mesure |
+| Charge en veille, mêmes conditions | 0,1 % d’un cœur performant, en moyenne ([ADR 0018](adr/0018-veille.md)) | Banc de mesure, scénarios « silent » |
+| Réveil | Écart avec un moteur resté éveillé sous −90 dBFS | Test du moteur |
 | Mémoire à 192 kHz | 60 Mo par instance | Calcul et mesure |
 | Thread audio | Aucune allocation, aucun verrou | Test instrumenté |
 | Conformité AU | Aucune erreur | `auval` |

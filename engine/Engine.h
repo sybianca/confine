@@ -54,6 +54,11 @@ public:
 
     double sampleRate() const noexcept { return sampleRate_; }
 
+    // True while the effect is skipped: input and loop have been silent for longer than any memory holds.
+    bool asleep() const noexcept { return asleep_; }
+    // On by default. Off gives the reference a sleeping engine is measured against.
+    void setSleepEnabled (bool enabled) noexcept { sleepEnabled_ = enabled; }
+
 private:
     std::array<double, params::kAll.size()> values_ {};
     Network::Settings networkSettings() const noexcept;
@@ -72,6 +77,14 @@ private:
     bool prepared_ = false;
     double sampleRate_ = 48000.0;
     double bpm_ = tempo::kDefaultBpm;
+    bool sleepEnabled_ = true;
+    bool asleep_ = false;
+    int quietSamples_ = 0; // how long input, loop and effect have been silent with nothing changed
+    int quietNeeded_ = 1;
+    std::array<double, params::kAll.size()> lastValues_ {};
+    double lastBpm_ = 0.0;
+
+    bool mayStaySilent (const float* left, const float* right, int numSamples) noexcept;
 };
 
 } // namespace confine

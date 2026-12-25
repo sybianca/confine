@@ -49,6 +49,24 @@ public:
     // One sample in, one sample out.
     void process (float inLeft, float inRight, float& outLeft, float& outRight) noexcept;
 
+    // Watching costs time: it is only asked for while the input is silent.
+    void watch (bool on) noexcept { watching_ = on; }
+
+    // Loudest value written into the lines while watched, since the last call. The loop is what is watched for silence:
+    // a reverse Shape may leave it ringing unheard.
+    float takeLoudest() noexcept
+    {
+        const float result = loudest_;
+        loudest_ = 0.0f;
+        return result;
+    }
+
+    // True while a change that outlasts any memory is still under way.
+    bool settling() const noexcept { return swell_.releasing(); }
+
+    // Skips `samples` of silence: modulation and shimmer go on turning, the memories stay as they are.
+    void skip (int samples) noexcept;
+
 public:
     // True when Heat gives back to the shortest line at least what Decay takes from it: the tail then
     // sustains itself. Otherwise `seconds` is the longest time that line needs to lose 60 dB.
@@ -82,6 +100,8 @@ private:
     int maxLength_ = 0; // longest line; the rest of capacity_ is room for the modulation
     Modulation modulation_;
     int write_ = 0;
+    float loudest_ = 0.0f;
+    bool watching_ = false;
     double sampleRate_ = 48000.0;
     double decaySeconds_ = 1.0; // as set
     double loopDecay_ = 1.0;    // what the gains in the loop follow: infinite while frozen

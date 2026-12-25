@@ -34,6 +34,18 @@ public:
         damping_.setTarget (dampingFor (resonancePercent), rampLength_);
     }
 
+    // Skips `samples` of silence: the sine turns as if they had been processed.
+    void skip (int samples) noexcept
+    {
+        for (int n = 0; n < samples; ++n)
+        {
+            phase_ += static_cast<double> (rate_.next()) / sampleRate_;
+            if (phase_ >= 1.0)
+                phase_ -= 1.0;
+        }
+        clear();
+    }
+
     // Filters one stereo sample in place.
     void process (float& left, float& right) noexcept
     {

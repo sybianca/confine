@@ -31,6 +31,7 @@ constexpr double kDefaultRate = 48000.0;
 constexpr int kDefaultBlock = 128;
 constexpr double kDefaultSeconds = 60.0;
 constexpr double kWarmUpSeconds = 3.0; // fills the delay lines before timing
+constexpr double kDieOutSeconds = 80.0; // silence before a silent scenario is timed: tail and memories
 constexpr double kTwoPi = 6.28318530717958647692;
 
 struct Options
@@ -144,6 +145,7 @@ struct Scenario
     const char* name;
     void (*setUp) (Values&);
     double (*perBlock) (Values&, double seconds); // returns the tempo
+    bool thenSilent = false;                      // input stops after the warm-up
 };
 
 const Scenario kScenarios[] = {
@@ -172,6 +174,10 @@ const Scenario kScenarios[] = {
       [] (Values& e, double) { set (e, "shape", 75.0); return 120.0; } },
     { "Shape moving 55 to 100", everythingOn,
       [] (Values& e, double t) { set (e, "shape", between (55.0, 100.0, sweep (t, 2.0))); return 120.0; } },
+    { "silent, defaults", [] (Values&) {}, [] (Values&, double) { return 120.0; }, true },
+    // Heat would sustain the tail, which never sleeps.
+    { "silent, everything on but Heat", [] (Values& e) { everythingOn (e); set (e, "heat", 0.0); },
+      [] (Values&, double) { return 120.0; }, true },
 };
 
 double cpuSeconds()
@@ -202,13 +208,15 @@ void run (const Scenario& scenario, const Options& o)
     float* channels[] = { left.data(), right.data() };
     const double blockSeconds = o.block / o.rate;
     const auto warmUp = static_cast<long> (kWarmUpSeconds / blockSeconds);
+    const auto playing = warmUp; // blocks with input, for a silent scenario
+    const auto untimed = warmUp + (scenario.thenSilent ? static_cast<long> (kDieOutSeconds / blockSeconds) : 0L);
     const auto blocks = std::max (1L, static_cast<long> (o.seconds / blockSeconds));
     std::vector<double> load; // per block and per instance, % of the block's duration
     load.reserve (static_cast<std::size_t> (blocks));
     std::size_t read = 0;
     float peak = 0.0f;
 
-    for (long b = 0; b < warmUp + blocks; ++b)
+    for (long b = 0; b < untimed + blocks; ++b)
     {
         const double t = static_cast<double> (b) * blockSeconds;
         double spent = 0.0;
@@ -218,8 +226,9 @@ void run (const Scenario& scenario, const Options& o)
             std::size_t at = read;
             for (std::size_t n = 0; n < left.size(); ++n)
             {
-                left[n] = noise[at];
-                right[n] = noise[(at + noise.size() / 2) % noise.size()];
+                const bool quiet = scenario.thenSilent && b >= playing;
+                left[n] = quiet ? 0.0f : noise[at];
+                right[n] = quiet ? 0.0f : noise[(at + noise.size() / 2) % noise.size()];
                 at = (at + 1) % noise.size();
             }
             const double start = cpuSeconds();
@@ -229,7 +238,7 @@ void run (const Scenario& scenario, const Options& o)
             peak = std::max (peak, std::abs (left[0]));
         }
         read = (read + left.size()) % noise.size();
-        if (b >= warmUp)
+        if (b >= untimed)
             load.push_back (100.0 * spent / (blockSeconds * o.instances));
     }
 
