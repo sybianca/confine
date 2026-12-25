@@ -254,6 +254,8 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - Plan et variantes à écouter avant tout changement du moteur
   - Vérification manuelle : écoute comparée à la version actuelle
 
+  Abandonnée le 25 décembre 2026 : trois variantes écoutées, gain jugé trop faible pour un réglage de plus. La pièce actuelle reste.
+
 ## J4 bis Caractère
 
 Retenu à l’écoute de maquettes le 24 décembre 2026 ([ADR 0017](adr/0017-caractere.md)). Passe avant CONF-41.
