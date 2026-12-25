@@ -2,19 +2,27 @@
 
 An extreme ambience reverb, from rhythmic echoes to endless washes, as a VST3, AU and CLAP plug-in.
 
-**Status: experimental, early development.** Confine builds as VST3, AU and CLAP. The engine (milestone J1) has just started: a 16-line echo network driven by Size, Spread, Density, Decay, Mix and Bypass. The other parameters are declared but have no effect yet. Do not use it in a real project.
+**Status: experimental.** The engine and the window are complete for a first personal use. It has been tried by hand in one host only. Keep a copy of any project you care about.
 
-![Confine window mockup](docs/ui/default.png)
+![Confine window, design mockup](docs/ui/default.png)
 
-## What it aims to do
+*Design mockup of the window, not a screenshot of the plug-in.*
+
+## What it does
 
 - One engine for echoes, clusters, dense reverb, swells and frozen tails
-- A response curve that shows what each control does, before you hear it
-- macOS first; Windows and Linux are built and tested on a best-effort basis
+- A response curve that shows what the controls do
+- **Space and time:** Pre-delay and Size (both can follow the host tempo), Spread, Density, Decay up to infinity, Freeze
+- **Shape:** from a reverse swell to a slow bloom
+- **Motion and tone:** Rate, Depth, Low and High decay, Low and High cut, Width
+- **Character:** Swirl (chorus that builds up), Shimmer (octave up), Heat (saturation that can sustain itself), Sweep (resonant moving filter)
+- 24 factory presets, your own presets, A/B comparison and a Mix lock
 
-## Build (macOS)
+[How the engine works](docs/engine.md), with a diagram and the formulas.
 
-You need Xcode command line tools, CMake 3.22 or later and Ninja.
+## Build and install (macOS)
+
+You need Xcode command line tools, CMake 3.22 or later and Ninja. There are no binary releases.
 
 ```bash
 git clone --recurse-submodules https://github.com/sybianca/confine.git
@@ -24,11 +32,32 @@ cmake --build --preset macos-release
 ctest --preset macos-release
 ```
 
-The build is a universal binary (arm64 and x86_64). It installs the plug-ins, signed ad hoc, in `~/Library/Audio/Plug-Ins/` (`VST3`, `Components`, `CLAP`). `scripts/validate-macos.sh` runs `auval`, pluginval and clap-validator on them.
+The build is a universal binary (arm64 and x86_64) for macOS 11 or later. **Building installs the plug-ins**, signed ad hoc, and replaces any earlier copy:
+
+| Format | Folder |
+| --- | --- |
+| VST3 | `~/Library/Audio/Plug-Ins/VST3/` |
+| Audio Unit | `~/Library/Audio/Plug-Ins/Components/` |
+| CLAP | `~/Library/Audio/Plug-Ins/CLAP/` |
+
+Then restart your host or rescan its plug-ins. To uninstall, delete `Confine` from these three folders.
+
+## Tools
 
 `build/macos-release/tools/confine-render/confine-render in.wav out.wav --set decay=8` renders a WAV file offline and prints the peak, RMS and measured decay time.
 
-Windows and Linux are built and tested in CI (`.github/workflows/ci.yml`) without any guarantee of use.
+`cmake --build --preset macos-release --target confine-bench` builds a benchmark of the engine's load.
+
+`scripts/validate-macos.sh` runs `auval`, pluginval and clap-validator on the installed plug-ins. It expects pluginval in `/Applications` and clap-validator on the `PATH`.
+
+## Known limits
+
+- Hosts: tried by hand in Ableton Live (VST3 and AU). Reaper and CLAP hosts have not been tried; the CLAP build passes clap-validator. Ableton Live does not load CLAP.
+- The plug-ins are not notarised: they are meant to be built on the machine that runs them.
+- Windows and Linux are built and tested in CI (`.github/workflows/ci.yml`), without any guarantee of use.
+- Load has been measured on one Mac only.
+- An infinite tail, a frozen one, or one that Heat sustains keeps using CPU. Otherwise the effect sleeps once it is silent.
+- Short rooms are the least distinctive sound of this engine.
 
 ## Documents
 
@@ -36,6 +65,7 @@ The design documents are in French. Code, comments and commits are in English.
 
 | File | Content |
 | --- | --- |
+| [docs/engine.md](docs/engine.md) | How the engine works (in English) |
 | [docs/SPEC.md](docs/SPEC.md) | Behaviour, parameters, measurable thresholds |
 | [docs/BACKLOG.md](docs/BACKLOG.md) | Milestones and user stories |
 | [docs/PROMPTS.md](docs/PROMPTS.md) | Prompts used to work with Claude Code |

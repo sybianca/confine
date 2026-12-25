@@ -245,7 +245,7 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
   - Charge quasi nulle quand l’entrée et la traîne sont silencieuses
 
   Troisième critère tenu le 25 décembre 2026 par la veille ([ADR 0018](adr/0018-veille.md)) : 0,08 % d’un cœur au silence, charge en jeu inchangée.
-- [ ] **CONF-43 Documenter**
+- [x] **CONF-43 Documenter**
 
   En tant que futur lecteur du dépôt, je veux compiler et comprendre le moteur.
   - README : compilation, installation, limites connues
