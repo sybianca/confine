@@ -17,7 +17,7 @@ Pour chaque essai : noter **OK**, **KO** (avec l'hôte, le format et ce qui s'es
 
 | Commit | Date | Mac | macOS | Reaper | Live |
 | --- | --- | --- | --- | --- | --- |
-| | | | | | |
+|2fed36e |2026-12-25 | MacBook Pro 14 pouces, M4, 24Go, nov. 2024|26.6.2 (25G83) | v7.86 | 11.3.43|
 
 ## 1. Chargement et session
 
@@ -25,12 +25,12 @@ Dans Reaper, faire les essais 1.1 à 1.4 en **VST3, AU et CLAP**. Dans Live, en 
 
 | N° | Faire | Attendu | R | L | Story |
 | --- | --- | --- | --- | --- | --- |
-| 1.1 | Insérer Confine sur une piste stéréo et jouer | La fenêtre s'ouvre, l'effet s'entend, aucun craquement | | | 02 |
-| 1.2 | Insérer sur une source mono | Entrée mono, effet stéréo | | | 02 |
-| 1.3 | Changer plusieurs réglages, choisir des valeurs différentes en A et en B, verrouiller Mix, redimensionner la fenêtre ; enregistrer, quitter l'hôte, rouvrir | Valeurs, A, B, preset, verrou et taille retrouvés | | | 05, 31, 37 |
-| 1.4 | Mix à 0 %, puis Bypass de l'hôte | Son d'origine dans les deux cas, sans retard | | | 15 |
-| 1.5 | Exporter un court son suivi de silence, Decay 8 s | La traîne figure en entier dans l'export | | | 14 |
-| 1.6 | Ouvrir dix instances et jouer (48 kHz, tampon de 128) | Aucun craquement | | | 25 |
+| 1.1 | Insérer Confine sur une piste stéréo et jouer | La fenêtre s'ouvre, l'effet s'entend, aucun craquement |OK | OK| 02 |
+| 1.2 | Insérer sur une source mono | Entrée mono, effet stéréo |OK |OK | 02 |
+| 1.3 | Changer plusieurs réglages, choisir des valeurs différentes en A et en B, verrouiller Mix, redimensionner la fenêtre ; enregistrer, quitter l'hôte, rouvrir | Valeurs, A, B, preset, verrou et taille retrouvés |OK |OK | 05, 31, 37 |
+| 1.4 | Mix à 0 %, puis Bypass de l'hôte | Son d'origine dans les deux cas, sans retard |OK |OK | 15 |
+| 1.5 | Exporter un court son suivi de silence, Decay 8 s | La traîne figure en entier dans l'export |OK | OK| 14 |
+| 1.6 | Ouvrir dix instances et jouer (48 kHz, tampon de 128) | Aucun craquement | OK| OK| 25 |
 
 ## 2. Fenêtre et gestes
 

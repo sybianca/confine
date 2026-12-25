@@ -2,7 +2,7 @@
 
 An extreme ambience reverb, from rhythmic echoes to endless washes, as a VST3, AU and CLAP plug-in.
 
-**Status: experimental.** The engine and the window are complete for a first personal use. It has been tried by hand in one host only. Keep a copy of any project you care about.
+**Status: experimental.** The engine and the window are complete for a first personal use. It has been tried by hand on one Mac, in Ableton Live and Reaper. Keep a copy of any project you care about.
 
 ![Confine window, design mockup](docs/ui/default.png)
 
@@ -52,7 +52,7 @@ Then restart your host or rescan its plug-ins. To uninstall, delete `Confine` fr
 
 ## Known limits
 
-- Hosts: tried by hand in Ableton Live (VST3 and AU). Reaper and CLAP hosts have not been tried; the CLAP build passes clap-validator. Ableton Live does not load CLAP.
+- Hosts: tried by hand in Ableton Live 11.3 (VST3 and AU) and Reaper 7.86 (VST3, AU and CLAP). No other host has been tried. Ableton Live does not load CLAP.
 - The plug-ins are not notarised: they are meant to be built on the machine that runs them.
 - Windows and Linux are built and tested in CI (`.github/workflows/ci.yml`), without any guarantee of use.
 - Load has been measured on one Mac only.

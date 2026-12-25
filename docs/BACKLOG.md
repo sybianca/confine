@@ -13,6 +13,8 @@ Le moteur passe avant l’interface : jusqu’à J2, l’interface générique d
 | J4 Finition | Écoute comparée, presets, performance | Utilisé dans un vrai morceau sans gêne |
 | J5 Autres systèmes | Windows et Linux | Les validateurs passent en CI |
 
+Essais manuels du 25 décembre 2026 (commit 2fed36e, Live 11.3.43 et Reaper 7.86) : les trois formats fonctionnent dans Reaper, les réglages produisent des effets distincts, et l’effet est jugé musicalement intéressant. La partie 1 de [la recette](RECETTE.md) est OK dans les deux hôtes ; ses autres parties ne sont pas remplies.
+
 ## J0 Socle
 
 - [x] **CONF-01 Compiler les trois formats**
