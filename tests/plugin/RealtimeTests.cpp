@@ -254,6 +254,22 @@ TEST_CASE ("processBlock neither allocates nor locks while every setting moves")
     CHECK (calls.locks == 0);
 }
 
+TEST_CASE ("processBlock neither allocates nor locks with a side-chain")
+{
+    ConfineProcessor p;
+    REQUIRE (p.enableAllBuses());
+    set (p, "duck", 100.0f);
+    set (p, "duck_source", 1.0f);
+    p.prepareToPlay (48000.0, 512);
+    auto main = noise (512, 0.5f), side = noise (512, 0.5f);
+    float* channels[] = { main[0].data(), main[1].data(), side[0].data(), side[1].data() };
+    juce::AudioBuffer<float> buffer (channels, 4, 512);
+    juce::MidiBuffer midi;
+    Calls calls;
+    watch (calls, [&] { p.processBlock (buffer, midi); });
+    CHECK (calls.fromNew + calls.heap + calls.locks == 0);
+}
+
 TEST_CASE ("the output does not depend on the block sizes")
 {
     constexpr int kLength = 48000;

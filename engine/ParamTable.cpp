@@ -143,6 +143,7 @@ std::string toText (const Info& p, double v)
             return std::string (kSyncNames[i]);
         }
         case Format::Toggle:    return v >= 0.5 ? "Yes" : "No";
+        case Format::DuckSource: return std::string (kDuckSourceNames[v >= 0.5 ? 1 : 0]);
     }
     return {};
 }
@@ -161,6 +162,12 @@ std::optional<double> fromText (const Info& p, std::string_view input)
         case Format::Sync:
             for (std::size_t i = 0; i < kSyncNames.size(); ++i)
                 if (lower (kSyncNames[i]) == text)
+                    return static_cast<double> (i);
+            return std::nullopt;
+
+        case Format::DuckSource:
+            for (std::size_t i = 0; i < kDuckSourceNames.size(); ++i)
+                if (lower (kDuckSourceNames[i]) == text)
                     return static_cast<double> (i);
             return std::nullopt;
 

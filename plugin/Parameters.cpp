@@ -71,8 +71,12 @@ std::unique_ptr<juce::RangedAudioParameter> makeFloat (const Info& info)
 std::unique_ptr<juce::RangedAudioParameter> makeChoice (const Info& info)
 {
     juce::StringArray names;
-    for (const auto& n : kSyncNames)
-        names.add (toJuce (n));
+    if (info.format == Format::DuckSource)
+        for (const auto& n : kDuckSourceNames)
+            names.add (toJuce (n));
+    else
+        for (const auto& n : kSyncNames)
+            names.add (toJuce (n));
     return std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { toJuce (info.id), info.since }, toJuce (info.name), names,
                                                          static_cast<int> (info.def));
 }

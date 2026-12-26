@@ -28,7 +28,7 @@ void paintGroups (juce::Graphics& g, const std::array<layout::Group, N>& groups,
 } // namespace
 
 MainView::MainView (const Context& c)
-    : context_ (c), response_ (c), presetBar_ (c), compareBar_ (c), browser_ (c)
+    : context_ (c), response_ (c), presetBar_ (c), compareBar_ (c), browser_ (c), duckMeter_ (c)
 {
     setOpaque (true);
     // Groups the window for screen readers. The keyboard focus container is the editor, so that Tab also
@@ -90,7 +90,16 @@ MainView::MainView (const Context& c)
     knob (Param::sweep, Style::small, layout::kSweepCell);
     knob (Param::sweepRate, Style::small, layout::kSweepRateCell);
     knob (Param::sweepRes, Style::small, layout::kResonanceCell);
+    knob (Param::duck, Style::small, layout::kDuckCell);
+    knob (Param::duckDry, Style::small, layout::kDuckDryCell);
+    auto source = std::make_unique<SourceSwitch> (context_);
+    source->setBounds (layout::kDuckSourceCell);
+    addControl (std::move (source));
+    knob (Param::duckThreshold, Style::small, layout::kDuckThresholdCell);
+    knob (Param::duckRelease, Style::small, layout::kDuckReleaseCell);
 
+    duckMeter_.setBounds (layout::kDuckMeterCell);
+    addAndMakeVisible (duckMeter_);
     addAndMakeVisible (helpBar_);
 
     const auto finishEditing = [this]
@@ -146,6 +155,7 @@ void MainView::refreshAfterWrite()
 void MainView::refresh()
 {
     refreshAfterWrite();
+    duckMeter_.refresh();
     presetBar_.refresh();
     compareBar_.refresh();
     if (browser_.isVisible())
@@ -183,6 +193,7 @@ void MainView::paint (juce::Graphics& g)
     paintGroups (g, layout::kSmallGroups, strings::kSmallGroupNames, layout::kSmallRuleY, layout::kSmallTitleY);
     paintGroups (g, layout::kCharacterGroups, strings::kCharacterGroupNames, layout::kCharacterRuleY,
                  layout::kCharacterTitleY);
+    paintGroups (g, layout::kDuckGroups, strings::kDuckGroupNames, layout::kDuckRuleY, layout::kDuckTitleY);
 }
 
 void MainView::resized() {} // every child is at its Layout.h rectangle for good: Editor scales the view

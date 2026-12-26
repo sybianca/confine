@@ -72,6 +72,7 @@ TEST_CASE ("text colours reach 4.5:1 on their surfaces, the focus ring 3:1")
     CHECK (contrast (theme::kText, theme::kToggleOffFill) >= kText);
     CHECK (contrast (theme::kToggleOnText, theme::kEndless) >= kText);
     CHECK (contrast (theme::kPillOnText, theme::kPillOnFill) >= kText);
+    CHECK (contrast (theme::kPillOnText, theme::kTextSecondary) >= kText); // the greyed source switch
     CHECK (contrast (theme::kFocusRing, theme::kBackground) >= kRing);
     CHECK (contrast (theme::kFocusRing, theme::kCurveBackground) >= kRing);
 }
@@ -83,7 +84,8 @@ TEST_CASE ("control cells stay inside the window and do not overlap")
         layout::kDecayCell, layout::kFreezeCell, layout::kMixCell, layout::kRateCell, layout::kDepthCell,
         layout::kLowDecayCell, layout::kHighDecayCell, layout::kLowCutCell, layout::kHighCutCell,
         layout::kWidthCell, layout::kOutputCell, layout::kSwirlCell, layout::kShimmerCell, layout::kHeatCell,
-        layout::kSweepCell, layout::kSweepRateCell, layout::kResonanceCell, layout::kPresetBar, layout::kCompareBar, layout::kCurve, layout::kHelpBar };
+        layout::kSweepCell, layout::kSweepRateCell, layout::kResonanceCell, layout::kDuckCell, layout::kDuckDryCell, layout::kDuckSourceCell,
+        layout::kDuckThresholdCell, layout::kDuckReleaseCell, layout::kDuckMeterCell, layout::kPresetBar, layout::kCompareBar, layout::kCurve, layout::kHelpBar };
     const layout::Rect window (0, 0, layout::kWidth, layout::kHeight);
     for (std::size_t i = 0; i < cells.size(); ++i)
     {

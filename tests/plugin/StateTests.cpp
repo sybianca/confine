@@ -48,10 +48,10 @@ void randomise (ConfineProcessor& p, unsigned seed)
 }
 } // namespace
 
-TEST_CASE ("25 parameters with SPEC ids, ranges, defaults and version hints")
+TEST_CASE ("30 parameters with SPEC ids, ranges, defaults and version hints")
 {
     ConfineProcessor p;
-    REQUIRE (p.getParameters().size() == 25);
+    REQUIRE (p.getParameters().size() == 30);
     for (const auto& info : confine::params::kAll)
     {
         CAPTURE (info.id);
@@ -389,4 +389,26 @@ TEST_CASE ("a session restored in the middle of an A/B switch is not overwritten
     CHECK (c.presets.currentName() == c.presets.store().get (0).name);
     for (std::size_t i = 0; i < confine::kNumParams; ++i)
         CHECK (c.parameters.read()[i] == Catch::Approx (a[i]).epsilon (1.0e-5));
+}
+
+// CONF-60: a session saved before the ducking existed comes back without it.
+TEST_CASE ("a state without the ducking settings leaves them at their defaults")
+{
+    ConfineProcessor p;
+    setReal (p, "duck", 80.0f);
+    setReal (p, "duck_source", 1.0f);
+    const juce::XmlElement old = [] {
+        juce::XmlElement root ("Confine");
+        root.setAttribute ("stateVersion", ConfineProcessor::kStateVersion);
+        auto* e = root.createNewChildElement ("PARAM");
+        e->setAttribute ("id", "decay");
+        e->setAttribute ("value", "12.0");
+        return root;
+    }();
+    juce::MemoryBlock state;
+    juce::AudioProcessor::copyXmlToBinary (old, state);
+    p.setStateInformation (state.getData(), static_cast<int> (state.getSize()));
+    CHECK (real (p, "decay") == Catch::Approx (12.0));
+    CHECK (real (p, "duck") == 0.0);
+    CHECK (real (p, "duck_source") == 0.0);
 }

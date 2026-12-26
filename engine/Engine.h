@@ -8,6 +8,7 @@
 #include <string_view>
 
 #include "Cut.h"
+#include "Ducker.h"
 #include "Network.h"
 #include "ParamTable.h"
 #include "PreDelay.h"
@@ -42,7 +43,12 @@ public:
     static tempo::Duration preDelayDuration (double preDelayMs, double syncChoice, double bpm) noexcept;
 
     // Channel pointers may alias (in-place). numIn is 1 or 2, numOut is 2. A mono input feeds both outputs.
-    void process (const float* const* in, int numIn, float* const* out, int numOut, int numSamples) noexcept;
+    // `side` holds the side-chain (ADR 0019): 0 to 2 channels, which may alias the outputs too.
+    void process (const float* const* in, int numIn, float* const* out, int numOut, int numSamples,
+                  const float* const* side = nullptr, int numSide = 0) noexcept;
+
+    // How far ducking lowered the sound at its deepest since the last call, in dB. Audio thread only.
+    float takeDuckReductionDb() noexcept { return ducker_.takeDeepestDb(); }
 
     // Time the effect takes to die out, for the host: infinite when frozen or at the end of the Decay
     // range, unless a reverse Shape at -100 leaves only the swell to be heard.
@@ -67,6 +73,7 @@ private:
     Network network_;
     Sweep sweep_;          // on the effect only
     Cut lowCut_, highCut_; // on the effect only
+    Ducker ducker_;        // on the effect and on the dry signal
     Ramp inputGate_;       // effect input: 0 while frozen
     Ramp guard_;           // ceiling on the effect: 1 = infinite Decay or Freeze
     Ramp width_;           // of the effect: 0 = mono, 1 = as the network gives it

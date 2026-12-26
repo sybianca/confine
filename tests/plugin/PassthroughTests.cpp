@@ -48,6 +48,7 @@ bool configure (ConfineProcessor& p, juce::AudioChannelSet in, double sr, int bl
     juce::AudioProcessor::BusesLayout layout;
     layout.inputBuses.add (in);
     layout.outputBuses.add (juce::AudioChannelSet::stereo());
+    layout.inputBuses.add (juce::AudioChannelSet::disabled()); // side-chain
     if (! p.setBusesLayout (layout))
         return false;
     setReal (p, "mix", 0.0f);
@@ -130,6 +131,7 @@ TEST_CASE ("layouts: mono and stereo inputs accepted, stereo output only; zero l
         juce::AudioProcessor::BusesLayout l;
         l.inputBuses.add (in);
         l.outputBuses.add (out);
+        l.inputBuses.add (juce::AudioChannelSet::disabled()); // side-chain
         return p.checkBusesLayoutSupported (l);
     };
     CHECK (supports (juce::AudioChannelSet::stereo(), juce::AudioChannelSet::stereo()));

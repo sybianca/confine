@@ -132,6 +132,9 @@ TEST_CASE ("automating any parameter over its whole range does not click", "[aut
             const std::size_t from = samples (kSettleSeconds, rate);
             // Sweep rate and Resonance are silent at Sweep 0: automated with the filter fully in.
             const double filtered = id == "sweep_rate" || id == "sweep_res" ? 100.0 : 0.0;
+            // Release does nothing on a steady tone, the others nothing while nothing is ducked: see DuckTests.cpp.
+            if (id == "duck_dry" || id == "duck_source" || id == "duck_threshold" || id == "duck_release")
+                continue;
             const Stereo low = render (p, rate, 0.0, {}, 0.0, filtered), high = render (p, rate, 1.0, {}, 0.0, filtered);
             const float steady = std::max (maxStep (low, from), maxStep (high, from));
             // Shimmer makes real content up there, octave on octave: its own automation is held to what the

@@ -22,7 +22,7 @@ enum Order : int
 {
     previousPreset = 1, presetName, nextPreset, undo, redo, slotA, slotB, presetBrowser,
     preDelay, preDelaySync, shape, size, sizeSync, spread, density, decay, freeze, mix,
-    rate, depth, lowDecay, highDecay, lowCut, highCut, width, output, swirl, shimmer, heat, sweep, sweepRate, resonance, resizeHandle
+    rate, depth, lowDecay, highDecay, lowCut, highCut, width, output, swirl, shimmer, heat, sweep, sweepRate, resonance, duck, duckDry, duckSource, duckThreshold, duckRelease, resizeHandle
 };
 } // namespace focus
 
@@ -47,5 +47,14 @@ std::unique_ptr<juce::AccessibilityHandler> makeKnobHandler (juce::Component&, P
 std::unique_ptr<juce::AccessibilityHandler> makeToggleHandler (juce::Component&, const juce::String& name,
                                                                std::function<bool()> isOn,
                                                                std::function<void()> toggle);
+
+// For SourceSwitch: a button that reads its current choice and moves to the other one.
+std::unique_ptr<juce::AccessibilityHandler> makeChoiceHandler (juce::Component&, const juce::String& name,
+                                                               std::function<juce::String()> current,
+                                                               std::function<void()> next);
+
+// For DuckMeter: a value that is only read.
+std::unique_ptr<juce::AccessibilityHandler> makeReadoutHandler (juce::Component&, const juce::String& name,
+                                                                std::function<juce::String()> current);
 
 } // namespace confine::ui

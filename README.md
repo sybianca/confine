@@ -44,7 +44,9 @@ Then restart your host or rescan its plug-ins. To uninstall, delete `Confine` fr
 
 ## Tools
 
-`build/macos-release/tools/confine-render/confine-render in.wav out.wav --set decay=8` renders a WAV file offline and prints the peak, RMS and measured decay time.
+`build/macos-release/tools/confine-render/confine-render in.wav out.wav --set decay=8` renders a WAV file offline and prints the peak, RMS and measured decay time. Add `--side key.wav --set duck=100 --set duck_source=Sidechain` to duck the effect under a second file (`duck_dry` ducks the dry signal too).
+
+In a host, route the other track to Confine's side-chain input and set Duck source to Sidechain.
 
 `cmake --build --preset macos-release --target confine-bench` builds a benchmark of the engine's load.
 

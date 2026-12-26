@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Every rectangle of the 1000 x 668 window at 100 %, measured from docs/ui/. The window is scaled as a
+// Every rectangle of the 1000 x 752 window at 100 %, measured from docs/ui/. The window is scaled as a
 // whole (one AffineTransform on MainView), so nothing here depends on the scale.
 // "Window" rectangles are in MainView coordinates; "local" ones are relative to their component.
 #pragma once
@@ -14,7 +14,7 @@ using Rect = juce::Rectangle<int>;
 
 // Window
 inline constexpr int kWidth = 1000;
-inline constexpr int kHeight = 668;
+inline constexpr int kHeight = 752;
 inline constexpr int kMargin = 24;
 inline constexpr int kMinScalePercent = 75;
 inline constexpr int kMaxScalePercent = 200;
@@ -95,6 +95,10 @@ inline constexpr std::array<Group, 2> kCharacterGroups { { { 24, 468 }, { 508, 4
 inline constexpr std::array<Group, 4> kBigGroups { { { 24, 226 }, { 266, 347 }, { 629, 226 }, { 871, 105 } } };   // Start, Space, Time, Blend
 inline constexpr std::array<Group, 3> kSmallGroups { { { 24, 226 }, { 266, 468 }, { 750, 226 } } };              // Motion, Tone, Level
 
+inline constexpr int kDuckRuleY = 624;
+inline constexpr int kDuckTitleY = 631;
+inline constexpr std::array<Group, 1> kDuckGroups { { { 24, 952 } } };
+
 // Big controls: one cell each, window coordinates
 inline const Rect kPreDelayCell { 24, 308, 113, 148 };
 inline const Rect kShapeCell { 137, 308, 113, 148 };
@@ -123,6 +127,30 @@ inline const Rect kHeatCell { 336, 572, 156, 36 };
 inline const Rect kSweepCell { 508, 572, 156, 36 };
 inline const Rect kSweepRateCell { 664, 572, 156, 36 };
 inline const Rect kResonanceCell { 820, 572, 156, 36 };
+
+inline const Rect kDuckCell { 24, 656, 156, 36 };
+inline const Rect kDuckDryCell { 180, 656, 156, 36 };
+inline const Rect kDuckSourceCell { 336, 656, 156, 36 };
+inline const Rect kDuckThresholdCell { 508, 656, 156, 36 };
+inline const Rect kDuckReleaseCell { 664, 656, 156, 36 };
+inline const Rect kDuckMeterCell { 820, 656, 156, 36 };
+
+// Reduction meter, local to its cell
+namespace duckMeter
+{
+inline const Rect kName { 0, 0, 156, 18 };
+inline const Rect kBar { 0, 24, 96, 6 };
+inline const Rect kValue { 104, 18, 52, 18 };
+} // namespace duckMeter
+
+// Source switch, local to its cell
+namespace sourceSwitch
+{
+inline const Rect kName { 0, 0, 156, 18 };
+inline const Rect kBox { 0, 18, 146, 18 };
+inline const Rect kInput { 1, 19, 60, 16 };
+inline const Rect kSidechain { 61, 19, 84, 16 };
+} // namespace sourceSwitch
 
 // Knob angles: 135 degrees (bottom left, clockwise from three o'clock) to 405.
 inline constexpr float kKnobStartDegrees = 135.0f;
@@ -167,7 +195,7 @@ inline constexpr float kRadius = 6.0f;
 } // namespace freeze
 
 // Help bar
-inline const Rect kHelpBar { 0, 626, 1000, 42 };
+inline const Rect kHelpBar { 0, 710, 1000, 42 };
 inline constexpr int kHelpNameGap = 12;
 
 // Resize handle, bottom right (plan J3, B5)

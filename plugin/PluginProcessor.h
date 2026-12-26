@@ -47,7 +47,7 @@ public:
     static constexpr int kStateVersion = 1;
 
     // What the editor works on. The processor outlives it.
-    confine::ui::Context editorContext() noexcept { return { parameters, compare, presets, bpm, windowScalePercent }; }
+    confine::ui::Context editorContext() noexcept { return { parameters, compare, presets, bpm, windowScalePercent, &duckReductionDb }; }
 
 private:
     void resetToDefaults();
@@ -59,6 +59,7 @@ private:
     std::atomic<double> bpm { confine::tempo::kDefaultBpm }; // of the last block, for the tail length
     static_assert (std::atomic<double>::is_always_lock_free);
     static_assert (std::atomic<float>::is_always_lock_free); // the parameter values processBlock reads
+    std::atomic<float> duckReductionDb { 0.0f }; // for the meter of the window
     std::array<std::atomic<float>*, confine::params::kAll.size()> values {}; // same order as kAll
 
     // Interface state (J3). The order matters: each one refers to those above it.

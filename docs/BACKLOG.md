@@ -296,6 +296,64 @@ Retenu à l’écoute de maquettes le 24 décembre 2026 ([ADR 0017](adr/0017-car
   - Variantes d’interface choisies à l’œil avant de coder
   - Nom, aide, clavier et lecteur d’écran comme les autres réglages
 
+## J4 ter Ducking
+
+Demandé le 26 décembre 2026 ([ADR 0019](adr/0019-ducking.md)).
+
+- [x] **CONF-60 Baisser l’effet (moteur)**
+
+  En tant que mixeur, je veux que la traîne s’écarte quand le son joue, puis remonte.
+  - À Duck 0, rendu identique au bit près
+  - À 100 %, l’effet baisse de 24 dB à 0,5 dB près, 6 dB au-dessus du seuil ; sous le seuil, il ne change pas
+  - Le son direct n’est jamais touché
+  - Retour complet en Release, à 10 % et 20 ms près ; baisse complète en moins de 15 ms
+  - La commande vient de l’entrée ou du side-chain ; un side-chain absent ne baisse rien
+  - Automation de Duck, Source et Threshold sans clic
+  - Les quatre paramètres sont automatisables et sauvegardés ; une ancienne session garde Duck à 0
+  - Vérification manuelle : écoute du dosage
+
+- [x] **CONF-61 Brancher un side-chain**
+
+  En tant que musicien, je veux que le kick creuse ma nappe.
+  - Bus side-chain mono ou stéréo, facultatif, désactivé par défaut
+  - Entrée principale mono avec side-chain : les deux ne se mélangent jamais
+  - Ni allocation ni verrou dans `processBlock` avec le side-chain
+  - `auval`, pluginval et clap-validator passent
+  - Vérification manuelle : routage dans Live (VST3, AU) et Reaper (VST3, AU, CLAP)
+
+- [x] **CONF-62 Placer le ducking dans la fenêtre**
+
+  En tant que musicien, je veux doser le ducking sans passer par l’hôte.
+  - Variantes d’interface choisies à l’œil avant de coder
+  - Nom, aide, clavier et lecteur d’écran comme les autres réglages
+  - Vérification manuelle : aspect, survol, clavier et VoiceOver dans Live et Reaper
+
+Retour du premier essai, le 26 décembre 2026 : retour trop lent, effet à peine audible à Mix léger.
+
+- [x] **CONF-63 Revenir plus vite**
+
+  En tant que musicien, je veux que l’effet remonte entre deux coups de kick.
+  - Release de 10 à 1000 ms, 150 ms par défaut ; Threshold à −18 dB par défaut
+  - Retour complet en Release, à 10 % et 20 ms près, dès 10 ms
+  - Une commande à 50 Hz ne fait pas trembler la baisse au Release minimal
+  - Vérification manuelle : écoute
+
+- [x] **CONF-64 Baisser aussi le son direct**
+
+  En tant que musicien, je veux un pompage qui s’entende même à Mix léger.
+  - À Duck dry 0, le son direct est intact au bit près
+  - À 100 % sur les deux, toute la sortie baisse de 24 dB à 0,5 dB près, quel que soit Mix
+  - Bypass rend le son intact ; automation sans clic
+  - Le réglage est dans la fenêtre, nommé « Dry », à côté de « Effect »
+  - Vérification manuelle : écoute du pompage
+
+- [x] **CONF-65 Voir la réduction**
+
+  En tant que musicien, je veux voir quand et de combien le ducking baisse le son.
+  - Un témoin à droite de Release affiche la plus forte des deux baisses, en barre et en dB
+  - Il monte aussitôt, retombe en 0,3 s, et `processBlock` n’alloue ni ne verrouille
+  - Vérification manuelle : lisibilité pendant la lecture dans Live et Reaper, VoiceOver
+
 ## J5 Windows et Linux, au mieux
 
 - [ ] **CONF-50 Windows**
@@ -320,7 +378,6 @@ Retenu à l’écoute de maquettes le 24 décembre 2026 ([ADR 0017](adr/0017-car
 
 - Structures de boucle supplémentaires, choisies par un sélecteur
 - Shimmer : transposition dans la boucle
-- Ducking : l’effet s’efface quand l’entrée joue
 - Poignées déplaçables directement sur la courbe
 - Interface en français
 - Modulation CLAP par note ou non destructive, si l’hôte la propose

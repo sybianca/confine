@@ -101,6 +101,11 @@ std::optional<Zone> zoneFor (Param highlighted, const ResponseRequest& request, 
         case Param::sweepRes:
         case Param::heat:
         case Param::shimmer:
+        case Param::duck:
+        case Param::duckSource:
+        case Param::duckThreshold:
+        case Param::duckRelease:
+        case Param::duckDry:
             break;
     }
     return std::nullopt;

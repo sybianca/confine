@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "Layout.h"
+#include "SourceSwitch.h"
 #include "Strings.h"
 #include "Tempo.h"
 #include "Theme.h"
@@ -100,7 +101,8 @@ void Knob::refresh()
     now.position = static_cast<float> (gesture_.position());
     now.endless = param_ == Param::decay && value >= params::kDecayInfiniteFromS;
     now.locked = param_ == Param::mix && context_.presets.isMixLocked();
-    now.dimmed = (param_ == Param::sweepRate || param_ == Param::sweepRes) && context_.parameters.get (Param::sweep) <= 0.0;
+    now.dimmed = ((param_ == Param::sweepRate || param_ == Param::sweepRes) && context_.parameters.get (Param::sweep) <= 0.0)
+              || ((param_ == Param::duckThreshold || param_ == Param::duckRelease) && ! isDucking (context_.parameters));
 
     if (! (now == shown_))
     {
@@ -153,6 +155,10 @@ juce::String Knob::label() const
         return text (strings::kSweepAmountLabel);
     if (param_ == Param::sweepRate)
         return text (strings::kSweepRateLabel);
+    if (param_ == Param::duck)
+        return text (strings::kDuckEffectLabel);
+    if (param_ == Param::duckDry)
+        return text (strings::kDuckDryLabel);
     return text (strings::kParamNames[indexOf (param_)]);
 }
 
@@ -177,7 +183,7 @@ void Knob::paintDial (juce::Graphics& g) const
 
     // A range that goes both ways around zero starts its arc there.
     const auto& info = infoOf (param_);
-    const float origin = info.min < 0.0 ? static_cast<float> (params::toNormalized (info, 0.0)) : 0.0f;
+    const float origin = info.min < 0.0 && info.max > 0.0 ? static_cast<float> (params::toNormalized (info, 0.0)) : 0.0f;
     if (std::abs (shown_.position - origin) >= kSmallestArc)
     {
         g.setColour (shown_.dimmed ? theme::kTextSecondary : shown_.endless ? theme::kEndless : theme::kEffect);

@@ -532,7 +532,8 @@ TEST_CASE ("the focus order is the reading order, one place per control")
         Param::preDelay, Param::preDelaySync, Param::shape, Param::size, Param::sizeSync, Param::spread,
         Param::density, Param::decay, Param::freeze, Param::mix, Param::modRate, Param::modDepth,
         Param::lowDecay, Param::highDecay, Param::lowCut, Param::highCut, Param::width, Param::output,
-        Param::swirl, Param::shimmer, Param::heat, Param::sweep, Param::sweepRate, Param::sweepRes
+        Param::swirl, Param::shimmer, Param::heat, Param::sweep, Param::sweepRate, Param::sweepRes,
+        Param::duck, Param::duckDry, Param::duckSource, Param::duckThreshold, Param::duckRelease
     };
     REQUIRE (reading.size() == kNumParams - 1); // no control for Bypass
     int previous = ui::focus::presetBrowser;

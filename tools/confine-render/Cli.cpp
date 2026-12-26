@@ -33,13 +33,22 @@ std::string optional (const std::optional<double>& v, const char* fmt)
     return v ? num (*v, fmt) : "null";
 }
 
-Audio render (const Audio& in, Engine& engine, int blockSize, const BlockObserver& onBlock)
+Audio render (const Audio& in, const Audio* side, Engine& engine, int blockSize, const BlockObserver& onBlock)
 {
     const std::size_t total = in.numSamples();
     Audio out;
     out.sampleRate = in.sampleRate;
     out.channels.assign (kOutputChannels, std::vector<float> (total, 0.0f));
     const int numIn = std::min (static_cast<int> (in.channels.size()), kOutputChannels); // extra channels are ignored
+
+    // A side-chain shorter than the input is silent after its end.
+    std::array<std::vector<float>, kOutputChannels> key;
+    const int numSide = side != nullptr ? std::min (static_cast<int> (side->channels.size()), kOutputChannels) : 0;
+    for (int c = 0; c < numSide; ++c)
+    {
+        key[static_cast<std::size_t> (c)] = side->channels[static_cast<std::size_t> (c)];
+        key[static_cast<std::size_t> (c)].resize (total, 0.0f);
+    }
 
     engine.prepare (in.sampleRate, blockSize);
     for (std::size_t pos = 0; pos < total; pos += static_cast<std::size_t> (blockSize))
@@ -51,8 +60,11 @@ Audio render (const Audio& in, Engine& engine, int blockSize, const BlockObserve
             inPtr[c] = in.channels[static_cast<std::size_t> (c)].data() + pos;
         for (int c = 0; c < kOutputChannels; ++c)
             outPtr[c] = out.channels[static_cast<std::size_t> (c)].data() + pos;
+        const float* sidePtr[kOutputChannels] = {};
+        for (int c = 0; c < numSide; ++c)
+            sidePtr[c] = key[static_cast<std::size_t> (c)].data() + pos;
         if (onBlock) onBlock (engine, n);
-        engine.process (inPtr, numIn, outPtr, kOutputChannels, n);
+        engine.process (inPtr, numIn, outPtr, kOutputChannels, n, sidePtr, numSide);
     }
     return out;
 }
@@ -62,13 +74,14 @@ int runCli (const std::vector<std::string>& args, std::ostream& out, std::ostrea
 {
     std::vector<std::string> positional;
     std::vector<std::string> sets;
+    std::string sidePath;
     int blockSize = kDefaultBlockSize;
     double bpm = tempo::kDefaultBpm;
 
     for (std::size_t i = 1; i < args.size(); ++i)
     {
         const auto& a = args[i];
-        if (a == "--set" || a == "--block" || a == "--bpm")
+        if (a == "--set" || a == "--block" || a == "--bpm" || a == "--side")
         {
             if (i + 1 >= args.size())
             {
@@ -78,6 +91,8 @@ int runCli (const std::vector<std::string>& args, std::ostream& out, std::ostrea
             const auto& value = args[++i];
             if (a == "--set")
                 sets.push_back (value);
+            else if (a == "--side")
+                sidePath = value;
             else if (a == "--bpm")
             {
                 char* end = nullptr;
@@ -110,7 +125,7 @@ int runCli (const std::vector<std::string>& args, std::ostream& out, std::ostrea
     }
     if (positional.size() != 2)
     {
-        err << "usage: confine-render in.wav out.wav [--set id=value]... [--block N] [--bpm N]\n"
+        err << "usage: confine-render in.wav out.wav [--set id=value]... [--block N] [--bpm N] [--side key.wav]\n"
                "parameters: ";
         for (const auto& p : params::kAll)
             err << p.id << ' ';
@@ -151,7 +166,22 @@ int runCli (const std::vector<std::string>& args, std::ostream& out, std::ostrea
         err << error << "\n";
         return kFileError;
     }
-    const Audio result = render (*in, engine, blockSize, onBlock);
+    std::optional<Audio> side;
+    if (! sidePath.empty())
+    {
+        side = readWav (sidePath, error);
+        if (! side)
+        {
+            err << error << "\n";
+            return kFileError;
+        }
+        if (side->sampleRate != in->sampleRate)
+        {
+            err << "the side-chain must have the sample rate of the input\n";
+            return kUsage;
+        }
+    }
+    const Audio result = render (*in, side ? &*side : nullptr, engine, blockSize, onBlock);
     for (const auto& channel : result.channels)
         if (std::any_of (channel.begin(), channel.end(), [] (float sample) { return ! std::isfinite (sample); }))
         {
