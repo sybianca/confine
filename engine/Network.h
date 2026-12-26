@@ -68,7 +68,7 @@ public:
     void skip (int samples) noexcept;
 
 public:
-    // True when Heat gives back to the shortest line at least what Decay takes from it: the tail then
+    // True when Heat gives back to the shortest line at least what Decay takes from it (ADR 0020): the tail then
     // sustains itself. Otherwise `seconds` is the longest time that line needs to lose 60 dB.
     static bool sustains (double decaySeconds, double sizeMs, double spreadPercent, double heatPercent,
                           double* seconds = nullptr) noexcept;
@@ -127,6 +127,7 @@ private:
     Shimmer shimmer_;
     std::array<DcBlocker, kNumLines> heatBlocker_; // on the saturated part: a loop that gains keeps no offset
     bool heated_ = false;
+    std::array<float, kNumLines> boost_ {}, boostGain_ {}, boostHeat_ {}; // gain Heat gives back, per line
     Ramp angle_;
     float cos_ = 1.0f, sin_ = 0.0f;
     int rampLength_ = 1;

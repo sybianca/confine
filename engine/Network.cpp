@@ -14,8 +14,16 @@ constexpr double kRampMs = 20.0;          // Decay, Low decay, High decay and De
 constexpr double kForever = std::numeric_limits<double>::infinity(); // a loop that loses nothing
 constexpr double kLongestDecaySeconds = 60.0; // where an endless Decay has to be counted
 constexpr double kDcCornerHz = 5.0;           // on the input of an endless loop, and in a hot one
-constexpr float kHeatDrive = 5.0f;            // how hard the saturator is hit: it levels off near -17 dBFS
-constexpr double kHeatBoost = 1.35;           // small-signal gain of each pass at full Heat, +2.6 dB
+constexpr float kHeatDrive = 20.0f;           // how hard the saturator is hit: it levels off near -26 dBFS
+// Heat gives back a share of what Decay takes on each pass (ADR 0020), in dB, so that the knob
+// behaves the same at any Size and Decay. From a share of 1 the tail no longer dies.
+constexpr double kHeatKnee = 0.9;             // position of the knob where the steep part starts
+constexpr double kHeatKneeShare = 0.8;        // share given back there
+constexpr double kHeatTopShare = 1.3;         // and at 100 %
+constexpr double kHeatMaxBoostDb = 12.0;      // never more on one pass
+constexpr float kHeatEndlessBoost = 0.35f;    // gain of an endless loop at full Heat: there is no share to give back
+constexpr float kHeatMaxBoost = 3.981071706f; // the same, as a factor
+constexpr float kQuietestGain = 1.0e-4f;      // below, the cap has been reached long ago
 constexpr double kLineRatio = 12.0;           // longest to shortest line at Spread 100 (SPEC.md rule 1)
 constexpr double kSpreadRatio = 12.0;     // At Spread 100 % the shortest line is Size / 12.
 constexpr int kMinLengthSamples = 8;
@@ -42,6 +50,13 @@ constexpr std::array<double, kNumLines> kLinePosition {
 // lines add up instead of cancelling.
 constexpr float lineSign (int i) { return ((i >> 1) & 1) != 0 ? -1.0f : 1.0f; }
 
+double heatShare (double heat) noexcept // heat from 0 to 1
+{
+    if (heat < kHeatKnee)
+        return kHeatKneeShare * heat / kHeatKnee;
+    return kHeatKneeShare + (kHeatTopShare - kHeatKneeShare) * (heat - kHeatKnee) / (1.0 - kHeatKnee);
+}
+
 int samplesFor (double ms, double sampleRate)
 {
     return static_cast<int> (std::lround (ms * sampleRate / 1000.0));
@@ -51,13 +66,14 @@ int samplesFor (double ms, double sampleRate)
 bool Network::sustains (double decaySeconds, double sizeMs, double spreadPercent, double heatPercent,
                         double* seconds) noexcept
 {
-    const double boostDb = 20.0 * std::log10 (1.0 + (kHeatBoost - 1.0) * heatPercent / 100.0);
+    // The shortest line decides: it loses the least per pass, so the boost is capped there last.
     const double shortest = sizeMs / 1000.0 * std::pow (kLineRatio, -spreadPercent / 100.0);
-    const double lostPerSecond = 60.0 / decaySeconds - (shortest > 0.0 ? boostDb / shortest : 0.0);
-    if (boostDb > 0.0 && lostPerSecond <= 0.0)
+    const double lostPerPass = kDecayDropDb * shortest / decaySeconds;
+    const double boostDb = std::min (heatShare (heatPercent / 100.0) * lostPerPass, kHeatMaxBoostDb);
+    if (heatPercent > 0.0 && lostPerPass - boostDb <= 0.0)
         return true;
     if (seconds != nullptr)
-        *seconds = boostDb > 0.0 ? 60.0 / lostPerSecond : decaySeconds;
+        *seconds = boostDb > 0.0 ? kDecayDropDb * shortest / (lostPerPass - boostDb) : decaySeconds;
     return false;
 }
 
@@ -146,6 +162,8 @@ void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
     for (auto& blocker : heatBlocker_)
         blocker.prepare (sampleRate, kDcCornerHz);
     heated_ = false;
+    boostGain_.fill (-1.0f); // computed at the first sample with Heat
+    boostHeat_.fill (-1.0f);
     lowDecayPercent_ = s.lowDecayPercent;
     highDecayPercent_ = s.highDecayPercent;
     for (std::size_t i = 0; i < tone_.size(); ++i)
@@ -279,6 +297,9 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
             blocker.prepare (sampleRate_, kDcCornerHz);
         heated_ = false;
     }
+    const float heatAmount = std::sqrt (heat); // the saturation is heard early on the knob
+    const float endless = endless_.next();     // 1 = the loop loses nothing and still takes input
+    const float endlessBoost = 1.0f + endless * kHeatEndlessBoost * heat;
     const float mix = fading_ ? static_cast<float> (++fadePosition_) / static_cast<float> (fadeLength_) : 0.0f;
 
     const auto read = [this] (int line, int length) noexcept
@@ -325,13 +346,20 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
         if (tone.highDb.moving())
             tone.high.setCut (tone.highDb.next());
         feedback[i] = tone.high.process (tone.low.process (looped));
-        feedback[i] = shimmer_.process (i, feedback[i]);
         if (heat > 0.0f)
         {
-            // A blend with the saturated signal: small signals gain, large ones are held back.
-            constexpr auto kInput = kHeatDrive * static_cast<float> (kHeatBoost);
-            const float hot = heatBlocker_[line].process (fastTanh (kInput * feedback[i]) / kHeatDrive);
-            feedback[i] += heat * (hot - feedback[i]);
+            // A blend with the saturated signal, which holds large signals back, then the share given back.
+            const float hot = heatBlocker_[line].process (fastTanh (kHeatDrive * feedback[i]) / kHeatDrive);
+            feedback[i] += heatAmount * (hot - feedback[i]);
+            // Recomputed only when the loop gain or the setting moves: a power per line is not free.
+            if (gain != boostGain_[line] || heat != boostHeat_[line])
+            {
+                boostGain_[line] = gain;
+                boostHeat_[line] = heat;
+                const auto share = static_cast<float> (heatShare (heat));
+                boost_[line] = std::min (kHeatMaxBoost, std::pow (std::max (gain, kQuietestGain), -share));
+            }
+            feedback[i] *= boost_[line] * endlessBoost;
             heated_ = true;
         }
     }
@@ -339,11 +367,11 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
     applyFeedbackMatrix (feedback, cos_, sin_);
 
     swell_.process (inLeft, inRight);
-    const float in[2] = { diffuser_[0].process (inLeft), diffuser_[1].process (inRight) };
+    const float in[2] = { shimmer_.process (0, diffuser_[0].process (inLeft)),
+                          shimmer_.process (1, diffuser_[1].process (inRight)) };
     const float open = (1.0f - hold) * open_.next(); // Freeze also closes the lines: nothing late gets in
     // An endless loop would keep any constant offset and grow without bound. A frozen one takes no input
     // and must not be bent: its level would sink.
-    const float endless = endless_.next();
     float inject[2];
     for (std::size_t c = 0; c < 2; ++c)
     {

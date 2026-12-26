@@ -354,6 +354,24 @@ Retour du premier essai, le 26 décembre 2026 : retour trop lent, effet à peine
   - Il monte aussitôt, retombe en 0,3 s, et `processBlock` n’alloue ni ne verrouille
   - Vérification manuelle : lisibilité pendant la lecture dans Live et Reaper, VoiceOver
 
+## J4 quater Caractère repris
+
+Retours de la recette du 26 décembre 2026 ([ADR 0020](adr/0020-caractere-repris.md)).
+
+- [x] **CONF-70 Ne monter qu’une fois (Shimmer)**
+
+  En tant que musicien, je veux une octave qui suit ce que je joue, et non un même aigu pour tout.
+  - À 0, rendu inchangé ; rien à deux octaves au-dessus d’un son pur
+  - Automation sans clic, plafond en infini tenu
+  - Maquettes écoutées le 26 décembre 2026 : une seule transposition, à l’entrée, retenue nettement
+
+- [x] **CONF-71 Doser la chauffe (Heat)**
+
+  En tant que musicien, je veux saturer la traîne sans qu’elle s’emballe aussitôt.
+  - À 0, rendu inchangé ; jusqu’à 75 %, la traîne s’éteint ; auto-entretien près du maximum, au même point à toute Size
+  - En Decay infini, la traîne ne faiblit pas ; crête sous +6 dBFS ; automation sans clic
+  - Vérification manuelle : écoute, dont « Low furnace » et Decay infini
+
 ## J5 Windows et Linux, au mieux
 
 - [ ] **CONF-50 Windows**
@@ -377,7 +395,6 @@ Retour du premier essai, le 26 décembre 2026 : retour trop lent, effet à peine
 À trier après la comparaison de CONF-40, selon ce qui manque vraiment.
 
 - Structures de boucle supplémentaires, choisies par un sélecteur
-- Shimmer : transposition dans la boucle
 - Poignées déplaçables directement sur la courbe
 - Interface en français
 - Modulation CLAP par note ou non destructive, si l’hôte la propose

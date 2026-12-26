@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// CONF-48: the tail climbs by octaves.
+// CONF-48 and CONF-70: an octave above what enters the network.
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
@@ -120,6 +120,12 @@ double aroundDb (double shimmer, double hz)
 TEST_CASE ("Shimmer puts the octave above into the tail", "[shimmer]")
 {
     CHECK (aroundDb (100.0, 1000.0) > aroundDb (0.0, 1000.0) + 20.0);
+}
+
+TEST_CASE ("Shimmer climbs one octave only", "[shimmer]")
+{
+    // A second trip up would put energy two octaves above the 500 Hz burst.
+    CHECK (aroundDb (100.0, 2000.0) < aroundDb (100.0, 1000.0) - 30.0);
 }
 
 TEST_CASE ("the tail keeps its length with Shimmer", "[shimmer]")
