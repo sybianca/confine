@@ -75,7 +75,7 @@ Le son direct contourne l’effet (seul le ducking peut le baisser). À Shape n�
 
 13. **Heat.** Chaque ligne mêle à son signal une version saturée, avec jusqu’à 2,6 dB de gain par passage. Quand ce gain compense la perte due à Decay, la traîne s’auto-entretient et est annoncée infinie à l’hôte. Le garde-fou de l’effet est actif dès que Heat dépasse 0 ([ADR 0017](adr/0017-caractere.md)).
 
-14. **Shimmer.** Dans chaque ligne, une part du signal remonte d’une octave. Le mélange garde la puissance de la ligne ; il est borné, et le garde-fou de l’effet est actif dès que Shimmer dépasse 0. Les échos montant vers l’aigu, la traîne s’éteint plus vite quand High decay est bas ([ADR 0017](adr/0017-caractere.md)).
+14. **Shimmer.** L’octave au-dessus est ajoutée à ce qui entre dans le réseau, après la diffusion, une seule fois : la boucle ne retranspose pas. Le mélange garde la puissance de l’entrée, et le garde-fou de l’effet est actif dès que Shimmer dépasse 0 ([ADR 0020](adr/0020-caractere-repris.md)).
 
 15. **Ducking.** L’effet (après le garde-fou) et le son direct baissent, chacun de son réglage, quand le signal de commande (entrée ou side-chain) dépasse Threshold : de 0 au seuil à `réglage × 24 dB` 6 dB au-dessus. Attaque de 10 ms ; Release est le temps de retour d’une baisse complète. La boucle ne change pas, le son direct non plus tant que Duck dry est à 0 ([ADR 0019](adr/0019-ducking.md)).
 
@@ -121,7 +121,7 @@ Chaque réglage affiche une valeur physique quand elle existe. Les identifiants 
 | Sweep rate | `sweep_rate` | 0,01 à 10 Hz, log | 0,25 Hz | Vitesse du balayage |
 | Resonance | `sweep_res` | 0 à 100 % | 70 % | Acuité du filtre |
 | Heat | `heat` | 0 à 100 % | 0 % | La traîne sature, puis s’auto-entretient |
-| Shimmer | `shimmer` | 0 à 100 % | 0 % | La traîne monte d’octave en octave |
+| Shimmer | `shimmer` | 0 à 100 % | 0 % | L’octave au-dessus s’ajoute à la traîne |
 | Duck effect | `duck` | 0 à 100 % | 0 % | L’effet s’écarte quand le signal joue |
 | Duck dry | `duck_dry` | 0 à 100 % | 0 % | Le son direct s’écarte aussi |
 | Duck source | `duck_source` | Input, Sidechain | Input | Qui commande le ducking |

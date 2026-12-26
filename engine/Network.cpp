@@ -325,7 +325,6 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
         if (tone.highDb.moving())
             tone.high.setCut (tone.highDb.next());
         feedback[i] = tone.high.process (tone.low.process (looped));
-        feedback[i] = shimmer_.process (i, feedback[i]);
         if (heat > 0.0f)
         {
             // A blend with the saturated signal: small signals gain, large ones are held back.
@@ -339,7 +338,8 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
     applyFeedbackMatrix (feedback, cos_, sin_);
 
     swell_.process (inLeft, inRight);
-    const float in[2] = { diffuser_[0].process (inLeft), diffuser_[1].process (inRight) };
+    const float in[2] = { shimmer_.process (0, diffuser_[0].process (inLeft)),
+                          shimmer_.process (1, diffuser_[1].process (inRight)) };
     const float open = (1.0f - hold) * open_.next(); // Freeze also closes the lines: nothing late gets in
     // An endless loop would keep any constant offset and grow without bound. A frozen one takes no input
     // and must not be bent: its level would sink.

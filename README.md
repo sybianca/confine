@@ -15,7 +15,7 @@ An extreme ambience reverb, from rhythmic echoes to endless washes, as a VST3, A
 - **Space and time:** Pre-delay and Size (both can follow the host tempo), Spread, Density, Decay up to infinity, Freeze
 - **Shape:** from a reverse swell to a slow bloom
 - **Motion and tone:** Rate, Depth, Low and High decay, Low and High cut, Width
-- **Character:** Swirl (chorus that builds up), Shimmer (octave up), Heat (saturation that can sustain itself), Sweep (resonant moving filter)
+- **Character:** Swirl (chorus that builds up), Shimmer (an octave above), Heat (saturation that can sustain itself), Sweep (resonant moving filter)
 - 24 factory presets, your own presets, A/B comparison and a Mix lock
 
 [How the engine works](docs/engine.md), with a diagram and the formulas.

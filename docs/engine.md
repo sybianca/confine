@@ -12,7 +12,7 @@ flowchart LR
   swell --> diff[Diffusers]
   diff --> lines[16 delay lines]
   lines --> heard((Line outputs))
-  lines --> loop["Gain, Swirl, shelves, Shimmer, Heat"]
+  lines --> loop["Gain, Swirl, shelves, Heat"]
   loop --> matrix[Feedback matrix]
   matrix --> lines
   heard --> sum((+))
@@ -89,7 +89,7 @@ All four are at 0 by default and then leave the signal untouched.
 
 **Swirl** puts part of the movement into the loop. With $x$ the still read and $y$ the moving one, the line feeds back $g_i \left( x + \text{Swirl} \cdot (y - x) \right)$.
 
-**Shimmer** sends part of each line one octave up, with two read heads crossing a 60 ms ring twice as fast as it is written. The shifted part goes through a 100 Hz high-pass, and dry and shifted parts are blended at equal power.
+**Shimmer** adds the octave above to what enters the network, after diffusion and outside the loop, so it climbs only once. Each channel has two read heads crossing a 60 ms ring twice as fast as it is written. The shifted part goes through a 100 Hz high-pass, and dry and shifted parts are blended at equal power.
 
 **Heat** blends each line with a saturated copy of itself:
 
