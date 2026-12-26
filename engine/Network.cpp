@@ -349,7 +349,7 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
         if (heat > 0.0f)
         {
             // A blend with the saturated signal, which holds large signals back, then the share given back.
-            const float hot = heatBlocker_[line].process (fastTanh (kHeatDrive * feedback[i]) / kHeatDrive);
+            const float hot = heatBlocker_[line].processNormalized (fastTanh (kHeatDrive * feedback[i]) / kHeatDrive);
             feedback[i] += heatAmount * (hot - feedback[i]);
             // Recomputed only when the loop gain or the setting moves: a power per line is not free.
             if (gain != boostGain_[line] || heat != boostHeat_[line])

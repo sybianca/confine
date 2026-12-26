@@ -45,6 +45,7 @@ public:
     {
         constexpr double kTwoPi = 6.28318530717958647692;
         pole_ = static_cast<float> (std::exp (-kTwoPi * cornerHz / sampleRate));
+        unityScale_ = 0.5f * (1.0f + pole_);
         input_ = output_ = 0.0f;
     }
 
@@ -55,7 +56,12 @@ public:
         return output_;
     }
 
+    // The peak gain at Nyquist is 2 / (1 + pole). In feedback even a
+    // fraction of a dB above unity can overcome the loss on short lines.
+    float processNormalized (float x) noexcept { return unityScale_ * process (x); }
+
 private:
+    float unityScale_ = 1.0f;
     float pole_ = 0.0f, input_ = 0.0f, output_ = 0.0f;
 };
 
