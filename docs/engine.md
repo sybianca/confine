@@ -91,13 +91,13 @@ All four are at 0 by default and then leave the signal untouched.
 
 **Shimmer** adds the octave above to what enters the network, after diffusion and outside the loop, so it climbs only once. Each channel has two read heads crossing a 60 ms ring twice as fast as it is written. Before the ring, the shifted part goes through a 100 Hz high-pass and a 63-tap low-pass FIR. The latter cuts off at 0.20 times the sample rate to suppress aliasing from a quarter of the sample rate up. Its 31 samples of delay affect only the shifted part. Dry and shifted parts are blended at equal power.
 
-**Heat** blends each line with a saturated copy of itself, then gives back a share of what Decay takes from that line on each pass:
+**Heat** uses a one-pole low-pass at 280 Hz in each feedback line. Its output $b$ and the residual $x-b$ sum to the original signal before saturation. Both filter states (crossover and DC blocker) reset when Heat reaches zero, including during Freeze. Heat blends each line with a saturated copy of itself, then gives back a share of what Decay takes from that line on each pass:
 
-$$s = \text{HighPass}_{5\,\text{Hz}}\left( \frac{\tanh(20\,x)}{20} \right), \qquad x \leftarrow \left( x + \sqrt{\text{Heat}} \cdot (s - x) \right) \cdot \min\left( g_i^{-k},\ 3.98 \right)$$
+$$s = \text{HighPass}_{5\,\text{Hz}}\left( \frac{\tanh(140\,b)}{140} + \frac{\tanh(8\,(x-b))}{8} \right), \qquad x \leftarrow \left( x + \sqrt{\text{Heat}} \cdot (s - x) \right) \cdot \min\left( g_i^{-k},\ 3.98 \right)$$
 
 The 5 Hz high-pass in Heat is normalized to unity at Nyquist so that repeated passes through short lines cannot add gain.
 
-The share $k$ rises from 0 to 0.8 at 90 % of the knob, then to 1.3 at 100 %. Above 1, near 94 %, the tail sustains itself, at any Size and Decay. With an infinite Decay there is nothing to give back, so the line gains $1 + 0.35 \cdot \text{Heat}$ to make up for what the saturator takes.
+The share $k$ rises from 0 to 0.8 at 90 % of the knob, then to 1.3 at 100 %. Above 1, near 94 %, the tail can sustain itself unless the 12 dB cap prevents it. With an infinite Decay there is nothing to give back, so the line gains $1 + 0.35 \cdot \text{Heat}$ to make up for what the saturator takes.
 
 **Sweep** is a resonant band-pass on the effect. With $\varphi$ turning at the sweep rate,
 

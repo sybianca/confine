@@ -13,8 +13,7 @@ constexpr double kFadeMs = 50.0;          // Size or Spread change: crossfade be
 constexpr double kRampMs = 20.0;          // Decay, Low decay, High decay and Density smoothing.
 constexpr double kForever = std::numeric_limits<double>::infinity(); // a loop that loses nothing
 constexpr double kLongestDecaySeconds = 60.0; // where an endless Decay has to be counted
-constexpr double kDcCornerHz = 5.0;           // on the input of an endless loop, and in a hot one
-constexpr float kHeatDrive = 20.0f;           // how hard the saturator is hit: it levels off near -26 dBFS
+constexpr double kDcCornerHz = 5.0;           // on the input of an endless loop
 // Heat gives back a share of what Decay takes on each pass (ADR 0020), in dB, so that the knob
 // behaves the same at any Size and Decay. From a share of 1 the tail no longer dies.
 constexpr double kHeatKnee = 0.9;             // position of the knob where the steep part starts
@@ -159,8 +158,8 @@ void Network::prepare (double sampleRate, double maxSizeMs, const Settings& s)
     endless_.reset (loopDecay_ == kForever && ! s.freeze ? 1.0f : 0.0f);
     for (auto& blocker : dcBlocker_)
         blocker.prepare (sampleRate, kDcCornerHz);
-    for (auto& blocker : heatBlocker_)
-        blocker.prepare (sampleRate, kDcCornerHz);
+    for (auto& transformer : transformers_)
+        transformer.prepare (sampleRate_);
     heated_ = false;
     boostGain_.fill (-1.0f); // computed at the first sample with Heat
     boostHeat_.fill (-1.0f);
@@ -293,8 +292,8 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
     shimmer_.advance (1.0f - hold);
     if (heat <= 0.0f && heated_)
     {
-        for (auto& blocker : heatBlocker_)
-            blocker.prepare (sampleRate_, kDcCornerHz);
+        for (auto& transformer : transformers_)
+            transformer.reset();
         heated_ = false;
     }
     const float heatAmount = std::sqrt (heat); // the saturation is heard early on the knob
@@ -349,7 +348,7 @@ void Network::process (float inLeft, float inRight, float& outLeft, float& outRi
         if (heat > 0.0f)
         {
             // A blend with the saturated signal, which holds large signals back, then the share given back.
-            const float hot = heatBlocker_[line].processNormalized (fastTanh (kHeatDrive * feedback[i]) / kHeatDrive);
+            const float hot = transformers_[line].process (feedback[i]);
             feedback[i] += heatAmount * (hot - feedback[i]);
             // Recomputed only when the loop gain or the setting moves: a power per line is not free.
             if (gain != boostGain_[line] || heat != boostHeat_[line])
