@@ -6,7 +6,7 @@ set(CONFINE_UI_FILES
   Fonts.h Fonts.cpp
   Knob.h Knob.cpp
   ToggleButton.h ToggleButton.cpp
-  SyncButton.h SyncButton.cpp
+  SyncButton.h SourceSwitch.cpp SourceSwitch.h SyncButton.cpp
   ControlGesture.h ControlGesture.cpp
   ValueEntry.h ValueEntry.cpp
   Accessibility.h Accessibility.cpp

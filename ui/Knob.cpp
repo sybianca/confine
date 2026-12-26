@@ -100,7 +100,8 @@ void Knob::refresh()
     now.position = static_cast<float> (gesture_.position());
     now.endless = param_ == Param::decay && value >= params::kDecayInfiniteFromS;
     now.locked = param_ == Param::mix && context_.presets.isMixLocked();
-    now.dimmed = (param_ == Param::sweepRate || param_ == Param::sweepRes) && context_.parameters.get (Param::sweep) <= 0.0;
+    now.dimmed = ((param_ == Param::sweepRate || param_ == Param::sweepRes) && context_.parameters.get (Param::sweep) <= 0.0)
+              || ((param_ == Param::duckThreshold || param_ == Param::duckRelease) && context_.parameters.get (Param::duck) <= 0.0);
 
     if (! (now == shown_))
     {
@@ -177,7 +178,7 @@ void Knob::paintDial (juce::Graphics& g) const
 
     // A range that goes both ways around zero starts its arc there.
     const auto& info = infoOf (param_);
-    const float origin = info.min < 0.0 ? static_cast<float> (params::toNormalized (info, 0.0)) : 0.0f;
+    const float origin = info.min < 0.0 && info.max > 0.0 ? static_cast<float> (params::toNormalized (info, 0.0)) : 0.0f;
     if (std::abs (shown_.position - origin) >= kSmallestArc)
     {
         g.setColour (shown_.dimmed ? theme::kTextSecondary : shown_.endless ? theme::kEndless : theme::kEffect);

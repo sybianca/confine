@@ -15,7 +15,7 @@ body{margin:0}
 </style>
 </head>
 <body>
-<template id="tpl"><div style="width: 1000px; height: 668px; box-sizing: border-box; background: #2A2D2F; color: #ECEDEA; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; overflow: hidden; user-select: none">
+<template id="tpl"><div style="width: 1000px; height: 752px; box-sizing: border-box; background: #2A2D2F; color: #ECEDEA; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; overflow: hidden; user-select: none">
 
 <div style="height: 48px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0">
 <div style="font-size: 17px; font-weight: 600; width: 200px">Confine</div>
@@ -120,6 +120,25 @@ body{margin:0}
 </sc-for>
 </div>
 
+<div style="padding: 0 24px; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); column-gap: 16px; flex-shrink: 0; margin-top: 16px">
+<sc-for list="{{duckRow}}" as="g" hint-placeholder-count="2">
+<div style="grid-column: span 8">
+<div style="border-top: 1px solid #50565A; padding-top: 6px; color: #A9AFB2">{{g.name}}</div>
+<div style="display: flex; padding-top: 8px">
+<sc-for list="{{g.knobs}}" as="k" hint-placeholder-count="2">
+<sc-if value="{{k.isKnob}}"><div onMouseEnter="{{k.enter}}" onMouseLeave="{{k.leave}}" style="flex: 0 0 {{k.width}}; min-width: 0; display: flex; align-items: center; gap: 6px; position: relative">
+<svg aria-hidden="true" width="36" height="36" viewBox="0 0 72 72" style="flex-shrink: 0"><circle cx="36" cy="36" r="22" fill="{{k.face}}"></circle><path d="{{k.track}}" fill="none" stroke="#50565A" stroke-width="7"></path><path d="{{k.arc}}" fill="none" stroke="{{k.color}}" stroke-width="7"></path><line x1="{{k.x1}}" y1="{{k.y1}}" x2="{{k.x2}}" y2="{{k.y2}}" stroke="#ECEDEA" stroke-width="5" stroke-linecap="round"></line></svg>
+<div style="white-space: nowrap; line-height: 18px"><div style="font-weight: 600; color: {{k.labelColor}}">{{k.label}}</div><div style="color: {{k.valueColor}}">{{k.value}}</div></div>
+<input type="range" aria-label="{{k.label}}" aria-valuetext="{{k.value}}" min="0" max="1000" step="5" value="{{k.n}}" onInput="{{k.input}}" onChange="{{k.input}}" onPointerDown="{{k.down}}" onDoubleClick="{{k.reset}}" onFocus="{{k.enter}}" onBlur="{{k.leave}}" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ns-resize; touch-action: none">
+</div>
+</sc-if>
+<sc-if value="{{k.isChoice}}"><div onMouseEnter="{{k.enter}}" onMouseLeave="{{k.leave}}" style="flex: 0 0 156px; height: 36px; line-height: 18px"><div style="font-weight: 600; color: {{k.labelColor}}">Source</div><div style="display: flex; width: 144px; height: 18px; border: 1px solid #50565A; border-radius: 4px; overflow: hidden; font-size: 12px; line-height: 16px"><div onClick="{{k.pickInput}}" style="width: 60px; text-align: center; cursor: pointer; background: {{k.inputBg}}; color: {{k.inputFg}}">Input</div><div onClick="{{k.pickSide}}" style="width: 84px; text-align: center; cursor: pointer; background: {{k.sideBg}}; color: {{k.sideFg}}">Sidechain</div></div></div></sc-if>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+
 <div aria-live="polite" style="margin-top: auto; height: 42px; padding: 0 24px; display: flex; align-items: center; gap: {{helpGap}}; background: #222527; font-size: 14px; flex-shrink: 0"><span style="font-weight: 600; white-space: nowrap">{{helpName}}</span><span style="color: #C3C7C8; white-space: nowrap">{{helpText}}</span></div>
 </div></template>
 <div id="app"></div>
@@ -172,7 +191,10 @@ const DEF={
  heat:{label:'Heat',m:LIN(0,100),d:0,f:pc,h:'Saturates the echoes. High up, the tail feeds itself and may never stop.'},
  sweep:{label:'Amount',m:LIN(0,100),d:0,f:pc,h:'A resonant filter that sweeps up and down across the effect.'},
  swrate:{label:'Rate',m:LOG(.01,10),d:.25,f:v=>v.toFixed(2)+' Hz',h:'Speed of the Sweep.'},
- swres:{label:'Resonance',m:LIN(0,100),d:70,f:pc,h:'How sharp the Sweep is. High values whistle.'}
+ swres:{label:'Resonance',m:LIN(0,100),d:70,f:pc,h:'How sharp the Sweep is. High values whistle.'},
+ duck:{label:'Duck',m:LIN(0,100),d:0,f:pc,h:'Lowers the effect while the control signal plays. Your dry sound is untouched.'},
+ thresh:{label:'Threshold',m:LIN(-60,0),d:-30,f:v=>v.toFixed(1)+' dB',h:'Level above which the effect steps back.'},
+ release:{label:'Release',m:LOG(50,2000),d:300,f:ms,h:'Time the effect takes to come back.'}
 };
 const base=()=>{const o={};for(const k in DEF)o[k]=DEF[k].d;return o;};
 const PRESETS=[
@@ -251,13 +273,15 @@ class Component extends DCLogic {
   if(h==='decay')zone(a+sw,inf?T:Math.min(T,endT),inf?'Never ends':'Tail '+DEF.decay.f(p.decay));
   if(h==='freeze')zone(0,T,st.freeze?'Tail held, input closed':'Holds the current tail');
   const ex=inf?976:X(endT);
-  const K=k=>this.knob(k),help=h==='freeze'?['Freeze','Holds the current tail forever and stops listening to the input.']:h?[DEF[h].label,DEF[h].h]:['','Point at a control to see what it does. Double-click resets it, Shift makes fine moves.'];
+  const K=k=>this.knob(k),help=h==='source'?['Duck source','What commands Duck: this track, or the side-chain input.']:h==='freeze'?['Freeze','Holds the current tail forever and stops listening to the input.']:h?[DEF[h].label,DEF[h].h]:['','Point at a control to see what it does. Double-click resets it, Shift makes fine moves.'];
   const cats=['Spaces','Echoes','Swells','Endless'];
   return{ticks:tk,zone:z,tracePath:this.path,traceColor:inf?'#F5A06A':'#93CBEA',wetOpacity:.45+.55*Math.min(1,p.mix/50),dryOpacity:st.freeze?.25:.25+.75*Math.min(1,(100-p.mix)/50),
    end:{x:ex,label:st.freeze?'Frozen':inf?'\u221E':rev?'Stops at '+endT.toFixed(1)+' s':'\u221260 dB at '+endT.toFixed(1)+' s'},
    groups:[{name:'Start',span:2,knobs:[K('pre'),K('shape')]},{name:'Space',span:3,knobs:[K('size'),K('spread'),K('density')]},{name:'Time',span:2,knobs:[K('decay')],hasFreeze:true},{name:'Blend',span:1,knobs:[K('mix')]}],
    small:[{name:'Motion',span:2,knobs:[K('rate'),K('depth')]},{name:'Tone',span:4,knobs:[K('lowd'),K('highd'),K('lowc'),K('highc')]},{name:'Level',span:2,knobs:[K('width'),K('out')]}],
    character:[{name:'Character',span:4,knobs:[K('swirl'),K('shimmer'),K('heat')]},{name:'Sweep',span:4,knobs:[K('sweep'),K('swrate'),K('swres')].map((o,i)=>i&&!(st.v.sweep>0)?{...o,labelColor:'#A9AFB2',valueColor:'#A9AFB2',color:'#A9AFB2'}:o)}],
+   duckRow:[{name:'Ducking',knobs:(()=>{const off=!(st.v.duck>0),dim=o=>off?{...o,labelColor:'#A9AFB2',valueColor:'#A9AFB2',color:'#A9AFB2'}:o,knob=(k,width)=>({...K(k),isKnob:true,width}),side=!!st.source,on=off?'#A9AFB2':'#ECEDEA';
+     return[knob('duck','156px'),{isChoice:true,labelColor:on,inputBg:side?'transparent':on,inputFg:side?'#A9AFB2':'#222527',sideBg:side?on:'transparent',sideFg:side?'#222527':'#A9AFB2',pickInput:()=>this.setState({source:false}),pickSide:()=>this.setState({source:true}),enter:()=>this.setState({hot:'source'}),leave:()=>this.setState({hot:null})},dim(knob('thresh','172px')),dim(knob('release','156px'))];})()}],
    freeze:st.freeze,toggleFreeze:()=>this.setState(s=>({freeze:!s.freeze})),enterFreeze:()=>{if(!this.state.drag)this.setState({hot:'freeze'});},leaveFreeze:()=>{if(!this.state.drag)this.setState({hot:null});},
    fzBg:st.freeze?'#F5A06A':'#3A3F42',fzFg:st.freeze?'#1E1410':'#ECEDEA',fzBorder:st.freeze?'#F5A06A':'#6A7276',fzText:st.freeze?'Held':'Hold',
    helpGap:help[0]?'12px':'0px',helpName:help[0],helpText:help[1],presetName:PRESETS[st.pi].name,prev:()=>this.load(st.pi-1),next:()=>this.load(st.pi+1),toggleBrowser:()=>this.setState(s=>({browser:!s.browser})),showTrace:!st.browser,showBrowser:st.browser,

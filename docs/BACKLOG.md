@@ -321,11 +321,12 @@ Demandé le 26 décembre 2026 ([ADR 0019](adr/0019-ducking.md)).
   - `auval`, pluginval et clap-validator passent
   - Vérification manuelle : routage dans Live (VST3, AU) et Reaper (VST3, AU, CLAP)
 
-- [ ] **CONF-62 Placer le ducking dans la fenêtre**
+- [x] **CONF-62 Placer le ducking dans la fenêtre**
 
   En tant que musicien, je veux doser le ducking sans passer par l’hôte.
   - Variantes d’interface choisies à l’œil avant de coder
   - Nom, aide, clavier et lecteur d’écran comme les autres réglages
+  - Vérification manuelle : aspect, survol, clavier et VoiceOver dans Live et Reaper
 
 ## J5 Windows et Linux, au mieux
 

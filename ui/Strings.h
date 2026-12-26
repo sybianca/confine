@@ -20,6 +20,10 @@ inline constexpr std::array<const char*, 2> kCharacterGroupNames { "Character", 
 inline constexpr const char* kSweepAmountLabel = "Amount";
 inline constexpr const char* kSweepRateLabel = "Rate";
 
+inline constexpr std::array<const char*, 1> kDuckGroupNames { "Ducking" };
+// Under the "Ducking" title. Hosts and screen readers keep "Duck source".
+inline constexpr const char* kDuckSourceLabel = "Source";
+
 // Indexed as params::kAll (the names are those of the table, checked by a test)
 inline constexpr std::array<const char*, 29> kParamNames {
     "Pre-delay", "Pre-delay sync", "Shape", "Size", "Size sync", "Spread", "Density", "Decay", "Freeze", "Rate",

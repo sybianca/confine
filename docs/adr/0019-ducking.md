@@ -19,7 +19,10 @@ Quatre paramètres, `versionHint` 6 : `duck`, `duck_source`, `duck_threshold`, `
 
 La courbe de réponse ignore le ducking : elle montre la traîne, pas sa réaction au son.
 
+## Dans la fenêtre (CONF-62)
+
+Choisi sur maquettes le 26 décembre 2026 : une rangée « Ducking » de plus, la fenêtre passant de 1000 × 668 à 1000 × 752. Duck, Source, Threshold, Release ; Source est un sélecteur à deux positions, toutes deux visibles. Source, Threshold et Release sont grisés tant que Duck est à 0, mais restent réglables.
+
 ## Conséquences
 
 - Les presets d’usine laissent `duck` à 0 : charger un preset coupe le ducking.
-- La fenêtre doit accueillir quatre réglages de plus : variantes à choisir avant de coder (CONF-62).

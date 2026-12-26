@@ -144,7 +144,7 @@ La fenêtre montre dans le temps ce que font les réglages. [La maquette manipul
 
 - **La courbe répond aux réglages, pas au son entrant.** Elle affiche la réponse à une impulsion, calculée par le même moteur à basse fréquence. L’axe du temps est dilaté au début, là où se jouent les premiers échos. La courbe montre la bande médiane, entre 250 Hz et 4 kHz, là où Decay s’applique exactement : Low et High decay, les filtres, Depth, Width, Mix et Output ne la changent pas ([ADR 0016](adr/0016-interface.md)).
 - **Survoler, c’est comprendre.** Survoler un bouton éclaire sa zone sur la courbe, quand elle existe, et affiche une phrase en bas de la fenêtre.
-- **Lecture dans l’ordre du son.** Start, Space, Time, Blend en grand ; Motion, Tone, Level en petit, puis Character et Sweep sur une dernière rangée.
+- **Lecture dans l’ordre du son.** Start, Space, Time, Blend en grand ; Motion, Tone, Level en petit, puis Character et Sweep, puis Ducking sur une dernière rangée ([ADR 0019](adr/0019-ducking.md)).
 - **Valeurs toujours visibles.** Aucune n’est cachée derrière un survol.
 - **Trois couleurs, trois sens.** Blanc : son direct. Bleu : effet. Orange : état sans fin (Freeze ou Decay infini).
 
@@ -152,7 +152,7 @@ La fenêtre montre dans le temps ce que font les réglages. [La maquette manipul
 
 | Élément | Valeur |
 | --- | --- |
-| Fenêtre à 100 % | 1000 × 668 px |
+| Fenêtre à 100 % | 1000 × 752 px |
 | Échelle | 75 à 200 %, proportions fixes, mémorisée |
 | Fond, courbe, barre d’aide | `#2A2D2F`, `#191B1D`, `#222527` |
 | Texte principal, secondaire | `#ECEDEA`, `#A9AFB2` |

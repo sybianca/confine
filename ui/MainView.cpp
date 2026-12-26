@@ -90,6 +90,12 @@ MainView::MainView (const Context& c)
     knob (Param::sweep, Style::small, layout::kSweepCell);
     knob (Param::sweepRate, Style::small, layout::kSweepRateCell);
     knob (Param::sweepRes, Style::small, layout::kResonanceCell);
+    knob (Param::duck, Style::small, layout::kDuckCell);
+    auto source = std::make_unique<SourceSwitch> (context_);
+    source->setBounds (layout::kDuckSourceCell);
+    addControl (std::move (source));
+    knob (Param::duckThreshold, Style::small, layout::kDuckThresholdCell);
+    knob (Param::duckRelease, Style::small, layout::kDuckReleaseCell);
 
     addAndMakeVisible (helpBar_);
 
@@ -183,6 +189,7 @@ void MainView::paint (juce::Graphics& g)
     paintGroups (g, layout::kSmallGroups, strings::kSmallGroupNames, layout::kSmallRuleY, layout::kSmallTitleY);
     paintGroups (g, layout::kCharacterGroups, strings::kCharacterGroupNames, layout::kCharacterRuleY,
                  layout::kCharacterTitleY);
+    paintGroups (g, layout::kDuckGroups, strings::kDuckGroupNames, layout::kDuckRuleY, layout::kDuckTitleY);
 }
 
 void MainView::resized() {} // every child is at its Layout.h rectangle for good: Editor scales the view

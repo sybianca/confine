@@ -126,6 +126,35 @@ private:
     juce::String name_;
     std::function<bool()> isOn_;
 };
+
+class ChoiceValue final : public juce::AccessibilityTextValueInterface
+{
+public:
+    explicit ChoiceValue (std::function<juce::String()> current) : current_ (std::move (current)) {}
+    bool isReadOnly() const override { return true; }
+    juce::String getCurrentValueAsString() const override { return current_(); }
+    void setValueAsString (const juce::String&) override {}
+
+private:
+    std::function<juce::String()> current_;
+};
+
+class ChoiceHandler final : public juce::AccessibilityHandler
+{
+public:
+    ChoiceHandler (juce::Component& c, juce::String name, std::function<juce::String()> current, std::function<void()> next)
+        : AccessibilityHandler (c, juce::AccessibilityRole::button,
+                                juce::AccessibilityActions().addAction (juce::AccessibilityActionType::press, std::move (next)),
+                                { std::make_unique<ChoiceValue> (std::move (current)) }),
+          name_ (std::move (name))
+    {
+    }
+
+    juce::String getTitle() const override { return name_; }
+
+private:
+    juce::String name_;
+};
 } // namespace
 
 int focusOrderOf (Param param) noexcept
@@ -156,10 +185,10 @@ int focusOrderOf (Param param) noexcept
         case Param::sweep:        return focus::sweep;
         case Param::sweepRate:    return focus::sweepRate;
         case Param::sweepRes:     return focus::resonance;
-        case Param::duck: // no control in the window yet (CONF-62)
-        case Param::duckSource:
-        case Param::duckThreshold:
-        case Param::duckRelease:
+        case Param::duck:         return focus::duck;
+        case Param::duckSource:   return focus::duckSource;
+        case Param::duckThreshold: return focus::duckThreshold;
+        case Param::duckRelease:  return focus::duckRelease;
         case Param::bypass:       break;
     }
     return 0;
@@ -203,6 +232,13 @@ std::unique_ptr<juce::AccessibilityHandler> makeKnobHandler (juce::Component& co
     return std::make_unique<KnobHandler> (
         component, juce::String::fromUTF8 (strings::kParamNames[indexOf (param)]),
         std::make_unique<KnobValue> (param, parameters, bpm, std::move (set)), std::move (toggle));
+}
+
+std::unique_ptr<juce::AccessibilityHandler> makeChoiceHandler (juce::Component& c, const juce::String& name,
+                                                               std::function<juce::String()> current,
+                                                               std::function<void()> next)
+{
+    return std::make_unique<ChoiceHandler> (c, name, std::move (current), std::move (next));
 }
 
 std::unique_ptr<juce::AccessibilityHandler> makeToggleHandler (juce::Component& component, const juce::String& name,
