@@ -91,11 +91,11 @@ All four are at 0 by default and then leave the signal untouched.
 
 **Shimmer** adds the octave above to what enters the network, after diffusion and outside the loop, so it climbs only once. Each channel has two read heads crossing a 60 ms ring twice as fast as it is written. The shifted part goes through a 100 Hz high-pass, and dry and shifted parts are blended at equal power.
 
-**Heat** blends each line with a saturated copy of itself:
+**Heat** blends each line with a saturated copy of itself, then gives back a share of what Decay takes from that line on each pass:
 
-$$s = \text{HighPass}_{5\,\text{Hz}}\left( \frac{\tanh(6.75\,x)}{5} \right), \qquad x \leftarrow x + \text{Heat} \cdot (s - x)$$
+$$s = \text{HighPass}_{5\,\text{Hz}}\left( \frac{\tanh(20\,x)}{20} \right), \qquad x \leftarrow \left( x + \sqrt{\text{Heat}} \cdot (s - x) \right) \cdot \min\left( g_i^{-k},\ 3.98 \right)$$
 
-Small signals gain up to 2.6 dB per pass, and large ones are held back. When that gain exceeds what Decay takes from the shortest line, the tail sustains itself.
+The share $k$ rises from 0 to 0.8 at 90 % of the knob, then to 1.3 at 100 %. Above 1, near 94 %, the tail sustains itself, at any Size and Decay. With an infinite Decay there is nothing to give back, so the line gains $1 + 0.35 \cdot \text{Heat}$ to make up for what the saturator takes.
 
 **Sweep** is a resonant band-pass on the effect. With $\varphi$ turning at the sweep rate,
 

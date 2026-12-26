@@ -63,7 +63,7 @@ inline constexpr std::array<const char*, 30> kParamHelp {
     "A resonant filter that rises and falls across the effect. Your dry sound is untouched.",
     "Speed of the Sweep.",
     "How sharp the Sweep is. High values whistle.",
-    "Saturates the echoes. High up, the tail feeds itself and may never stop.",
+    "Saturates the echoes and lengthens the tail. At the very top, it never stops.",
     "Adds the octave above to the sound that enters the effect.",
     "Lowers the effect while the control signal plays.",
     "What commands Duck: this track, or the side-chain input.",

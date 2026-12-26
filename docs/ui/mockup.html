@@ -189,7 +189,7 @@ const DEF={
  out:{label:'Output',m:LIN(-24,12),d:0,bi:24/36,f:v=>(v>0.05?'+':'')+v.toFixed(1)+' dB',h:'Final level, dry sound included.'},
  swirl:{label:'Swirl',m:LIN(0,100),d:0,f:pc,h:'Lets the movement into the echoes, where it piles up. 0 % keeps it out.'},
  shimmer:{label:'Shimmer',m:LIN(0,100),d:0,f:pc,h:'Adds the octave above to the sound that enters the effect.'},
- heat:{label:'Heat',m:LIN(0,100),d:0,f:pc,h:'Saturates the echoes. High up, the tail feeds itself and may never stop.'},
+ heat:{label:'Heat',m:LIN(0,100),d:0,f:pc,h:'Saturates the echoes and lengthens the tail. At the very top, it never stops.'},
  sweep:{label:'Amount',m:LIN(0,100),d:0,f:pc,h:'A resonant filter that sweeps up and down across the effect.'},
  swrate:{label:'Rate',m:LOG(.01,10),d:.25,f:v=>v.toFixed(2)+' Hz',h:'Speed of the Sweep.'},
  swres:{label:'Resonance',m:LIN(0,100),d:70,f:pc,h:'How sharp the Sweep is. High values whistle.'},

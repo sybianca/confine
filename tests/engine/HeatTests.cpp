@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// CONF-47: saturation in the loop; towards the top, the tail sustains itself.
+// CONF-47 and CONF-71: saturation in the loop; only at the very top does the tail sustain itself.
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
@@ -80,6 +80,40 @@ TEST_CASE ("with enough Heat the tail sustains itself", "[heat]")
     CHECK (levelDb (cold.l, 28.0, 2.0) < levelDb (cold.l, 0.5, 0.5) - 60.0);
     CHECK (levelDb (hot.l, 28.0, 2.0) > levelDb (hot.l, 0.5, 0.5) - 30.0);
     CHECK (std::abs (levelDb (hot.l, 28.0, 2.0) - levelDb (hot.l, 18.0, 2.0)) < 3.0); // it settles
+}
+
+TEST_CASE ("most of the Heat range still dies away", "[heat]")
+{
+    const auto cold = run ({}, 30.0, 0.5, 0.25f);
+    for (const double amount : { 25.0, 50.0, 75.0 })
+    {
+        INFO (amount << " %");
+        const auto warm = run ({ { "heat", amount } }, 30.0, 0.5, 0.25f);
+        CHECK (levelDb (warm.l, 28.0, 2.0) < levelDb (warm.l, 0.5, 0.5) - 60.0);
+        CHECK (levelDb (warm.l, 9.0, 1.0) > levelDb (cold.l, 9.0, 1.0)); // and lasts longer on the way
+        CHECK (std::isfinite (Engine::tailSeconds (8.0, 0.0, 0.0, false, 320.0, amount, 62.0)));
+    }
+}
+
+TEST_CASE ("Heat sustains from the same point at any Size", "[heat]")
+{
+    for (const double size : { 40.0, 320.0, 1500.0 })
+    {
+        INFO (size << " ms");
+        CHECK (std::isfinite (Engine::tailSeconds (20.0, 0.0, 0.0, false, size, 90.0, 62.0)));
+        CHECK (Engine::tailSeconds (20.0, 0.0, 0.0, false, size, 100.0, 62.0) == kForever);
+    }
+}
+
+TEST_CASE ("an endless tail does not fade under Heat", "[heat]")
+{
+    // With nothing taken by Decay there is no share to give back: the saturator alone would wear the tail down.
+    for (const double amount : { 30.0, 70.0, 100.0 })
+    {
+        INFO (amount << " %");
+        const auto out = run ({ { "decay", 60.0 }, { "heat", amount } }, 70.0, 2.0, 0.25f);
+        CHECK (levelDb (out.l, 60.0, 10.0) > levelDb (out.l, 10.0, 10.0) - 1.5);
+    }
 }
 
 TEST_CASE ("a sustained tail carries no constant offset", "[heat]")

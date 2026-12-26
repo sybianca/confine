@@ -365,6 +365,13 @@ Retours de la recette du 26 décembre 2026 ([ADR 0020](adr/0020-caractere-repris
   - Automation sans clic, plafond en infini tenu
   - Maquettes écoutées le 26 décembre 2026 : une seule transposition, à l’entrée, retenue nettement
 
+- [x] **CONF-71 Doser la chauffe (Heat)**
+
+  En tant que musicien, je veux saturer la traîne sans qu’elle s’emballe aussitôt.
+  - À 0, rendu inchangé ; jusqu’à 75 %, la traîne s’éteint ; auto-entretien près du maximum, au même point à toute Size
+  - En Decay infini, la traîne ne faiblit pas ; crête sous +6 dBFS ; automation sans clic
+  - Vérification manuelle : écoute, dont « Low furnace » et Decay infini
+
 ## J5 Windows et Linux, au mieux
 
 - [ ] **CONF-50 Windows**
