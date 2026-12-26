@@ -123,3 +123,26 @@ TEST_CASE ("with Source on Input, the side-chain is ignored")
     const auto settings = { std::pair { "mix", 100.0f }, std::pair { "duck", 100.0f } };
     CHECK (run (Set::mono(), Set::stereo(), 0.0f, settings) == run (Set::mono(), Set::stereo(), 1.0f, settings));
 }
+
+// CONF-65: what the meter of the window reads.
+TEST_CASE ("processBlock leaves the depth of the ducking for the meter")
+{
+    ConfineProcessor p;
+    REQUIRE (p.enableAllBuses());
+    setReal (p, "duck_dry", 50.0f);
+    setReal (p, "duck_source", 1.0f);
+    p.prepareToPlay (48000.0, 4800);
+    auto* reduction = p.editorContext().duckReductionDb;
+    REQUIRE (reduction != nullptr);
+
+    juce::AudioBuffer<float> buffer (4, 4800);
+    juce::MidiBuffer midi;
+    buffer.clear();
+    p.processBlock (buffer, midi);
+    CHECK (reduction->load() == 0.0f);
+
+    for (int i = 0; i < 4800; ++i)
+        buffer.setSample (2, i, i % 2 == 0 ? 0.5f : -0.5f);
+    p.processBlock (buffer, midi);
+    CHECK (reduction->load() == Catch::Approx (12.0f).margin (0.5f));
+}

@@ -133,6 +133,15 @@ inline const Rect kDuckDryCell { 180, 656, 156, 36 };
 inline const Rect kDuckSourceCell { 336, 656, 156, 36 };
 inline const Rect kDuckThresholdCell { 508, 656, 156, 36 };
 inline const Rect kDuckReleaseCell { 664, 656, 156, 36 };
+inline const Rect kDuckMeterCell { 820, 656, 156, 36 };
+
+// Reduction meter, local to its cell
+namespace duckMeter
+{
+inline const Rect kName { 0, 0, 156, 18 };
+inline const Rect kBar { 0, 24, 96, 6 };
+inline const Rect kValue { 104, 18, 52, 18 };
+} // namespace duckMeter
 
 // Source switch, local to its cell
 namespace sourceSwitch

@@ -24,6 +24,10 @@ inline constexpr std::array<const char*, 1> kDuckGroupNames { "Ducking" };
 // Under the "Ducking" title. Hosts and screen readers keep the full names.
 inline constexpr const char* kDuckEffectLabel = "Effect";
 inline constexpr const char* kDuckDryLabel = "Dry";
+inline constexpr const char* kDuckMeterLabel = "Reduction";
+inline constexpr const char* kDuckMeterName = "Duck reduction";
+inline constexpr const char* kDuckMeterHelp = "How much ducking lowers the sound right now.";
+inline constexpr const char* kMinus = "\xe2\x88\x92";
 inline constexpr const char* kDuckSourceLabel = "Source";
 
 // Indexed as params::kAll (the names are those of the table, checked by a test)

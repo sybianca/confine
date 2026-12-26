@@ -28,7 +28,7 @@ void paintGroups (juce::Graphics& g, const std::array<layout::Group, N>& groups,
 } // namespace
 
 MainView::MainView (const Context& c)
-    : context_ (c), response_ (c), presetBar_ (c), compareBar_ (c), browser_ (c)
+    : context_ (c), response_ (c), presetBar_ (c), compareBar_ (c), browser_ (c), duckMeter_ (c)
 {
     setOpaque (true);
     // Groups the window for screen readers. The keyboard focus container is the editor, so that Tab also
@@ -98,6 +98,8 @@ MainView::MainView (const Context& c)
     knob (Param::duckThreshold, Style::small, layout::kDuckThresholdCell);
     knob (Param::duckRelease, Style::small, layout::kDuckReleaseCell);
 
+    duckMeter_.setBounds (layout::kDuckMeterCell);
+    addAndMakeVisible (duckMeter_);
     addAndMakeVisible (helpBar_);
 
     const auto finishEditing = [this]
@@ -153,6 +155,7 @@ void MainView::refreshAfterWrite()
 void MainView::refresh()
 {
     refreshAfterWrite();
+    duckMeter_.refresh();
     presetBar_.refresh();
     compareBar_.refresh();
     if (browser_.isVisible())

@@ -199,6 +199,9 @@ void ConfineProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     updateEngine();
     readTempo();
     engine.process (in, numIn, out, kChannels, buffer.getNumSamples(), side, numSide);
+    // The window takes it back to 0. A reading lost between the two is replaced by the next block.
+    if (const float deepest = engine.takeDuckReductionDb(); deepest > duckReductionDb.load (std::memory_order_relaxed))
+        duckReductionDb.store (deepest, std::memory_order_relaxed);
 }
 
 juce::AudioProcessorEditor* ConfineProcessor::createEditor()

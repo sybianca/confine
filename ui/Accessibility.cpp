@@ -127,10 +127,10 @@ private:
     std::function<bool()> isOn_;
 };
 
-class ChoiceValue final : public juce::AccessibilityTextValueInterface
+class TextValue final : public juce::AccessibilityTextValueInterface
 {
 public:
-    explicit ChoiceValue (std::function<juce::String()> current) : current_ (std::move (current)) {}
+    explicit TextValue (std::function<juce::String()> current) : current_ (std::move (current)) {}
     bool isReadOnly() const override { return true; }
     juce::String getCurrentValueAsString() const override { return current_(); }
     void setValueAsString (const juce::String&) override {}
@@ -145,7 +145,22 @@ public:
     ChoiceHandler (juce::Component& c, juce::String name, std::function<juce::String()> current, std::function<void()> next)
         : AccessibilityHandler (c, juce::AccessibilityRole::button,
                                 juce::AccessibilityActions().addAction (juce::AccessibilityActionType::press, std::move (next)),
-                                { std::make_unique<ChoiceValue> (std::move (current)) }),
+                                { std::make_unique<TextValue> (std::move (current)) }),
+          name_ (std::move (name))
+    {
+    }
+
+    juce::String getTitle() const override { return name_; }
+
+private:
+    juce::String name_;
+};
+
+class ReadoutHandler final : public juce::AccessibilityHandler
+{
+public:
+    ReadoutHandler (juce::Component& c, juce::String name, std::function<juce::String()> current)
+        : AccessibilityHandler (c, juce::AccessibilityRole::label, {}, { std::make_unique<TextValue> (std::move (current)) }),
           name_ (std::move (name))
     {
     }
@@ -240,6 +255,12 @@ std::unique_ptr<juce::AccessibilityHandler> makeChoiceHandler (juce::Component& 
                                                                std::function<void()> next)
 {
     return std::make_unique<ChoiceHandler> (c, name, std::move (current), std::move (next));
+}
+
+std::unique_ptr<juce::AccessibilityHandler> makeReadoutHandler (juce::Component& c, const juce::String& name,
+                                                                std::function<juce::String()> current)
+{
+    return std::make_unique<ReadoutHandler> (c, name, std::move (current));
 }
 
 std::unique_ptr<juce::AccessibilityHandler> makeToggleHandler (juce::Component& component, const juce::String& name,

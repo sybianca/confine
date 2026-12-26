@@ -53,4 +53,8 @@ std::unique_ptr<juce::AccessibilityHandler> makeChoiceHandler (juce::Component&,
                                                                std::function<juce::String()> current,
                                                                std::function<void()> next);
 
+// For DuckMeter: a value that is only read.
+std::unique_ptr<juce::AccessibilityHandler> makeReadoutHandler (juce::Component&, const juce::String& name,
+                                                                std::function<juce::String()> current);
+
 } // namespace confine::ui

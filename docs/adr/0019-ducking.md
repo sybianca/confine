@@ -29,6 +29,8 @@ Le ducking était jugé inutilisable. Mesures, side-chain de kick toutes les 500
 
 Le son direct masquait l’effet : à Mix 35 %, baisser l’effet de 24 dB ne baissait la sortie que de 0,4 dB. **Duck dry** (`duck_dry`, 0 à 100 %, 0 par défaut) baisse aussi le son direct, avec le même détecteur et la même loi, indépendamment de Duck. C’est la seule exception à la règle « le son direct n’est jamais touché » : elle se demande, et Bypass l’annule. Dans la fenêtre : « Effect » et « Dry ».
 
+Sans retour visuel, Threshold se réglait à l’aveugle : un **témoin « Reduction »** à droite de Release montre la plus forte des deux baisses. Le thread audio écrit un atomique, la fenêtre le relève et le remet à 0.
+
 ## Conséquences
 
 - Les presets d’usine laissent `duck` à 0 : charger un preset coupe le ducking.

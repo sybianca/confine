@@ -347,6 +347,13 @@ Retour du premier essai, le 26 décembre 2026 : retour trop lent, effet à peine
   - Le réglage est dans la fenêtre, nommé « Dry », à côté de « Effect »
   - Vérification manuelle : écoute du pompage
 
+- [x] **CONF-65 Voir la réduction**
+
+  En tant que musicien, je veux voir quand et de combien le ducking baisse le son.
+  - Un témoin à droite de Release affiche la plus forte des deux baisses, en barre et en dB
+  - Il monte aussitôt, retombe en 0,3 s, et `processBlock` n’alloue ni ne verrouille
+  - Vérification manuelle : lisibilité pendant la lecture dans Live et Reaper, VoiceOver
+
 ## J5 Windows et Linux, au mieux
 
 - [ ] **CONF-50 Windows**

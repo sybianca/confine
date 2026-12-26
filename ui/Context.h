@@ -18,6 +18,8 @@ struct Context
     PresetSession& presets;
     const std::atomic<double>& bpm;       // tempo of the last block
     std::atomic<int>& windowScalePercent; // saved with the session by the processor
+    // Deepest ducking since last read, in dB (CONF-65). The reader puts 0 back. May be absent.
+    std::atomic<float>* duckReductionDb = nullptr;
 };
 
 } // namespace confine::ui

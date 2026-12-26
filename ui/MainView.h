@@ -11,6 +11,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "CompareBar.h"
+#include "DuckMeter.h"
 #include "Context.h"
 #include "Fonts.h"
 #include "HelpBar.h"
@@ -50,6 +51,7 @@ private:
     CompareBar compareBar_;
     PresetBrowser browser_;
     HelpBar helpBar_;
+    DuckMeter duckMeter_;
     std::vector<std::unique_ptr<Control>> controls_; // in reading order
     std::vector<Param> lit_; // hovered or focused controls, the newest last
     juce::TooltipWindow tooltips_ { this }; // inside the view, so that it scales with it

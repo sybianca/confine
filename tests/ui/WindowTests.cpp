@@ -9,6 +9,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "ControlGesture.h"
+#include "DuckMeter.h"
 #include "Editor.h"
 #include "Knob.h"
 #include "Layout.h"
@@ -221,7 +222,7 @@ TEST_CASE ("Window: controls and help bar draw where the mockup does, within 2 p
                               layout::kLowCutCell, layout::kHighCutCell, layout::kWidthCell, layout::kOutputCell,
                               layout::kSwirlCell, layout::kShimmerCell, layout::kHeatCell, layout::kSweepCell,
                               layout::kSweepRateCell, layout::kResonanceCell, layout::kDuckCell, layout::kDuckDryCell, layout::kDuckSourceCell,
-                              layout::kDuckThresholdCell, layout::kDuckReleaseCell })
+                              layout::kDuckThresholdCell, layout::kDuckReleaseCell, layout::kDuckMeterCell })
         checkSameInk (window, reference, cell.expanded (0, 2), "small knob");
     checkSameInk (window, reference, layout::kPreDelaySync.expanded (3, 2), "Pre-delay sync");
     checkSameInk (window, reference, layout::kSizeSync.expanded (3, 2), "Size sync");
@@ -626,4 +627,27 @@ TEST_CASE ("Window: the ducking controls write their parameters and grey out at 
     f.parameters.write (Param::duck, 60.0);
     view.refresh();
     CHECK_FALSE (source->isDimmed());
+}
+
+// CONF-65: the meter rises at once, falls steadily and leaves the shared value at 0.
+TEST_CASE ("Window: the reduction meter follows what the audio thread leaves")
+{
+    Fixture f;
+    std::atomic<float> reduction { 0.0f };
+    auto context = f.context;
+    context.duckReductionDb = &reduction;
+    DuckMeter meter (context);
+    CHECK (meter.valueText() == "0 dB");
+
+    reduction = 12.0f;
+    meter.refresh();
+    CHECK (meter.valueText() == text (strings::kMinus) + "12 dB");
+    CHECK (reduction.load() == 0.0f);
+
+    meter.refresh(); // nothing new: on the way down, not gone
+    CHECK (meter.shownDb() > 8.0f);
+    CHECK (meter.shownDb() < 12.0f);
+    for (int tick = 0; tick < kRefreshHz; ++tick)
+        meter.refresh();
+    CHECK (meter.valueText() == "0 dB");
 }
