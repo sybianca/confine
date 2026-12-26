@@ -24,7 +24,8 @@ constexpr int kValueDigits = 9; // enough for a float to survive a text round tr
 ConfineProcessor::ConfineProcessor()
     : AudioProcessor (BusesProperties()
                           .withInput ("Input", juce::AudioChannelSet::stereo(), true)
-                          .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+                          .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
+                          .withInput ("Sidechain", juce::AudioChannelSet::stereo(), false)), // ADR 0019
       apvts (*this, nullptr, "Confine", confine::createParameterLayout())
 {
     for (std::size_t i = 0; i < values.size(); ++i)
@@ -169,8 +170,10 @@ bool ConfineProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
     const auto in = layouts.getMainInputChannelSet();
     const auto out = layouts.getMainOutputChannelSet();
-    return out == juce::AudioChannelSet::stereo()
-        && (in == juce::AudioChannelSet::mono() || in == juce::AudioChannelSet::stereo());
+    const auto monoOrStereo = [] (const juce::AudioChannelSet& set)
+    { return set == juce::AudioChannelSet::mono() || set == juce::AudioChannelSet::stereo(); };
+    const auto side = layouts.getChannelSet (true, 1);
+    return out == juce::AudioChannelSet::stereo() && monoOrStereo (in) && (side.isDisabled() || monoOrStereo (side));
 }
 
 void ConfineProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -182,12 +185,20 @@ void ConfineProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     constexpr int kChannels = 2;
     if (buffer.getNumChannels() < kChannels)
         return;
-    const int numIn = std::clamp (getTotalNumInputChannels(), 1, kChannels);
+    // The main bus only: the channels of the side-chain come after it, and with a mono input the first one
+    // shares its place with the right output. The engine reads each sample before writing over it.
+    const int numIn = std::clamp (getMainBusNumInputChannels(), 1, kChannels);
+    const float* side[kChannels] = {};
+    int numSide = 0;
+    if (getBusCount (true) > 1)
+        for (int c = 0; c < std::min (getChannelCountOfBus (true, 1), kChannels); ++c)
+            if (const int index = getChannelIndexInProcessBlockBuffer (true, 1, c); index < buffer.getNumChannels())
+                side[numSide++] = buffer.getReadPointer (index);
     const float* in[kChannels] = { buffer.getReadPointer (0), buffer.getReadPointer (1) };
     float* out[kChannels] = { buffer.getWritePointer (0), buffer.getWritePointer (1) };
     updateEngine();
     readTempo();
-    engine.process (in, numIn, out, kChannels, buffer.getNumSamples());
+    engine.process (in, numIn, out, kChannels, buffer.getNumSamples(), side, numSide);
 }
 
 juce::AudioProcessorEditor* ConfineProcessor::createEditor()

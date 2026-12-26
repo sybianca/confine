@@ -312,7 +312,7 @@ Demandé le 26 décembre 2026 ([ADR 0019](adr/0019-ducking.md)).
   - Les quatre paramètres sont automatisables et sauvegardés ; une ancienne session garde Duck à 0
   - Vérification manuelle : écoute du dosage
 
-- [ ] **CONF-61 Brancher un side-chain**
+- [x] **CONF-61 Brancher un side-chain**
 
   En tant que musicien, je veux que le kick creuse ma nappe.
   - Bus side-chain mono ou stéréo, facultatif, désactivé par défaut

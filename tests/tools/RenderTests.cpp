@@ -230,3 +230,36 @@ TEST_CASE ("the bpm option sets the tempo of the synced times, 120 by default")
         CHECK (cli ({ "confine-render", in, tmp ("bpm_bad.wav"), "--bpm", bad }).code == 2);
     CHECK (cli ({ "confine-render", in, tmp ("bpm_bad.wav"), "--bpm" }).code == 2);
 }
+
+TEST_CASE ("a side-chain file feeds the ducking, and must share the sample rate of the input")
+{
+    Audio in = impulse (48000, 48000.0), key = impulse (48000, 48000.0, 1);
+    for (std::size_t i = 0; i < key.channels[0].size(); ++i)
+        key.channels[0][i] = i % 2 == 0 ? 0.5f : -0.5f;
+    std::string err;
+    REQUIRE (writeWavFloat32 (tmp ("side_in.wav"), in, err));
+    REQUIRE (writeWavFloat32 (tmp ("side_key.wav"), key, err));
+    const std::vector<std::string> base { "confine-render", tmp ("side_in.wav"), "", "--set", "mix=100", "--set", "duck=100",
+                                          "--set", "duck_source=Sidechain" };
+    auto plain = base, keyed = base;
+    plain[2] = tmp ("side_plain.wav");
+    keyed[2] = tmp ("side_ducked.wav");
+    keyed.insert (keyed.end(), { "--side", tmp ("side_key.wav") });
+    REQUIRE (cli (plain).code == 0);
+    REQUIRE (cli (keyed).code == 0);
+    const auto a = readWav (plain[2], err), b = readWav (keyed[2], err);
+    REQUIRE (a.has_value());
+    REQUIRE (b.has_value());
+    const auto peak = [] (const Audio& x)
+    {
+        float p = 0.0f;
+        for (std::size_t i = x.numSamples() / 2; i < x.numSamples(); ++i)
+            p = std::max (p, std::abs (x.channels[0][i]));
+        return p;
+    };
+    CHECK (peak (*b) == Catch::Approx (peak (*a) * std::pow (10.0, -24.0 / 20.0)).epsilon (0.02));
+
+    key.sampleRate = 44100.0;
+    REQUIRE (writeWavFloat32 (tmp ("side_key.wav"), key, err));
+    CHECK (cli (keyed).code == 2);
+}
