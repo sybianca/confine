@@ -210,3 +210,77 @@ TEST_CASE ("Heat still decays on the shortest lines below the sustain threshold"
         CHECK (last < 0.63 * first); // at least 2 dB down in 5 s (nominally 5 or 3 dB)
     }
 }
+
+namespace
+{
+// Coherent tones over one second after settling. The third harmonic above
+// Nyquist is measured at its folded frequency by the same projection.
+double toneDb (int rate, double hz, double peak, int harmonic)
+{
+    confine::Transformer transformer;
+    transformer.prepare (rate);
+    constexpr double kTwoPi = 6.283185307179586;
+    const double step = kTwoPi * hz / rate;
+    double sine = 0.0, cosine = 0.0;
+    for (int n = -rate; n < rate; ++n)
+    {
+        const double phase = step * n;
+        const double y = transformer.process (static_cast<float> (peak * std::sin (phase)));
+        if (n >= 0)
+        {
+            sine += y * std::sin (phase * harmonic);
+            cosine += y * std::cos (phase * harmonic);
+        }
+    }
+    return 20.0 * std::log10 (2.0 * std::hypot (sine, cosine) / (rate * peak));
+}
+}
+
+TEST_CASE ("Transformer compresses bass while preserving quiet signals and treble", "[heat][regression]")
+{
+    for (const int rate : { 44100, 48000, 96000, 192000 })
+    {
+        INFO (rate);
+        CHECK (std::abs (toneDb (rate, 80, 0.001, 1)) < 0.1);
+        CHECK (std::abs (toneDb (rate, 3000, 0.001, 1)) < 0.01);
+        const double bass = toneDb (rate, 80, 0.1, 1);
+        const double treble = toneDb (rate, 3000, 0.1, 1);
+        CHECK (std::abs (bass + 11.0) < 0.5);
+        CHECK (std::abs (treble + 1.2) < 0.25);
+        const double hz = std::floor (rate * 0.1875);
+        CHECK (toneDb (rate, hz, 0.1, 3) - toneDb (rate, hz, 0.1, 1) < -26.0);
+    }
+}
+
+TEST_CASE ("Transformer reset clears the crossover and DC filter", "[heat][regression]")
+{
+    confine::Transformer stage;
+    stage.prepare (48000);
+    for (int i = 0; i < 512; ++i)
+        stage.process (0.25f);
+    stage.reset();
+    CHECK (stage.process (0.0f) == 0.0f);
+    confine::Transformer fresh;
+    fresh.prepare (48000);
+    CHECK (stage.process (0.1f) == fresh.process (0.1f));
+}
+
+TEST_CASE ("Heat progressively extends a quiet decay before self-sustain", "[heat][regression]")
+{
+    double previous = -300.0;
+    for (double amount : { 0.0, 10.0, 25.0, 50.0, 75.0, 90.0, 100.0 })
+    {
+        INFO (amount);
+        const auto out = run ({ { "heat", amount }, { "size", 40.0 }, { "decay", 2.0 },
+                                { "low_decay", 100.0 }, { "high_decay", 100.0 },
+                                { "mod_depth", 0.0 } }, 3.0, 0.1, 0.0001f);
+        const double change = levelDb (out.l, 2.5, 0.4) - levelDb (out.l, 0.5, 0.4);
+        CHECK (out.finite);
+        CHECK (change > previous);
+        if (amount <= 90.0)
+            CHECK (change < -5.0);
+        else
+            CHECK (change > 0.0);
+        previous = change;
+    }
+}

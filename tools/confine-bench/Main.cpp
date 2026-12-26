@@ -149,6 +149,7 @@ struct Scenario
 };
 
 const Scenario kScenarios[] = {
+    { "Heat 75", [] (Values& e) { set (e, "heat", 75.0); }, [] (Values&, double) { return 120.0; } },
     { "defaults", [] (Values&) {}, [] (Values&, double) { return 120.0; } },
     { "everything on, still", everythingOn, [] (Values&, double) { return 120.0; } },
     { "everything moving", everythingOn,

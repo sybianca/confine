@@ -46,8 +46,10 @@ public:
         constexpr double kTwoPi = 6.28318530717958647692;
         pole_ = static_cast<float> (std::exp (-kTwoPi * cornerHz / sampleRate));
         unityScale_ = 0.5f * (1.0f + pole_);
-        input_ = output_ = 0.0f;
+        reset();
     }
+
+    void reset() noexcept { input_ = output_ = 0.0f; }
 
     float process (float x) noexcept
     {

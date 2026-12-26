@@ -15,6 +15,7 @@
 #include "Shelf.h"
 #include "Shimmer.h"
 #include "Swell.h"
+#include "Transformer.h"
 
 namespace confine
 {
@@ -125,7 +126,7 @@ private:
     Ramp swirl_; // 0 = the loop is still, 1 = it takes what is heard moving
     Ramp heat_;  // 0 = the loop is linear
     Shimmer shimmer_;
-    std::array<DcBlocker, kNumLines> heatBlocker_; // on the saturated part: a loop that gains keeps no offset
+    std::array<Transformer, kNumLines> transformers_ {};
     bool heated_ = false;
     std::array<float, kNumLines> boost_ {}, boostGain_ {}, boostHeat_ {}; // gain Heat gives back, per line
     Ramp angle_;
