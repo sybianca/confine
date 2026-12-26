@@ -173,3 +173,55 @@ TEST_CASE ("a frozen shimmering tail holds its level", "[shimmer][freeze]")
                           [] (Engine& e, double t) { e.setParameter ("freeze", t >= 5.0 ? 1.0 : 0.0); });
     CHECK (std::abs (levelDb (out.l, 61.0, 2.0) - levelDb (out.l, 6.0, 2.0)) < 0.5);
 }
+
+TEST_CASE ("Shimmer rejects frequencies that would fold back above the octave limit", "[shimmer][regression]")
+{
+    for (double rate : { 44100.0, 48000.0, 88200.0, 96000.0 })
+    {
+        INFO (rate);
+        const auto power = [rate] (double cyclesPerSample)
+        {
+            confine::Shimmer shimmer;
+            shimmer.prepare (rate, 100.0);
+            double sum = 0.0;
+            constexpr int count = 16384;
+            for (int n = 0; n < 2 * count; ++n)
+            {
+                shimmer.advance (1.0f);
+                const auto x = static_cast<float> (std::sin (6.283185307179586 * cyclesPerSample * n));
+                const float l = shimmer.process (0, x), r = shimmer.process (1, x);
+                if (n >= count)
+                    sum += l * l + r * r;
+            }
+            return sum / count;
+        };
+        CHECK (power (0.125) > 0.1);
+        for (double frequency : { 0.251, 0.3125, 0.45 })
+        {
+            INFO (frequency);
+            CHECK (power (frequency) < 1.0e-6); // at least 60 dB down, including sidebands
+        }
+    }
+}
+
+TEST_CASE ("Shimmer preserves transient energy across adjacent samples at 44.1 kHz", "[shimmer][regression]")
+{
+    // At 44.1 kHz the two heads are an even number of samples apart.
+    // Without band limiting they can both miss the same impulse.
+    const auto energy = [] (int position)
+    {
+        confine::Shimmer shimmer;
+        shimmer.prepare (44100.0, 100.0);
+        double sum = 0.0;
+        for (int n = 0; n < 10000; ++n)
+        {
+            shimmer.advance (1.0f);
+            const float y = shimmer.process (0, n == position ? 1.0f : 0.0f);
+            sum += y * y;
+        }
+        return sum;
+    };
+    const double even = energy (5000), odd = energy (5001);
+    REQUIRE (even > 0.0);
+    CHECK (std::abs (10.0 * std::log10 (odd / even)) < 0.1);
+}

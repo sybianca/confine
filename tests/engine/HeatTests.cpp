@@ -180,3 +180,33 @@ TEST_CASE ("the saturator's tanh stays close to the real one", "[heat]")
     CHECK (bounded);
     CHECK (rising);
 }
+
+TEST_CASE ("Heat still decays on the shortest lines below the sustain threshold", "[heat][regression]")
+{
+    // At 48 kHz the shortest line loops 1200 times a second. A small impulse
+    // keeps the saturator in its linear region, exposing any excess loop gain.
+    for (double heat : { 75.0, 90.0 })
+    {
+        INFO (heat);
+        confine::Network network;
+        network.prepare (kRate, 10.0, { 10.0, 100.0, 0.0, 20.0, 100.0, 100.0,
+                                        0.0, 1.0, 0.0, false, false, 0.0, heat, 0.0 });
+        const auto energy = [&] (int second)
+        {
+            double sum = 0.0;
+            for (int n = 0; n < static_cast<int> (kRate); ++n)
+            {
+                float l, r;
+                network.process (second == 0 && n == 0 ? 0.001f : 0.0f, 0.0f, l, r);
+                sum += l * l + r * r;
+            }
+            return sum;
+        };
+        const double first = energy (0);
+        for (int second = 1; second < 5; ++second)
+            energy (second);
+        const double last = energy (5);
+        REQUIRE (first > 0.0);
+        CHECK (last < 0.63 * first); // at least 2 dB down in 5 s (nominally 5 or 3 dB)
+    }
+}

@@ -33,6 +33,7 @@ public:
             shiftSine_[static_cast<std::size_t> (i)] = static_cast<float> (std::sin (angle));
             shiftCosine_[static_cast<std::size_t> (i)] = static_cast<float> (std::cos (angle));
         }
+        prepareLowPass();
         phase_ = 0.0;
         write_ = 0;
         amount_.reset (static_cast<float> (percent / 100.0));
@@ -69,7 +70,7 @@ public:
         const auto i = static_cast<std::size_t> (channel);
         float* ring = ring_.data() + i * static_cast<std::size_t> (size_);
         // Only the shifted part loses its bottom: a constant or a rumble would pile up.
-        ring[write_] = highPass_[i].process (x);
+        ring[write_] = lowPass (i, highPass_[i].process (x));
         if (! active_)
             return x;
 
@@ -100,6 +101,47 @@ private:
     static constexpr double kChannelOffset = 1.0 / 16.0; // of a window: the two sides do not fade together
     static constexpr double kRampMs = 50.0;
     static constexpr double kHighPassHz = 100.0;
+
+    // Reading twice as fast folds everything above Fs/4. A 63-tap
+    // Blackman-windowed sinc reaches its stop band there. Its 31 samples
+    // of delay affect only the octave. Keep the history warm even at zero.
+    static constexpr double kCutoffCyclesPerSample = 0.20;
+    static constexpr std::size_t kHalf = 31;
+    static constexpr std::size_t kTaps = 2 * kHalf + 1;
+    std::array<float, kHalf + 1> kernel_ {};
+    std::array<std::array<float, 2 * kTaps>, kChannels> history_ {};
+    std::array<std::size_t, kChannels> cursor_ {};
+
+    void prepareLowPass() noexcept
+    {
+        history_ = {};
+        cursor_ = {};
+        double sum = 0.0;
+        for (std::size_t i = 0; i <= kHalf; ++i)
+        {
+            const double x = kPi * static_cast<double> (kHalf - i);
+            const double window = 0.42 + 0.5 * std::cos (x / kHalf) + 0.08 * std::cos (2.0 * x / kHalf);
+            const double sinc = i == kHalf ? 2.0 * kCutoffCyclesPerSample
+                                           : std::sin (2.0 * kCutoffCyclesPerSample * x) / x;
+            kernel_[i] = static_cast<float> (window * sinc);
+            sum += (i == kHalf ? 1.0 : 2.0) * window * sinc;
+        }
+        for (auto& coefficient : kernel_)
+            coefficient /= static_cast<float> (sum);
+    }
+
+    float lowPass (std::size_t channel, float input) noexcept
+    {
+        // Mirror the circular history for contiguous, symmetric reads.
+        auto& pos = cursor_[channel];
+        pos = pos == 0 ? kTaps - 1 : pos - 1;
+        float* samples = history_[channel].data() + pos;
+        samples[0] = samples[kTaps] = input;
+        float result = kernel_[kHalf] * samples[kHalf];
+        for (std::size_t i = 0; i < kHalf; ++i)
+            result += kernel_[i] * (samples[i] + samples[kTaps - 1 - i]);
+        return result;
+    }
 
     std::vector<float> ring_;
     std::array<DcBlocker, kChannels> highPass_;
