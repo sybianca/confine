@@ -48,10 +48,10 @@ void randomise (ConfineProcessor& p, unsigned seed)
 }
 } // namespace
 
-TEST_CASE ("29 parameters with SPEC ids, ranges, defaults and version hints")
+TEST_CASE ("30 parameters with SPEC ids, ranges, defaults and version hints")
 {
     ConfineProcessor p;
-    REQUIRE (p.getParameters().size() == 29);
+    REQUIRE (p.getParameters().size() == 30);
     for (const auto& info : confine::params::kAll)
     {
         CAPTURE (info.id);

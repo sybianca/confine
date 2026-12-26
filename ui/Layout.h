@@ -129,9 +129,10 @@ inline const Rect kSweepRateCell { 664, 572, 156, 36 };
 inline const Rect kResonanceCell { 820, 572, 156, 36 };
 
 inline const Rect kDuckCell { 24, 656, 156, 36 };
-inline const Rect kDuckSourceCell { 180, 656, 156, 36 };
-inline const Rect kDuckThresholdCell { 336, 656, 156, 36 };
-inline const Rect kDuckReleaseCell { 508, 656, 156, 36 };
+inline const Rect kDuckDryCell { 180, 656, 156, 36 };
+inline const Rect kDuckSourceCell { 336, 656, 156, 36 };
+inline const Rect kDuckThresholdCell { 508, 656, 156, 36 };
+inline const Rect kDuckReleaseCell { 664, 656, 156, 36 };
 
 // Source switch, local to its cell
 namespace sourceSwitch

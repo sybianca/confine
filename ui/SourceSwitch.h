@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// "Input | Sidechain": what commands the ducking (CONF-62). Both choices stay visible; greyed while Duck
-// is at 0, but still usable.
+// "Input | Sidechain": what commands the ducking (CONF-62). Both choices stay visible; greyed while both
+// amounts are at 0, but still usable.
 #pragma once
 
 #include <memory>
@@ -12,6 +12,9 @@
 
 namespace confine::ui
 {
+
+// True as soon as one of the two amounts lowers something.
+inline bool isDucking (const ParameterSet& p) noexcept { return p.get (Param::duck) > 0.0 || p.get (Param::duckDry) > 0.0; }
 
 class SourceSwitch final : public Control
 {

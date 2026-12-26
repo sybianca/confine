@@ -338,6 +338,15 @@ Retour du premier essai, le 26 décembre 2026 : retour trop lent, effet à peine
   - Une commande à 50 Hz ne fait pas trembler la baisse au Release minimal
   - Vérification manuelle : écoute
 
+- [x] **CONF-64 Baisser aussi le son direct**
+
+  En tant que musicien, je veux un pompage qui s’entende même à Mix léger.
+  - À Duck dry 0, le son direct est intact au bit près
+  - À 100 % sur les deux, toute la sortie baisse de 24 dB à 0,5 dB près, quel que soit Mix
+  - Bypass rend le son intact ; automation sans clic
+  - Le réglage est dans la fenêtre, nommé « Dry », à côté de « Effect »
+  - Vérification manuelle : écoute du pompage
+
 ## J5 Windows et Linux, au mieux
 
 - [ ] **CONF-50 Windows**

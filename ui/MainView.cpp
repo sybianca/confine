@@ -91,6 +91,7 @@ MainView::MainView (const Context& c)
     knob (Param::sweepRate, Style::small, layout::kSweepRateCell);
     knob (Param::sweepRes, Style::small, layout::kResonanceCell);
     knob (Param::duck, Style::small, layout::kDuckCell);
+    knob (Param::duckDry, Style::small, layout::kDuckDryCell);
     auto source = std::make_unique<SourceSwitch> (context_);
     source->setBounds (layout::kDuckSourceCell);
     addControl (std::move (source));

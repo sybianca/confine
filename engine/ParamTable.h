@@ -45,7 +45,7 @@ inline constexpr std::array<std::string_view, 15> kSyncNames {
 // What commands the ducking (ADR 0019): the input of the track, or the side-chain bus.
 inline constexpr std::array<std::string_view, 2> kDuckSourceNames { "Input", "Sidechain" };
 
-inline constexpr std::array<Info, 29> kAll { {
+inline constexpr std::array<Info, 30> kAll { {
     { "pre_delay",      "Pre-delay",      Kind::Float,  Curve::Cubic,  Format::Milliseconds, 0.0,   2000.0, 40.0 },
     { "pre_delay_sync", "Pre-delay sync", Kind::Choice, Curve::Linear, Format::Sync,         0.0,   14.0,   0.0 },
     { "shape",          "Shape",          Kind::Float,  Curve::Linear, Format::Shape,        -100.0, 100.0, 0.0 },
@@ -72,10 +72,11 @@ inline constexpr std::array<Info, 29> kAll { {
     { "sweep_res",      "Resonance",      Kind::Float,  Curve::Linear, Format::Percent,      0.0,   100.0,  70.0, 3 },
     { "heat",           "Heat",           Kind::Float,  Curve::Linear, Format::Percent,      0.0,   100.0,  0.0,  4 },
     { "shimmer",        "Shimmer",        Kind::Float,  Curve::Linear, Format::Percent,      0.0,   100.0,  0.0,  5 },
-    { "duck",           "Duck",           Kind::Float,  Curve::Linear, Format::Percent,      0.0,   100.0,  0.0,  6 },
+    { "duck",           "Duck effect",    Kind::Float,  Curve::Linear, Format::Percent,      0.0,   100.0,  0.0,  6 },
     { "duck_source",    "Duck source",    Kind::Choice, Curve::Linear, Format::DuckSource,   0.0,   1.0,    0.0,  6 },
     { "duck_threshold", "Threshold",      Kind::Float,  Curve::Linear, Format::Decibels,     -60.0, 0.0,    -18.0, 6 },
     { "duck_release",   "Release",        Kind::Float,  Curve::Log,    Format::Milliseconds, 10.0,  1000.0, 150.0, 6 },
+    { "duck_dry",       "Duck dry",       Kind::Float,  Curve::Linear, Format::Percent,      0.0,   100.0,  0.0,  6 },
 } };
 
 const Info* find (std::string_view id);

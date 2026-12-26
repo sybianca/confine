@@ -22,7 +22,7 @@ enum Order : int
 {
     previousPreset = 1, presetName, nextPreset, undo, redo, slotA, slotB, presetBrowser,
     preDelay, preDelaySync, shape, size, sizeSync, spread, density, decay, freeze, mix,
-    rate, depth, lowDecay, highDecay, lowCut, highCut, width, output, swirl, shimmer, heat, sweep, sweepRate, resonance, duck, duckSource, duckThreshold, duckRelease, resizeHandle
+    rate, depth, lowDecay, highDecay, lowCut, highCut, width, output, swirl, shimmer, heat, sweep, sweepRate, resonance, duck, duckDry, duckSource, duckThreshold, duckRelease, resizeHandle
 };
 } // namespace focus
 

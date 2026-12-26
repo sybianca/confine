@@ -27,7 +27,7 @@ constexpr Expected kSpec[] = {
     { "heat", 0, 100, 0 },
     { "shimmer", 0, 100, 0 },
     { "duck", 0, 100, 0 },            { "duck_source", 0, 1, 0 },       { "duck_threshold", -60, 0, -18 },
-    { "duck_release", 10, 1000, 150 },
+    { "duck_release", 10, 1000, 150 }, { "duck_dry", 0, 100, 0 },
 };
 } // namespace
 

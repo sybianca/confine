@@ -55,6 +55,7 @@ constexpr auto kDuck = indexOf ("duck");
 constexpr auto kDuckSource = indexOf ("duck_source");
 constexpr auto kDuckThreshold = indexOf ("duck_threshold");
 constexpr auto kDuckRelease = indexOf ("duck_release");
+constexpr auto kDuckDry = indexOf ("duck_dry");
 
 // A sync choice of 0 is Off: the knob applies (ADR 0002). A note is kept within the knob's range.
 tempo::Duration syncedDuration (std::size_t knob, double knobMs, double syncChoice, double bpm) noexcept
@@ -81,6 +82,9 @@ float guardTarget (double decay, double freeze, double character) noexcept
 
 bool lowCutOff (double hz) noexcept { return hz < params::kLowCutOffBelowHz; }
 bool highCutOff (double hz) noexcept { return hz > params::kHighCutOffAboveHz; }
+
+// Bypass hands the sound back as it came: nothing is ducked.
+double duckTarget (double percent, double bypass) noexcept { return bypass >= 0.5 ? 0.0 : percent; }
 
 float widthTarget (double percent) noexcept { return static_cast<float> (percent / 100.0); }
 
@@ -184,7 +188,9 @@ void Engine::prepare (double sampleRate, int)
     lowCut_.prepare (Cut::Type::lowCut, sampleRate, lowCutHz, lowCutOff (lowCutHz));
     highCut_.prepare (Cut::Type::highCut, sampleRate, highCutHz, highCutOff (highCutHz));
     sweep_.prepare (sampleRate, std::get<kSweep> (values_), std::get<kSweepRate> (values_), std::get<kSweepRes> (values_));
-    ducker_.prepare (sampleRate, std::get<kDuck> (values_), std::get<kDuckThreshold> (values_), std::get<kDuckRelease> (values_));
+    ducker_.prepare (sampleRate, duckTarget (std::get<kDuck> (values_), std::get<kBypass> (values_)),
+                     duckTarget (std::get<kDuckDry> (values_), std::get<kBypass> (values_)),
+                     std::get<kDuckThreshold> (values_), std::get<kDuckRelease> (values_));
     gateRampLength_ = std::max (1, static_cast<int> (std::lround (kGateRampMs * sampleRate / 1000.0)));
     inputGate_.reset (gateTarget (networkSettings()));
     guard_.reset (guardTarget (std::get<kDecay> (values_), std::get<kFreeze> (values_), std::get<kHeat> (values_) + std::get<kShimmer> (values_)));
@@ -271,7 +277,9 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
         lowCut_.setTarget (lowCutHz, lowCutOff (lowCutHz));
         highCut_.setTarget (highCutHz, highCutOff (highCutHz));
         sweep_.setTargets (std::get<kSweep> (values_), std::get<kSweepRate> (values_), std::get<kSweepRes> (values_));
-        ducker_.setTargets (std::get<kDuck> (values_), std::get<kDuckThreshold> (values_), std::get<kDuckRelease> (values_));
+        ducker_.setTargets (duckTarget (std::get<kDuck> (values_), std::get<kBypass> (values_)),
+                            duckTarget (std::get<kDuckDry> (values_), std::get<kBypass> (values_)),
+                            std::get<kDuckThreshold> (values_), std::get<kDuckRelease> (values_));
         width_.setTarget (widthTarget (std::get<kWidth> (values_)), levelRampLength_);
         wetAmount_.setTarget (wetTarget (std::get<kMix> (values_), std::get<kBypass> (values_)), levelRampLength_);
         outputGain_.setTarget (outputTarget (std::get<kOutput> (values_), std::get<kBypass> (values_)), levelRampLength_);
@@ -291,7 +299,7 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
         float amount = 0.0f;
         float gain = 1.0f;
         // The detector also runs while the effect sleeps, so that it is right on waking.
-        float duck = 1.0f;
+        Ducker::Gains duck;
         if (prepared_)
         {
             float key[2] = { toNetwork (dry[0]), toNetwork (dry[1]) };
@@ -328,18 +336,19 @@ void Engine::process (const float* const* in, int numIn, float* const* out, int 
             if (silent)
                 loudestEffect = std::max ({ loudestEffect, std::abs (wet[0]), std::abs (wet[1]) });
             // After the guard and the sleep watch: it only ever lowers, and the loop does not see it.
-            if (duck != 1.0f)
+            if (duck.effect != 1.0f)
                 for (float& sample : wet)
-                    sample *= duck;
+                    sample *= duck.effect;
             amount = wetAmount_.next();
             gain = outputGain_.next();
         }
         for (int c = 0; c < 2; ++c)
         {
-            // The ends are exact: no arithmetic touches the signal that passes through.
-            float mixed = dry[c] + amount * (wet[c] - dry[c]);
+            // The ends are exact: no arithmetic touches the signal that passes through, unless ducked.
+            const float direct = duck.dry == 1.0f ? dry[c] : dry[c] * duck.dry;
+            float mixed = direct + amount * (wet[c] - direct);
             if (amount <= 0.0f)
-                mixed = dry[c];
+                mixed = direct;
             else if (amount >= 1.0f)
                 mixed = wet[c];
             out[c][n] = gain == 1.0f ? mixed : mixed * gain;

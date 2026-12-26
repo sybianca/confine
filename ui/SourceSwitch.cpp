@@ -30,7 +30,7 @@ SourceSwitch::SourceSwitch (const Context& c) : context_ (c)
 void SourceSwitch::refresh()
 {
     const bool sidechain = isSidechain();
-    const bool dimmed = context_.parameters.get (Param::duck) <= 0.0;
+    const bool dimmed = ! isDucking (context_.parameters);
     if (sidechain == sidechain_ && dimmed == dimmed_)
         return;
     const bool moved = sidechain != sidechain_;

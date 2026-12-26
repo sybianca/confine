@@ -47,6 +47,9 @@ public:
     void process (const float* const* in, int numIn, float* const* out, int numOut, int numSamples,
                   const float* const* side = nullptr, int numSide = 0) noexcept;
 
+    // How far ducking lowered the sound at its deepest since the last call, in dB. Audio thread only.
+    float takeDuckReductionDb() noexcept { return ducker_.takeDeepestDb(); }
+
     // Time the effect takes to die out, for the host: infinite when frozen or at the end of the Decay
     // range, unless a reverse Shape at -100 leaves only the swell to be heard.
     static double tailSeconds (double decay, double preDelayMs, double shape, bool freeze = false, double sizeMs = 0.0,
@@ -70,7 +73,7 @@ private:
     Network network_;
     Sweep sweep_;          // on the effect only
     Cut lowCut_, highCut_; // on the effect only
-    Ducker ducker_;        // on the effect only
+    Ducker ducker_;        // on the effect and on the dry signal
     Ramp inputGate_;       // effect input: 0 while frozen
     Ramp guard_;           // ceiling on the effect: 1 = infinite Decay or Freeze
     Ramp width_;           // of the effect: 0 = mono, 1 = as the network gives it

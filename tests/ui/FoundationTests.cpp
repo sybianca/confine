@@ -84,7 +84,7 @@ TEST_CASE ("control cells stay inside the window and do not overlap")
         layout::kDecayCell, layout::kFreezeCell, layout::kMixCell, layout::kRateCell, layout::kDepthCell,
         layout::kLowDecayCell, layout::kHighDecayCell, layout::kLowCutCell, layout::kHighCutCell,
         layout::kWidthCell, layout::kOutputCell, layout::kSwirlCell, layout::kShimmerCell, layout::kHeatCell,
-        layout::kSweepCell, layout::kSweepRateCell, layout::kResonanceCell, layout::kDuckCell, layout::kDuckSourceCell,
+        layout::kSweepCell, layout::kSweepRateCell, layout::kResonanceCell, layout::kDuckCell, layout::kDuckDryCell, layout::kDuckSourceCell,
         layout::kDuckThresholdCell, layout::kDuckReleaseCell, layout::kPresetBar, layout::kCompareBar, layout::kCurve, layout::kHelpBar };
     const layout::Rect window (0, 0, layout::kWidth, layout::kHeight);
     for (std::size_t i = 0; i < cells.size(); ++i)

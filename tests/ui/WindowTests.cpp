@@ -129,7 +129,7 @@ TEST_CASE ("Window: every component sits at its Layout.h rectangle")
     CHECK (view.getWidth() == layout::kWidth);
     CHECK (view.getHeight() == layout::kHeight);
 
-    const std::array<std::pair<Param, juce::Rectangle<int>>, 28> expected { {
+    const std::array<std::pair<Param, juce::Rectangle<int>>, 29> expected { {
         { Param::preDelay, layout::kPreDelayCell },   { Param::preDelaySync, layout::kPreDelaySync },
         { Param::shape, layout::kShapeCell },         { Param::size, layout::kSizeCell },
         { Param::sizeSync, layout::kSizeSync },       { Param::spread, layout::kSpreadCell },
@@ -142,7 +142,8 @@ TEST_CASE ("Window: every component sits at its Layout.h rectangle")
         { Param::swirl, layout::kSwirlCell },         { Param::shimmer, layout::kShimmerCell },
         { Param::heat, layout::kHeatCell },           { Param::sweep, layout::kSweepCell },
         { Param::sweepRate, layout::kSweepRateCell }, { Param::sweepRes, layout::kResonanceCell },
-        { Param::duck, layout::kDuckCell },           { Param::duckSource, layout::kDuckSourceCell },
+        { Param::duck, layout::kDuckCell },           { Param::duckDry, layout::kDuckDryCell },
+        { Param::duckSource, layout::kDuckSourceCell },
         { Param::duckThreshold, layout::kDuckThresholdCell }, { Param::duckRelease, layout::kDuckReleaseCell },
     } };
     for (const auto& [param, bounds] : expected)
@@ -219,7 +220,7 @@ TEST_CASE ("Window: controls and help bar draw where the mockup does, within 2 p
     for (const auto& cell : { layout::kRateCell, layout::kDepthCell, layout::kLowDecayCell, layout::kHighDecayCell,
                               layout::kLowCutCell, layout::kHighCutCell, layout::kWidthCell, layout::kOutputCell,
                               layout::kSwirlCell, layout::kShimmerCell, layout::kHeatCell, layout::kSweepCell,
-                              layout::kSweepRateCell, layout::kResonanceCell, layout::kDuckCell, layout::kDuckSourceCell,
+                              layout::kSweepRateCell, layout::kResonanceCell, layout::kDuckCell, layout::kDuckDryCell, layout::kDuckSourceCell,
                               layout::kDuckThresholdCell, layout::kDuckReleaseCell })
         checkSameInk (window, reference, cell.expanded (0, 2), "small knob");
     checkSameInk (window, reference, layout::kPreDelaySync.expanded (3, 2), "Pre-delay sync");
@@ -435,7 +436,7 @@ TEST_CASE ("Editor: keyboard order follows the reading order up to the handle")
     CHECK (child<PresetBar> (*view)->getExplicitFocusOrder() == focus::previousPreset);
     CHECK (child<CompareBar> (*view)->getExplicitFocusOrder() == focus::undo);
     CHECK (child<PresetBrowser> (*view)->getExplicitFocusOrder() == focus::presetBrowser);
-    const std::array<std::pair<Param, int>, 28> order { {
+    const std::array<std::pair<Param, int>, 29> order { {
         { Param::preDelay, focus::preDelay },   { Param::preDelaySync, focus::preDelaySync },
         { Param::shape, focus::shape },         { Param::size, focus::size },
         { Param::sizeSync, focus::sizeSync },   { Param::spread, focus::spread },
@@ -448,7 +449,8 @@ TEST_CASE ("Editor: keyboard order follows the reading order up to the handle")
         { Param::swirl, focus::swirl },         { Param::shimmer, focus::shimmer },
         { Param::heat, focus::heat },           { Param::sweep, focus::sweep },
         { Param::sweepRate, focus::sweepRate }, { Param::sweepRes, focus::resonance },
-        { Param::duck, focus::duck },           { Param::duckSource, focus::duckSource },
+        { Param::duck, focus::duck },           { Param::duckDry, focus::duckDry },
+        { Param::duckSource, focus::duckSource },
         { Param::duckThreshold, focus::duckThreshold }, { Param::duckRelease, focus::duckRelease },
     } };
     for (const auto& [param, expected] : order)

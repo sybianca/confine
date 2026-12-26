@@ -186,6 +186,7 @@ int focusOrderOf (Param param) noexcept
         case Param::sweepRate:    return focus::sweepRate;
         case Param::sweepRes:     return focus::resonance;
         case Param::duck:         return focus::duck;
+        case Param::duckDry:      return focus::duckDry;
         case Param::duckSource:   return focus::duckSource;
         case Param::duckThreshold: return focus::duckThreshold;
         case Param::duckRelease:  return focus::duckRelease;

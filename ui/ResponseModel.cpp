@@ -92,6 +92,7 @@ Render renderImpulse (const Model& m, double seconds)
     set (Param::heat, 0.0);
     set (Param::shimmer, 0.0);
     set (Param::duck, 0.0); // the impulse would duck its own tail (ADR 0019)
+    set (Param::duckDry, 0.0);
     set (Param::mix, infoOf (Param::mix).max);
     engine->prepare (size.rate, kRenderBlockSize);
 

@@ -21,7 +21,7 @@ JUCE 9 porte le projet, et CLAP passe par une extension tierce, car JUCE 9.0.7 n
 
 ## Périmètre
 
-La V1 tient en un moteur, 29 paramètres et une fenêtre. Tout le reste attend que ce moteur sonne bien.
+La V1 tient en un moteur, 30 paramètres et une fenêtre. Tout le reste attend que ce moteur sonne bien.
 
 **Dans la V1**
 
@@ -29,7 +29,7 @@ La V1 tient en un moteur, 29 paramètres et une fenêtre. Tout le reste attend q
 - Moteur unique couvrant écho, grappes d’échos, réverbération dense, montée inversée et gel
 - Synchronisation au tempo du pré-délai et de la taille
 - Presets d’usine et utilisateur, comparaison A/B, annulation
-- Ducking de l’effet, commandé par l’entrée ou par un side-chain ([ADR 0019](adr/0019-ducking.md))
+- Ducking de l’effet et, au choix, du son direct, commandé par l’entrée ou par un side-chain ([ADR 0019](adr/0019-ducking.md))
 - Interface vectorielle redimensionnable de 75 à 200 %
 
 **Hors V1**
@@ -56,7 +56,7 @@ flowchart LR
   IN -- "son direct" --> MX
 ```
 
-Le son direct contourne l’effet. À Shape négatif, la montée rejoint la sortie juste après la diffusion, en proportion du réglage.
+Le son direct contourne l’effet (seul le ducking peut le baisser). À Shape négatif, la montée rejoint la sortie juste après la diffusion, en proportion du réglage.
 
 ### Règles de calcul
 
@@ -77,7 +77,7 @@ Le son direct contourne l’effet. À Shape négatif, la montée rejoint la sort
 
 14. **Shimmer.** Dans chaque ligne, une part du signal remonte d’une octave. Le mélange garde la puissance de la ligne ; il est borné, et le garde-fou de l’effet est actif dès que Shimmer dépasse 0. Les échos montant vers l’aigu, la traîne s’éteint plus vite quand High decay est bas ([ADR 0017](adr/0017-caractere.md)).
 
-15. **Ducking.** L’effet seul baisse, après le garde-fou, quand le signal de commande (entrée ou side-chain) dépasse Threshold : de 0 au seuil à `Duck × 24 dB` 6 dB au-dessus. Attaque de 10 ms ; Release est le temps de retour d’une baisse complète. La boucle et le son direct ne changent pas ([ADR 0019](adr/0019-ducking.md)).
+15. **Ducking.** L’effet (après le garde-fou) et le son direct baissent, chacun de son réglage, quand le signal de commande (entrée ou side-chain) dépasse Threshold : de 0 au seuil à `réglage × 24 dB` 6 dB au-dessus. Attaque de 10 ms ; Release est le temps de retour d’une baisse complète. La boucle ne change pas, le son direct non plus tant que Duck dry est à 0 ([ADR 0019](adr/0019-ducking.md)).
 
 ### Ce que le prototype a montré
 
@@ -122,13 +122,14 @@ Chaque réglage affiche une valeur physique quand elle existe. Les identifiants 
 | Resonance | `sweep_res` | 0 à 100 % | 70 % | Acuité du filtre |
 | Heat | `heat` | 0 à 100 % | 0 % | La traîne sature, puis s’auto-entretient |
 | Shimmer | `shimmer` | 0 à 100 % | 0 % | La traîne monte d’octave en octave |
-| Duck | `duck` | 0 à 100 % | 0 % | L’effet s’écarte quand le signal joue |
+| Duck effect | `duck` | 0 à 100 % | 0 % | L’effet s’écarte quand le signal joue |
+| Duck dry | `duck_dry` | 0 à 100 % | 0 % | Le son direct s’écarte aussi |
 | Duck source | `duck_source` | Input, Sidechain | Input | Qui commande le ducking |
 | Threshold | `duck_threshold` | −60 à 0 dB | −18 dB | Niveau à partir duquel l’effet baisse |
 | Release | `duck_release` | 10 à 1000 ms, log | 150 ms | Temps de retour de l’effet |
 
 - **Synchronisation.** Si la note dépasse 2 s au tempo courant, sa durée est divisée par deux jusqu’à tenir. Pour Size, une note sous 10 ms est doublée jusqu’à tenir. Sans tempo fourni par l’hôte, ou s’il se perd, 120 BPM s’applique. Un changement fond en 50 ms. L’interface affiche la durée réelle ([ADR 0015](adr/0015-calage-au-tempo.md)).
-- **Version des paramètres.** Les 19 premiers identifiants portent un `versionHint` de 1, `swirl` de 2, les trois du balayage de 3, `heat` de 4, `shimmer` de 5, les quatre du ducking de 6. Tout ajout ultérieur prend le numéro suivant, ce qu’exigent les hôtes AU.
+- **Version des paramètres.** Les 19 premiers identifiants portent un `versionHint` de 1, `swirl` de 2, les trois du balayage de 3, `heat` de 4, `shimmer` de 5, les cinq du ducking de 6. Tout ajout ultérieur prend le numéro suivant, ce qu’exigent les hôtes AU.
 - **Effets de caractère.** À leur valeur par défaut, 0, le rendu est identique au bit près à celui d’un moteur qui ne les aurait pas. Decay, Low et High decay et Depth ne sont exacts qu’à 0 ([ADR 0017](adr/0017-caractere.md)).
 - **Verrou de Mix.** Cliquer sur le nom verrouille la valeur pendant le parcours des presets. C’est un état d’interface, pas un paramètre.
 

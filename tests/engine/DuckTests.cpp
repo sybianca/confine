@@ -157,6 +157,34 @@ TEST_CASE ("with Input the track ducks its own effect, and the dry signal is unt
     CHECK (dryPlain.l == dryDucked.l);
 }
 
+TEST_CASE ("Duck dry lowers the dry signal by its own amount, at any Mix", "[duck]")
+{
+    const Signal key = tone (100.0, kLoud, 0.5, 2.0), in = tone (500.0, 0.25f);
+    for (const double mix : { 0.0, 35.0, 100.0 })
+    {
+        CAPTURE (mix);
+        const Settings base { { "mix", mix }, { "duck_source", 1.0 } };
+        auto both = base;
+        both.insert (both.end(), { { "duck", 100.0 }, { "duck_dry", 100.0 } });
+        const auto plain = render (base, 2.0, in, &key), out = render (both, 2.0, in, &key);
+        CHECK (gainDb (out, plain, 1.5, 0.2) == Catch::Approx (-24.0).margin (0.5));
+    }
+    // Alone, and half way: the effect does not move.
+    const auto dry = render ({ { "mix", 0.0 } }, 2.0, in, &key);
+    const auto half = render ({ { "mix", 0.0 }, { "duck_source", 1.0 }, { "duck_dry", 50.0 } }, 2.0, in, &key);
+    CHECK (gainDb (half, dry, 1.5, 0.2) == Catch::Approx (-12.0).margin (0.5));
+    const auto wet = render ({}, 2.0, in, &key);
+    CHECK (render ({ { "duck_source", 1.0 }, { "duck_dry", 100.0 } }, 2.0, in, &key).l == wet.l); // Mix 100
+}
+
+TEST_CASE ("Bypass hands the sound back untouched whatever Duck dry says", "[duck]")
+{
+    const Signal key = tone (100.0, kLoud), in = tone (500.0, 0.25f);
+    const auto dry = render ({ { "mix", 0.0 } }, 1.0, in, &key);
+    const auto out = render ({ { "bypass", 1.0 }, { "duck_source", 1.0 }, { "duck", 100.0 }, { "duck_dry", 100.0 } }, 1.0, in, &key);
+    CHECK (out.l == dry.l);
+}
+
 TEST_CASE ("Sidechain with nothing connected lowers nothing", "[duck]")
 {
     const Signal in = tone (500.0, kLoud, 0.0, 0.5);
@@ -186,11 +214,15 @@ TEST_CASE ("automating Duck source and Threshold while ducking does not click", 
     const Settings on { { "duck", 100.0 }, { "duck_source", 1.0 }, { "decay", 0.6 } };
     const double steady = std::max (worst (render ({ { "decay", 0.6 } }, 3.0, in, &key).l), worst (render (on, 3.0, in, &key).l));
     for (const auto& [id, low, high] : { std::tuple { "duck_source", 0.0, 1.0 }, std::tuple { "duck_threshold", -60.0, 0.0 },
-                                         std::tuple { "duck", 0.0, 100.0 } })
+                                         std::tuple { "duck", 0.0, 100.0 }, std::tuple { "duck_dry", 0.0, 100.0 } })
     {
         CAPTURE (id);
         const Change jumps = [name = id, from = low, to = high] (Engine& e, double t)
         { e.setParameter (name, static_cast<int> (t * 8.0) % 2 == 0 ? from : to); };
-        CHECK (worst (render (on, 3.0, in, &key, jumps).l) < 1.5 * steady + 1.0e-4);
+        // Duck dry only shows where the dry signal does.
+        auto heard = on;
+        if (std::string_view (id) == "duck_dry")
+            heard.push_back ({ "mix", 50.0 });
+        CHECK (worst (render (heard, 3.0, in, &key, jumps).l) < 1.5 * steady + 1.0e-4);
     }
 }

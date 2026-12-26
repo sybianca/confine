@@ -23,14 +23,14 @@ enum class Param : std::size_t
 {
     preDelay, preDelaySync, shape, size, sizeSync, spread, density, decay, freeze, modRate,
     modDepth, lowDecay, highDecay, lowCut, highCut, width, mix, output, bypass,
-    swirl, sweep, sweepRate, sweepRes, heat, shimmer, duck, duckSource, duckThreshold, duckRelease
+    swirl, sweep, sweepRate, sweepRes, heat, shimmer, duck, duckSource, duckThreshold, duckRelease, duckDry
 };
 
 inline constexpr std::size_t kNumParams = params::kAll.size();
 constexpr std::size_t indexOf (Param p) noexcept { return static_cast<std::size_t> (p); }
 constexpr const params::Info& infoOf (Param p) noexcept { return params::kAll[indexOf (p)]; }
 
-static_assert (indexOf (Param::duckRelease) + 1 == kNumParams);
+static_assert (indexOf (Param::duckDry) + 1 == kNumParams);
 static_assert (infoOf (Param::shimmer).id == "shimmer");
 static_assert (infoOf (Param::preDelaySync).id == "pre_delay_sync");
 static_assert (infoOf (Param::sizeSync).id == "size_sync");

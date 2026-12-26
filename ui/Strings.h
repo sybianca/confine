@@ -21,19 +21,21 @@ inline constexpr const char* kSweepAmountLabel = "Amount";
 inline constexpr const char* kSweepRateLabel = "Rate";
 
 inline constexpr std::array<const char*, 1> kDuckGroupNames { "Ducking" };
-// Under the "Ducking" title. Hosts and screen readers keep "Duck source".
+// Under the "Ducking" title. Hosts and screen readers keep the full names.
+inline constexpr const char* kDuckEffectLabel = "Effect";
+inline constexpr const char* kDuckDryLabel = "Dry";
 inline constexpr const char* kDuckSourceLabel = "Source";
 
 // Indexed as params::kAll (the names are those of the table, checked by a test)
-inline constexpr std::array<const char*, 29> kParamNames {
+inline constexpr std::array<const char*, 30> kParamNames {
     "Pre-delay", "Pre-delay sync", "Shape", "Size", "Size sync", "Spread", "Density", "Decay", "Freeze", "Rate",
     "Depth", "Low decay", "High decay", "Low cut", "High cut", "Width", "Mix", "Output", "Bypass",
     "Swirl", "Sweep", "Sweep rate", "Resonance", "Heat", "Shimmer",
-    "Duck", "Duck source", "Threshold", "Release"
+    "Duck effect", "Duck source", "Threshold", "Release", "Duck dry"
 };
 
 // Help bar sentence, indexed as params::kAll. Bypass has no control in the window.
-inline constexpr std::array<const char*, 29> kParamHelp {
+inline constexpr std::array<const char*, 30> kParamHelp {
     "Silence between your sound and the start of the effect.",
     "Locks Pre-delay to a note value at the host tempo.",
     "Left: swells, then stops. Centre: starts at once and fades. Right: swells, then fades.",
@@ -59,10 +61,11 @@ inline constexpr std::array<const char*, 29> kParamHelp {
     "How sharp the Sweep is. High values whistle.",
     "Saturates the echoes. High up, the tail feeds itself and may never stop.",
     "Sends the echoes an octave higher, again and again.",
-    "Lowers the effect while the control signal plays. Your dry sound is untouched.",
+    "Lowers the effect while the control signal plays.",
     "What commands Duck: this track, or the side-chain input.",
-    "Level above which the effect steps back.",
-    "Time the effect takes to come back."
+    "Level above which the sound steps back.",
+    "Time the sound takes to come back.",
+    "Lowers your dry sound too, for a pumping feel. 0 % leaves it untouched."
 };
 inline constexpr const char* kDefaultHelp = "Point at a control to see what it does. Double-click resets it, Shift makes fine moves.";
 
