@@ -74,8 +74,8 @@ inline constexpr std::array<Info, 29> kAll { {
     { "shimmer",        "Shimmer",        Kind::Float,  Curve::Linear, Format::Percent,      0.0,   100.0,  0.0,  5 },
     { "duck",           "Duck",           Kind::Float,  Curve::Linear, Format::Percent,      0.0,   100.0,  0.0,  6 },
     { "duck_source",    "Duck source",    Kind::Choice, Curve::Linear, Format::DuckSource,   0.0,   1.0,    0.0,  6 },
-    { "duck_threshold", "Threshold",      Kind::Float,  Curve::Linear, Format::Decibels,     -60.0, 0.0,    -30.0, 6 },
-    { "duck_release",   "Release",        Kind::Float,  Curve::Log,    Format::Milliseconds, 50.0,  2000.0, 300.0, 6 },
+    { "duck_threshold", "Threshold",      Kind::Float,  Curve::Linear, Format::Decibels,     -60.0, 0.0,    -18.0, 6 },
+    { "duck_release",   "Release",        Kind::Float,  Curve::Log,    Format::Milliseconds, 10.0,  1000.0, 150.0, 6 },
 } };
 
 const Info* find (std::string_view id);

@@ -16,7 +16,7 @@ class Ducker
 public:
     static constexpr double kRangeDb = 24.0;       // reduction at Duck 100 %
     static constexpr double kAttackMs = 10.0;      // time to the full reduction
-    static constexpr double kDetectorWindowMs = 10.0; // peaks are held for one to two of these
+    static constexpr double kDetectorWindowMs = 7.0; // peaks are held for one to two of these
 
     void prepare (double sampleRate, double amountPercent, double thresholdDb, double releaseMs) noexcept
     {

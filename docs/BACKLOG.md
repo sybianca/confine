@@ -328,6 +328,16 @@ Demandé le 26 décembre 2026 ([ADR 0019](adr/0019-ducking.md)).
   - Nom, aide, clavier et lecteur d’écran comme les autres réglages
   - Vérification manuelle : aspect, survol, clavier et VoiceOver dans Live et Reaper
 
+Retour du premier essai, le 26 décembre 2026 : retour trop lent, effet à peine audible à Mix léger.
+
+- [x] **CONF-63 Revenir plus vite**
+
+  En tant que musicien, je veux que l’effet remonte entre deux coups de kick.
+  - Release de 10 à 1000 ms, 150 ms par défaut ; Threshold à −18 dB par défaut
+  - Retour complet en Release, à 10 % et 20 ms près, dès 10 ms
+  - Une commande à 50 Hz ne fait pas trembler la baisse au Release minimal
+  - Vérification manuelle : écoute
+
 ## J5 Windows et Linux, au mieux
 
 - [ ] **CONF-50 Windows**

@@ -92,7 +92,7 @@ TEST_CASE ("at Duck 0 the render is bit-identical whatever the other ducking set
 {
     const Signal key = tone (100.0, 1.0f);
     const auto plain = render ({ { "mix", 40.0 } }, 1.0, kBurst);
-    const auto other = render ({ { "mix", 40.0 }, { "duck_source", 1.0 }, { "duck_threshold", -60.0 }, { "duck_release", 2000.0 } },
+    const auto other = render ({ { "mix", 40.0 }, { "duck_source", 1.0 }, { "duck_threshold", -60.0 }, { "duck_release", 1000.0 } },
                                1.0, kBurst, &key);
     CHECK (plain.l == other.l);
     CHECK (plain.r == other.r);
@@ -123,15 +123,26 @@ TEST_CASE ("the reduction is full within 15 ms and gone after Release", "[duck]"
 {
     const Signal key = tone (1000.0, kLoud, 1.0, 1.5);
     const auto plain = render ({}, 4.5, kBurst);
-    for (const double release : { 50.0, 300.0, 2000.0 })
+    for (const double release : { 10.0, 150.0, 1000.0 })
     {
         CAPTURE (release);
         const auto out = render ({ { "duck", 100.0 }, { "duck_source", 1.0 }, { "duck_release", release } }, 4.5, kBurst, &key);
         CHECK (gainDb (out, plain, 1.015, 0.005) == Catch::Approx (-24.0).margin (0.5));
         const double seconds = release / 1000.0;
-        CHECK (gainDb (out, plain, 1.5 + 0.5 * seconds, 0.002) < -8.0);
+        if (release > 10.0) // shorter than the hold of the detector
+            CHECK (gainDb (out, plain, 1.5 + 0.5 * seconds, 0.002) < -8.0);
         CHECK (gainDb (out, plain, 1.5 + 1.1 * seconds + 0.02, 0.01) == Catch::Approx (0.0).margin (0.01));
     }
+}
+
+// The shortest Release must not turn the period of a low note into a tremolo.
+TEST_CASE ("a 50 Hz side-chain ducks steadily at the shortest Release", "[duck]")
+{
+    const Signal key = tone (50.0, kLoud, 0.5, 2.0);
+    const auto plain = render ({}, 2.0, kBurst);
+    const auto out = render ({ { "duck", 100.0 }, { "duck_source", 1.0 }, { "duck_release", 10.0 } }, 2.0, kBurst, &key);
+    for (double at = 1.0; at < 1.5; at += 0.0025)
+        CHECK (gainDb (out, plain, at, 0.0025) == Catch::Approx (-24.0).margin (0.5));
 }
 
 TEST_CASE ("with Input the track ducks its own effect, and the dry signal is untouched", "[duck]")

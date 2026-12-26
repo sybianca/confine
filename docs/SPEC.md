@@ -124,8 +124,8 @@ Chaque réglage affiche une valeur physique quand elle existe. Les identifiants 
 | Shimmer | `shimmer` | 0 à 100 % | 0 % | La traîne monte d’octave en octave |
 | Duck | `duck` | 0 à 100 % | 0 % | L’effet s’écarte quand le signal joue |
 | Duck source | `duck_source` | Input, Sidechain | Input | Qui commande le ducking |
-| Threshold | `duck_threshold` | −60 à 0 dB | −30 dB | Niveau à partir duquel l’effet baisse |
-| Release | `duck_release` | 50 à 2000 ms, log | 300 ms | Temps de retour de l’effet |
+| Threshold | `duck_threshold` | −60 à 0 dB | −18 dB | Niveau à partir duquel l’effet baisse |
+| Release | `duck_release` | 10 à 1000 ms, log | 150 ms | Temps de retour de l’effet |
 
 - **Synchronisation.** Si la note dépasse 2 s au tempo courant, sa durée est divisée par deux jusqu’à tenir. Pour Size, une note sous 10 ms est doublée jusqu’à tenir. Sans tempo fourni par l’hôte, ou s’il se perd, 120 BPM s’applique. Un changement fond en 50 ms. L’interface affiche la durée réelle ([ADR 0015](adr/0015-calage-au-tempo.md)).
 - **Version des paramètres.** Les 19 premiers identifiants portent un `versionHint` de 1, `swirl` de 2, les trois du balayage de 3, `heat` de 4, `shimmer` de 5, les quatre du ducking de 6. Tout ajout ultérieur prend le numéro suivant, ce qu’exigent les hôtes AU.

@@ -26,8 +26,8 @@ constexpr Expected kSpec[] = {
     { "sweep", 0, 100, 0 },           { "sweep_rate", 0.01, 10, 0.25 }, { "sweep_res", 0, 100, 70 },
     { "heat", 0, 100, 0 },
     { "shimmer", 0, 100, 0 },
-    { "duck", 0, 100, 0 },            { "duck_source", 0, 1, 0 },       { "duck_threshold", -60, 0, -30 },
-    { "duck_release", 50, 2000, 300 },
+    { "duck", 0, 100, 0 },            { "duck_source", 0, 1, 0 },       { "duck_threshold", -60, 0, -18 },
+    { "duck_release", 10, 1000, 150 },
 };
 } // namespace
 
