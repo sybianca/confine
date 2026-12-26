@@ -101,6 +101,14 @@ Small signals gain up to 2.6 dB per pass, and large ones are held back. When tha
 
 $$f = 700 \cdot 2^{\,2.3 \sin \varphi}\ \text{Hz}, \qquad Q = 0.7 \cdot \left( \frac{27}{0.7} \right)^{\text{Resonance}}$$
 
+## Ducking
+
+The effect alone steps back while a control signal plays: the input of the track, or the side-chain bus ([ADR 0019](adr/0019-ducking.md)). The detector holds the louder of the two channels' peaks for 10 to 20 ms. With level $L$ and threshold $T$ (both as amplitudes), the reduction aims at
+
+$$r = \min\left(1, \max\left(0, \frac{L - T}{T}\right)\right)$$
+
+which is nothing at the threshold and everything 6 dB above it. $r$ rises in 10 ms and falls from 1 to 0 in Release; the gain of the effect is $-24 \cdot \mathrm{Duck} \cdot r$ dB, smoothed with a 1.5 ms time constant. It comes after the ceiling and before Mix, so neither the loop nor the dry signal knows about it. Source: `engine/Ducker.h`.
+
 ## Tempo sync
 
 A synced Pre-delay or Size takes the duration of a note value at the host tempo, halved until it is 2 s or less. A synced Size under 10 ms is doubled. Without a host tempo, 120 BPM applies.

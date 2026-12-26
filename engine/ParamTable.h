@@ -22,7 +22,7 @@ inline constexpr double kShapeDirectBelow = 2.0;
 
 enum class Kind { Float, Choice, Toggle };
 enum class Curve { Linear, Log, Cubic };
-enum class Format { Milliseconds, Shape, Percent, Decay, Hertz, Cents, LowCut, HighCut, Decibels, Sync, Toggle };
+enum class Format { Milliseconds, Shape, Percent, Decay, Hertz, Cents, LowCut, HighCut, Decibels, Sync, Toggle, DuckSource };
 
 struct Info
 {
@@ -42,7 +42,10 @@ inline constexpr std::array<std::string_view, 15> kSyncNames {
     "Off", "1/64", "1/64.", "1/32", "1/32.", "1/16", "1/16.", "1/8", "1/8.", "1/4", "1/4.", "1/2", "1/2.", "1/1", "1/1."
 };
 
-inline constexpr std::array<Info, 25> kAll { {
+// What commands the ducking (ADR 0019): the input of the track, or the side-chain bus.
+inline constexpr std::array<std::string_view, 2> kDuckSourceNames { "Input", "Sidechain" };
+
+inline constexpr std::array<Info, 29> kAll { {
     { "pre_delay",      "Pre-delay",      Kind::Float,  Curve::Cubic,  Format::Milliseconds, 0.0,   2000.0, 40.0 },
     { "pre_delay_sync", "Pre-delay sync", Kind::Choice, Curve::Linear, Format::Sync,         0.0,   14.0,   0.0 },
     { "shape",          "Shape",          Kind::Float,  Curve::Linear, Format::Shape,        -100.0, 100.0, 0.0 },
@@ -69,6 +72,10 @@ inline constexpr std::array<Info, 25> kAll { {
     { "sweep_res",      "Resonance",      Kind::Float,  Curve::Linear, Format::Percent,      0.0,   100.0,  70.0, 3 },
     { "heat",           "Heat",           Kind::Float,  Curve::Linear, Format::Percent,      0.0,   100.0,  0.0,  4 },
     { "shimmer",        "Shimmer",        Kind::Float,  Curve::Linear, Format::Percent,      0.0,   100.0,  0.0,  5 },
+    { "duck",           "Duck",           Kind::Float,  Curve::Linear, Format::Percent,      0.0,   100.0,  0.0,  6 },
+    { "duck_source",    "Duck source",    Kind::Choice, Curve::Linear, Format::DuckSource,   0.0,   1.0,    0.0,  6 },
+    { "duck_threshold", "Threshold",      Kind::Float,  Curve::Linear, Format::Decibels,     -60.0, 0.0,    -30.0, 6 },
+    { "duck_release",   "Release",        Kind::Float,  Curve::Log,    Format::Milliseconds, 50.0,  2000.0, 300.0, 6 },
 } };
 
 const Info* find (std::string_view id);

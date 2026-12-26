@@ -534,7 +534,9 @@ TEST_CASE ("the focus order is the reading order, one place per control")
         Param::lowDecay, Param::highDecay, Param::lowCut, Param::highCut, Param::width, Param::output,
         Param::swirl, Param::shimmer, Param::heat, Param::sweep, Param::sweepRate, Param::sweepRes
     };
-    REQUIRE (reading.size() == kNumParams - 1); // no control for Bypass
+    // No control for Bypass, nor yet for the ducking settings (CONF-62 puts them in the window).
+    const std::vector<Param> hidden { Param::bypass, Param::duck, Param::duckSource, Param::duckThreshold, Param::duckRelease };
+    REQUIRE (reading.size() + hidden.size() == kNumParams);
     int previous = ui::focus::presetBrowser;
     for (const auto p : reading)
     {
@@ -543,7 +545,8 @@ TEST_CASE ("the focus order is the reading order, one place per control")
         previous = ui::focusOrderOf (p);
     }
     CHECK (previous < ui::focus::resizeHandle);
-    CHECK (ui::focusOrderOf (Param::bypass) == 0);
+    for (const auto p : hidden)
+        CHECK (ui::focusOrderOf (p) == 0);
 }
 
 TEST_CASE ("the spoken value carries its unit, and the note of a synced time")

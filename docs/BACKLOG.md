@@ -296,6 +296,37 @@ Retenu à l’écoute de maquettes le 24 décembre 2026 ([ADR 0017](adr/0017-car
   - Variantes d’interface choisies à l’œil avant de coder
   - Nom, aide, clavier et lecteur d’écran comme les autres réglages
 
+## J4 ter Ducking
+
+Demandé le 26 décembre 2026 ([ADR 0019](adr/0019-ducking.md)).
+
+- [x] **CONF-60 Baisser l’effet (moteur)**
+
+  En tant que mixeur, je veux que la traîne s’écarte quand le son joue, puis remonte.
+  - À Duck 0, rendu identique au bit près
+  - À 100 %, l’effet baisse de 24 dB à 0,5 dB près, 6 dB au-dessus du seuil ; sous le seuil, il ne change pas
+  - Le son direct n’est jamais touché
+  - Retour complet en Release, à 10 % et 20 ms près ; baisse complète en moins de 15 ms
+  - La commande vient de l’entrée ou du side-chain ; un side-chain absent ne baisse rien
+  - Automation de Duck, Source et Threshold sans clic
+  - Les quatre paramètres sont automatisables et sauvegardés ; une ancienne session garde Duck à 0
+  - Vérification manuelle : écoute du dosage
+
+- [ ] **CONF-61 Brancher un side-chain**
+
+  En tant que musicien, je veux que le kick creuse ma nappe.
+  - Bus side-chain mono ou stéréo, facultatif, désactivé par défaut
+  - Entrée principale mono avec side-chain : les deux ne se mélangent jamais
+  - Ni allocation ni verrou dans `processBlock` avec le side-chain
+  - `auval`, pluginval et clap-validator passent
+  - Vérification manuelle : routage dans Live (VST3, AU) et Reaper (VST3, AU, CLAP)
+
+- [ ] **CONF-62 Placer le ducking dans la fenêtre**
+
+  En tant que musicien, je veux doser le ducking sans passer par l’hôte.
+  - Variantes d’interface choisies à l’œil avant de coder
+  - Nom, aide, clavier et lecteur d’écran comme les autres réglages
+
 ## J5 Windows et Linux, au mieux
 
 - [ ] **CONF-50 Windows**
@@ -320,7 +351,6 @@ Retenu à l’écoute de maquettes le 24 décembre 2026 ([ADR 0017](adr/0017-car
 
 - Structures de boucle supplémentaires, choisies par un sélecteur
 - Shimmer : transposition dans la boucle
-- Ducking : l’effet s’efface quand l’entrée joue
 - Poignées déplaçables directement sur la courbe
 - Interface en français
 - Modulation CLAP par note ou non destructive, si l’hôte la propose
