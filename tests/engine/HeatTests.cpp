@@ -82,7 +82,7 @@ TEST_CASE ("with enough Heat the tail sustains itself", "[heat]")
     CHECK (std::abs (levelDb (hot.l, 28.0, 2.0) - levelDb (hot.l, 18.0, 2.0)) < 3.0); // it settles
 }
 
-TEST_CASE ("most of the Heat range still dies away", "[heat]")
+TEST_CASE ("most of the Heat range still dies away", "[heat][slow]")
 {
     const auto cold = run ({}, 30.0, 0.5, 0.25f);
     for (const double amount : { 25.0, 50.0, 75.0 })
@@ -105,7 +105,7 @@ TEST_CASE ("Heat sustains from the same point at any Size", "[heat]")
     }
 }
 
-TEST_CASE ("an endless tail does not fade under Heat", "[heat]")
+TEST_CASE ("an endless tail does not fade under Heat", "[heat][slow]")
 {
     // With nothing taken by Decay there is no share to give back: the saturator alone would wear the tail down.
     for (const double amount : { 30.0, 70.0, 100.0 })

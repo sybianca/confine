@@ -162,7 +162,7 @@ TEST_CASE ("the dry signal is never filtered")
     CHECK_FALSE (identical (wet, render (kWet, in))); // the cuts do something
 }
 
-TEST_CASE ("cuts are 3 dB down at their frequency, 12 dB per octave beyond, flat three octaves away")
+TEST_CASE ("cuts are 3 dB down at their frequency, 12 dB per octave beyond, flat three octaves away", "[slow]")
 {
     struct Case { const char* id; double corner, octaveBeyond, passband; };
     const Case cases[] = {

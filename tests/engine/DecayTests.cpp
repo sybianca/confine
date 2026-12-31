@@ -101,7 +101,7 @@ void forEachEcho (double densityPercent, Check&& check)
 }
 } // namespace
 
-TEST_CASE ("Decay lasts what it says at 48 kHz", "[decay]")
+TEST_CASE ("Decay lasts what it says at 48 kHz", "[decay][slow]")
 {
     for (const double sizeMs : { 10.0, 60.0, 320.0, 1000.0, 2000.0 })
         for (const double spread : { 1.0, 5.0, 25.0, 62.0, 100.0 })
@@ -110,7 +110,7 @@ TEST_CASE ("Decay lasts what it says at 48 kHz", "[decay]")
                     checkDuration ({ 48000.0, sizeMs, spread, density, decayS });
 }
 
-TEST_CASE ("Long decays last what they say at 48 kHz", "[decay]")
+TEST_CASE ("Long decays last what they say at 48 kHz", "[decay][slow]")
 {
     for (const double sizeMs : { 10.0, 320.0, 2000.0 })
         for (const double spread : { 1.0, 62.0, 100.0 })
@@ -119,7 +119,7 @@ TEST_CASE ("Long decays last what they say at 48 kHz", "[decay]")
     checkDuration ({ 48000.0, 320.0, 62.0, 80.0, 59.0 });
 }
 
-TEST_CASE ("Decay lasts what it says at 44.1, 96 and 192 kHz", "[decay]")
+TEST_CASE ("Decay lasts what it says at 44.1, 96 and 192 kHz", "[decay][slow]")
 {
     for (const double rate : { 44100.0, 96000.0, 192000.0 })
         for (const double sizeMs : { 60.0, 250.0 })
@@ -129,7 +129,7 @@ TEST_CASE ("Decay lasts what it says at 44.1, 96 and 192 kHz", "[decay]")
                         checkDuration ({ rate, sizeMs, spread, density, decayS });
 }
 
-TEST_CASE ("At Spread 0 and Density 0 every echo is at the level Decay asks for", "[decay]")
+TEST_CASE ("At Spread 0 and Density 0 every echo is at the level Decay asks for", "[decay][slow]")
 {
     forEachEcho (0.0, [] (int k, double levelDb, double expectedDb)
     {
@@ -138,7 +138,7 @@ TEST_CASE ("At Spread 0 and Density 0 every echo is at the level Decay asks for"
     });
 }
 
-TEST_CASE ("At Spread 0 no echo rises above the Decay envelope", "[decay]")
+TEST_CASE ("At Spread 0 no echo rises above the Decay envelope", "[decay][slow]")
 {
     for (const double density : { 40.0, 80.0, 100.0 })
         forEachEcho (density, [] (int k, double levelDb, double expectedDb)

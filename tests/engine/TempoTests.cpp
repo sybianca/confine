@@ -178,7 +178,7 @@ TEST_CASE ("the effect starts after the synced Pre-delay plus the shortest line"
     }
 }
 
-TEST_CASE ("Pre-delay and Size follow a tempo change while playing", "[tempo]")
+TEST_CASE ("Pre-delay and Size follow a tempo change while playing", "[tempo][slow]")
 {
     constexpr double kRate = 48000.0;
     Engine e = echoes();

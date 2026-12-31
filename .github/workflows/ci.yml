@@ -1,18 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Builds and tests Confine on every push and pull request.
-# macOS is the supported platform: its job is the required check (see docs/ci.md).
-# Windows and Linux report without blocking (continue-on-error).
+# The engine and confine-render, without JUCE nor the tests tagged [slow]. portability.yml runs everything, every night.
+# See docs/ci.md.
 name: CI
 
 on:
   push:
     branches: [main]
-    # Markdown that no test reads: a push touching only these files runs nothing. README.md and
-    # THIRD_PARTY.md are read by tests/check_third_party.cmake, so they are not listed. Pull
-    # requests always run, so that the required check is always reported.
-    paths-ignore:
-      - 'docs/**/*.md'
-      - 'CLAUDE.md'
   pull_request:
 
 permissions:
@@ -23,114 +16,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  macos:
-    name: macOS
-    runs-on: macos-latest
-    env:
-      CCACHE_DIR: ${{ github.workspace }}/.ccache
-      CCACHE_COMPILERCHECK: content
-      CCACHE_MAXSIZE: 500M
-      CMAKE_C_COMPILER_LAUNCHER: ccache
-      CMAKE_CXX_COMPILER_LAUNCHER: ccache
-      CMAKE_OBJC_COMPILER_LAUNCHER: ccache
-      CMAKE_OBJCXX_COMPILER_LAUNCHER: ccache
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - name: Install Ninja and ccache
-        run: brew install ninja ccache
-      - name: Restore the compiler cache
-        uses: actions/cache@v6
-        with:
-          path: .ccache
-          key: ccache-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
-          restore-keys: ccache-${{ runner.os }}-${{ runner.arch }}-
-      - name: Configure
-        run: cmake --preset macos-release
-      - name: Build
-        run: cmake --build --preset macos-release
-      - name: Compiler cache statistics
-        run: ccache --show-stats --verbose
-      - name: Test
-        run: ctest --preset macos-release
-      - name: Collect binaries
-        run: |
-          mkdir -p dist
-          ditto -c -k --keepParent "$HOME/Library/Audio/Plug-Ins/VST3/Confine.vst3" dist/Confine.vst3.zip
-          ditto -c -k --keepParent "$HOME/Library/Audio/Plug-Ins/Components/Confine.component" dist/Confine.component.zip
-          ditto -c -k --keepParent "$HOME/Library/Audio/Plug-Ins/CLAP/Confine.clap" dist/Confine.clap.zip
-          cp build/macos-release/tools/confine-render/confine-render dist/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: confine-macos
-          path: dist/*
-
-  linux:
-    name: Linux (not blocking)
+  quick:
     runs-on: ubuntu-latest
-    continue-on-error: true
-    env:
-      CCACHE_DIR: ${{ github.workspace }}/.ccache
-      CCACHE_COMPILERCHECK: content
-      CCACHE_MAXSIZE: 500M
-      CMAKE_C_COMPILER_LAUNCHER: ccache
-      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
-          submodules: recursive
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ninja-build ccache libasound2-dev libfreetype-dev libfontconfig1-dev \
-            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxi-dev libxinerama-dev libxrandr-dev \
-            libxrender-dev libgl1-mesa-dev
-      - name: Restore the compiler cache
-        uses: actions/cache@v6
-        with:
-          path: .ccache
-          key: ccache-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
-          restore-keys: ccache-${{ runner.os }}-${{ runner.arch }}-
-      - name: Configure
-        run: cmake --preset linux-release
-      - name: Build
-        run: cmake --build --preset linux-release
-      - name: Compiler cache statistics
-        run: ccache --show-stats --verbose
-      - name: Test
-        run: ctest --preset linux-release
-      - uses: actions/upload-artifact@v4
-        with:
-          name: confine-linux
-          path: |
-            build/linux-release/plugin/Confine_artefacts/Release/VST3
-            build/linux-release/plugin/Confine_artefacts/Release/CLAP
-            build/linux-release/tools/confine-render/confine-render
-
-  windows:
-    name: Windows (not blocking)
-    runs-on: windows-latest
-    continue-on-error: true
-    env:
-      # MSBuild: also compile the files of one project in parallel, without changing compiler options.
-      UseMultiToolTask: true
-      EnforceProcessCountAcrossBuilds: true
-      CL_MPCount: 4
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - name: Configure
-        run: cmake --preset windows-release
-      - name: Build
-        run: cmake --build --preset windows-release
-      - name: Test
-        run: ctest --preset windows-release
-      - uses: actions/upload-artifact@v4
-        with:
-          name: confine-windows
-          path: |
-            build/windows-release/plugin/Confine_artefacts/Release/VST3
-            build/windows-release/plugin/Confine_artefacts/Release/CLAP
-            build/windows-release/tools/confine-render/Release/confine-render.exe
+          persist-credentials: false
+      - name: Fetch only the pinned test framework
+        run: git submodule update --init --depth 1 libs/Catch2
+      - name: Check headers, notices and the engine
+        run: bash tools/quick-check.sh

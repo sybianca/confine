@@ -91,7 +91,7 @@ bool same (const Stereo& a, const Stereo& b, std::size_t from)
 }
 } // namespace
 
-TEST_CASE ("a frozen tail stays within 0.5 dB for 60 s", "[freeze]")
+TEST_CASE ("a frozen tail stays within 0.5 dB for 60 s", "[freeze][slow]")
 {
     struct Case
     {

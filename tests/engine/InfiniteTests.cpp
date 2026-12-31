@@ -61,7 +61,7 @@ Engine infinite()
 }
 } // namespace
 
-TEST_CASE ("ten minutes of full-scale noise into an endless tail stay valid and under +6 dBFS", "[infinite]")
+TEST_CASE ("ten minutes of full-scale noise into an endless tail stay valid and under +6 dBFS", "[infinite][slow]")
 {
     Engine e = infinite();
     bool finite = true;
@@ -82,7 +82,7 @@ TEST_CASE ("ten minutes of full-scale noise into an endless tail stay valid and 
     CHECK (peak <= kCeiling);
 }
 
-TEST_CASE ("ten minutes of full-scale noise into a hot tail stay valid and under +6 dBFS", "[infinite][heat]")
+TEST_CASE ("ten minutes of full-scale noise into a hot tail stay valid and under +6 dBFS", "[infinite][heat][slow]")
 {
     Engine e = infinite();
     e.setParameter ("heat", 100.0);
@@ -100,7 +100,7 @@ TEST_CASE ("ten minutes of full-scale noise into a hot tail stay valid and under
     CHECK (peak <= kCeiling);
 }
 
-TEST_CASE ("ten minutes of full-scale noise into a shimmering tail stay valid and under +6 dBFS", "[infinite][shimmer]")
+TEST_CASE ("ten minutes of full-scale noise into a shimmering tail stay valid and under +6 dBFS", "[infinite][shimmer][slow]")
 {
     Engine e = infinite();
     e.setParameter ("shimmer", 100.0);
@@ -118,7 +118,7 @@ TEST_CASE ("ten minutes of full-scale noise into a shimmering tail stay valid an
     CHECK (peak <= kCeiling);
 }
 
-TEST_CASE ("layers stay: an endless tail loses less than 1 dB in 50 s", "[infinite]")
+TEST_CASE ("layers stay: an endless tail loses less than 1 dB in 50 s", "[infinite][slow]")
 {
     Engine e = infinite();
     double early = 0.0, late = 0.0;
@@ -237,7 +237,7 @@ TEST_CASE ("an endless tail is announced as such, unless only the swell is heard
 }
 
 // The settings that push the effect hardest (ADR 0013), Freeze included.
-TEST_CASE ("the effect stays under +6 dBFS at the loudest settings", "[infinite][ceiling]")
+TEST_CASE ("the effect stays under +6 dBFS at the loudest settings", "[infinite][ceiling][slow]")
 {
     using Settings = std::vector<std::pair<std::string_view, double>>;
     const std::pair<const char*, Settings> cases[] = {
@@ -332,7 +332,7 @@ TEST_CASE ("a -12 dBFS tone is not coloured outside the endless modes", "[infini
     CHECK (std::sqrt (rest / tone) < 0.001);
 }
 
-TEST_CASE ("a constant input does not pile up in an endless tail", "[infinite][ceiling]")
+TEST_CASE ("a constant input does not pile up in an endless tail", "[infinite][ceiling][slow]")
 {
     for (const double density : { 80.0, 0.0 })
     {

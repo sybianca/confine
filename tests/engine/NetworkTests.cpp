@@ -91,7 +91,7 @@ float maxStep (const std::vector<float>& x, std::size_t from, std::size_t to)
 const Settings kWet { { "mix", 100.0 } };
 } // namespace
 
-TEST_CASE ("Spread 0, Density 0: one echo every Size, within one sample")
+TEST_CASE ("Spread 0, Density 0: one echo every Size, within one sample", "[slow]")
 {
     for (double sr : { 44100.0, 48000.0, 96000.0, 192000.0 })
         for (double sizeMs : { 10.0, 100.0, 320.0, 777.7, 2000.0 })
@@ -237,7 +237,7 @@ TEST_CASE ("moving Mix and Bypass together never lets the effect through")
     CHECK (identical (out.r, in.r));
 }
 
-TEST_CASE ("extreme settings stay finite and the tail dies out")
+TEST_CASE ("extreme settings stay finite and the tail dies out", "[slow]")
 {
     for (double size : { 10.0, 2000.0 })
         for (double spread : { 0.0, 100.0 })

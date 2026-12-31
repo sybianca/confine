@@ -19,12 +19,14 @@ foreach(entry IN LISTS required)
   endforeach()
 endforeach()
 
-# The pinned commits really are the checked-out submodules.
+# The pinned commits really are the checked-out submodules. Without the plug-in, the submodules of a submodule are not there.
+set(pins ae9ad0d7bc5f7a96d11c69b23c1560132aadb99a cacbc07d54a86f35c2c4430ab37cdb57b6b746da 08092139210881f01a34e60c5f2fd6afa0ea4024)
+if(NOT DEFINED PLUGIN OR PLUGIN)
+  list(APPEND pins 195b42a004144fab0b3cf95e9c067187d15365b7 a380c978f429103e08afc1d17e9efbf3e3c96ee2)
+endif()
 execute_process(COMMAND git -C "${ROOT}" submodule status --recursive OUTPUT_VARIABLE status RESULT_VARIABLE rc)
 if(rc EQUAL 0)
-  foreach(sha ae9ad0d7bc5f7a96d11c69b23c1560132aadb99a cacbc07d54a86f35c2c4430ab37cdb57b6b746da
-              08092139210881f01a34e60c5f2fd6afa0ea4024 195b42a004144fab0b3cf95e9c067187d15365b7
-              a380c978f429103e08afc1d17e9efbf3e3c96ee2)
+  foreach(sha IN LISTS pins)
     string(FIND "${status}" "${sha}" pos)
     if(pos EQUAL -1)
       message(FATAL_ERROR "submodule commit ${sha} is not the checked-out one")

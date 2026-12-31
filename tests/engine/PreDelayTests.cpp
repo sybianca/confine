@@ -66,7 +66,7 @@ float maxStep (const std::vector<float>& x, std::size_t from, std::size_t to)
 }
 } // namespace
 
-TEST_CASE ("the first sound of the effect arrives at Pre-delay plus the shortest line, within one sample")
+TEST_CASE ("the first sound of the effect arrives at Pre-delay plus the shortest line, within one sample", "[slow]")
 {
     constexpr double kSizeMs = 120.0;
     for (const double rate : { 44100.0, 48000.0, 96000.0, 192000.0 })

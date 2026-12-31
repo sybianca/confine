@@ -117,12 +117,12 @@ double aroundDb (double shimmer, double hz)
 }
 } // namespace
 
-TEST_CASE ("Shimmer puts the octave above into the tail", "[shimmer]")
+TEST_CASE ("Shimmer puts the octave above into the tail", "[shimmer][slow]")
 {
     CHECK (aroundDb (100.0, 1000.0) > aroundDb (0.0, 1000.0) + 20.0);
 }
 
-TEST_CASE ("Shimmer climbs one octave only", "[shimmer]")
+TEST_CASE ("Shimmer climbs one octave only", "[shimmer][slow]")
 {
     // A second trip up would put energy two octaves above the 500 Hz burst.
     CHECK (aroundDb (100.0, 2000.0) < aroundDb (100.0, 1000.0) - 30.0);

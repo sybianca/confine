@@ -115,7 +115,7 @@ TEST_CASE ("The effect falls asleep once its tail is gone, and not before", "[sl
     CHECK (rig.run (1.0, 0.0f) == 0.0f);
 }
 
-TEST_CASE ("An endless or frozen tail never lets the effect sleep", "[sleep]")
+TEST_CASE ("An endless or frozen tail never lets the effect sleep", "[sleep][slow]")
 {
     for (const Settings& settings : { Settings { { "decay", 60.0 } }, Settings { { "heat", 100.0 }, { "decay", 8.0 } } })
     {
@@ -131,7 +131,7 @@ TEST_CASE ("An endless or frozen tail never lets the effect sleep", "[sleep]")
     CHECK_FALSE (frozen.engine.asleep());
 }
 
-TEST_CASE ("Waking sounds as if the effect had never slept", "[sleep]")
+TEST_CASE ("Waking sounds as if the effect had never slept", "[sleep][slow]")
 {
     for (const Settings& settings : { Settings { { "decay", 1.0 } },
                                       Settings { { "decay", 1.0 }, { "mod_depth", 50.0 }, { "mod_rate", 0.37 }, { "swirl", 100.0 } },
@@ -142,14 +142,14 @@ TEST_CASE ("Waking sounds as if the effect had never slept", "[sleep]")
         CHECK (wakeError (settings, 25.0) < kSameAs);
 }
 
-TEST_CASE ("Waking does not depend on the block size or on where the sound starts", "[sleep]")
+TEST_CASE ("Waking does not depend on the block size or on where the sound starts", "[sleep][slow]")
 {
     for (const int block : { 1, 64, 4096 })
         CHECK (wakeError ({ { "decay", 1.0 } }, 25.0, block) < kSameAs);
     CHECK (wakeError ({ { "decay", 1.0 } }, 25.0, kBlock, 101) < kSameAs);
 }
 
-TEST_CASE ("A setting moved in a sleeping effect brings no old tail back", "[sleep]")
+TEST_CASE ("A setting moved in a sleeping effect brings no old tail back", "[sleep][slow]")
 {
     for (const auto& [id, value] : { std::pair<std::string_view, double> { "shape", 100.0 }, { "size", 1800.0 },
                                      { "freeze", 1.0 }, { "decay", 60.0 } })

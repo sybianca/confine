@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Builds the plug-ins and runs every test, slow ones included, on the three systems. See docs/ci.md.
+# Every night, on version tags and on request, never on ordinary pushes.
+name: Portability
+
+on:
+  schedule:
+    - cron: '17 4 * * *' # UTC; away from the full hour, when GitHub is busiest
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Target platform
+        default: macOS
+        type: choice
+        options: [macOS, Linux, Windows, all]
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portability-${{ github.ref }}-${{ inputs.platform }}
+  cancel-in-progress: false
+
+jobs:
+  binaries:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.name == 'macOS' && 'macos-26' || matrix.name == 'Linux' && 'ubuntu-26.04' || 'windows-2025-vs2026' }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        name: ${{ fromJSON((github.event_name != 'workflow_dispatch' || inputs.platform == 'all') && '["macOS","Linux","Windows"]' || format('["{0}"]', inputs.platform)) }}
+    env:
+      PRESET: ${{ matrix.name == 'macOS' && 'macos-release' || matrix.name == 'Linux' && 'linux-release' || 'windows-release' }}
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 500M
+      CCACHE_COMPILERCHECK: content
+      # MSBuild: also compile the files of one project in parallel, without changing compiler options.
+      UseMultiToolTask: true
+      EnforceProcessCountAcrossBuilds: true
+      CL_MPCount: 4
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Install tools on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build ccache xvfb xauth libasound2-dev libfreetype-dev \
+            libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxi-dev libxinerama-dev \
+            libxrandr-dev libxrender-dev libgl1-mesa-dev
+      - name: Install tools on macOS
+        if: runner.os == 'macOS'
+        run: brew install --quiet ninja ccache
+      - name: Restore compiler cache
+        if: runner.os != 'Windows'
+        uses: actions/cache@v5
+        with:
+          path: .ccache
+          key: compiler-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
+          restore-keys: compiler-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Build on Unix
+        if: runner.os != 'Windows'
+        run: |
+          cmake --preset "$PRESET" -DCMAKE_{C,CXX,OBJC,OBJCXX}_COMPILER_LAUNCHER=ccache
+          cmake --build --preset "$PRESET"
+          ccache --show-stats
+      - name: Build with MSVC
+        if: runner.os == 'Windows'
+        run: |
+          cmake --preset $env:PRESET
+          cmake --build --preset $env:PRESET
+      - name: Test
+        shell: bash
+        run: ctest --preset "$PRESET" --no-tests=error
+      - name: Validate the AU, which the build installs
+        if: runner.os == 'macOS'
+        run: |
+          killall -9 AudioComponentRegistrar || true
+          auval -v aufx Cnfn Cnfp
+      - name: Collect the macOS bundles
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p dist
+          ditto -c -k --keepParent "$HOME/Library/Audio/Plug-Ins/VST3/Confine.vst3" dist/Confine.vst3.zip
+          ditto -c -k --keepParent "$HOME/Library/Audio/Plug-Ins/Components/Confine.component" dist/Confine.component.zip
+          ditto -c -k --keepParent "$HOME/Library/Audio/Plug-Ins/CLAP/Confine.clap" dist/Confine.clap.zip
+          cp build/macos-release/tools/confine-render/confine-render dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: confine-${{ runner.os }}
+          if-no-files-found: error
+          path: |
+            dist/*
+            build/linux-release/plugin/Confine_artefacts/Release/VST3
+            build/linux-release/plugin/Confine_artefacts/Release/CLAP
+            build/windows-release/plugin/Confine_artefacts/Release/VST3
+            build/windows-release/plugin/Confine_artefacts/Release/CLAP
+            build/linux-release/tools/confine-render/confine-render
+            build/windows-release/tools/confine-render/Release/confine-render.exe

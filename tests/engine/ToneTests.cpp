@@ -160,7 +160,7 @@ TEST_CASE ("the band measurement reads a known decay next to a much longer mid b
             }
 }
 
-TEST_CASE ("Low decay sets the duration at 100 Hz", "[tone]")
+TEST_CASE ("Low decay sets the duration at 100 Hz", "[tone][slow]")
 {
     for (const double sizeMs : { 10.0, 60.0, 320.0 })
         for (const double spread : { 25.0, 62.0, 100.0 })
@@ -170,7 +170,7 @@ TEST_CASE ("Low decay sets the duration at 100 Hz", "[tone]")
                         checkBand ({ 48000.0, sizeMs, spread, density, decay, low, 50.0 }, kLowProbeHz);
 }
 
-TEST_CASE ("High decay sets the duration at 10 kHz", "[tone]")
+TEST_CASE ("High decay sets the duration at 10 kHz", "[tone][slow]")
 {
     for (const double sizeMs : { 10.0, 60.0, 320.0 })
         for (const double spread : { 1.0, 62.0, 100.0 })
@@ -180,7 +180,7 @@ TEST_CASE ("High decay sets the duration at 10 kHz", "[tone]")
                         checkBand ({ 48000.0, sizeMs, spread, density, decay, 80.0, high }, kHighProbeHz);
 }
 
-TEST_CASE ("band durations hold with long decays, large sizes and both bands short", "[tone]")
+TEST_CASE ("band durations hold with long decays, large sizes and both bands short", "[tone][slow]")
 {
     for (const double sizeMs : { 320.0, 1000.0 })
         for (const double percent : { 50.0, 25.0 })
@@ -191,7 +191,7 @@ TEST_CASE ("band durations hold with long decays, large sizes and both bands sho
         }
 }
 
-TEST_CASE ("band durations hold at 44.1, 96 and 192 kHz", "[tone]")
+TEST_CASE ("band durations hold at 44.1, 96 and 192 kHz", "[tone][slow]")
 {
     for (const double rate : { 44100.0, 96000.0, 192000.0 })
         for (const double sizeMs : { 60.0, 250.0 })
@@ -206,7 +206,7 @@ TEST_CASE ("band durations hold at 44.1, 96 and 192 kHz", "[tone]")
 // From 59.5 s on, Decay is infinite and has no band durations (ADR 0013).
 constexpr double kLongestFiniteDecay = 59.0;
 
-TEST_CASE ("no combination of Low and High decay makes the tail grow", "[tone]")
+TEST_CASE ("no combination of Low and High decay makes the tail grow", "[tone][slow]")
 {
     constexpr double kRate = 48000.0;
     constexpr std::size_t kSecond = 48000;
@@ -260,7 +260,7 @@ TEST_CASE ("automating Low and High decay during a tail adds no energy", "[tone]
     }
 }
 
-TEST_CASE ("the shortest settings stay finite", "[tone]")
+TEST_CASE ("the shortest settings stay finite", "[tone][slow]")
 {
     for (const double rate : { 44100.0, 192000.0 })
     {

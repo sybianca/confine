@@ -122,7 +122,7 @@ double sweep (double t) { return t < 1.0 ? t : 2.0 - t; }
 double jumps (double t) { return static_cast<int> (t * 8.0) % 2 == 1 ? 1.0 : 0.0; }
 } // namespace
 
-TEST_CASE ("automating any parameter over its whole range does not click", "[automation]")
+TEST_CASE ("automating any parameter over its whole range does not click", "[automation][slow]")
 {
     for (const double rate : { 44100.0, 48000.0, 96000.0, 192000.0 })
         for (std::size_t p = 0; p < params::kAll.size(); ++p)
@@ -155,7 +155,7 @@ TEST_CASE ("automating any parameter over its whole range does not click", "[aut
 }
 
 // CONF-24: a tempo that jumps or ramps while playing moves the synced Pre-delay and Size.
-TEST_CASE ("a tempo change under synced Pre-delay and Size does not click", "[automation][tempo]")
+TEST_CASE ("a tempo change under synced Pre-delay and Size does not click", "[automation][tempo][slow]")
 {
     for (const double rate : { 44100.0, 48000.0, 96000.0, 192000.0 })
     {

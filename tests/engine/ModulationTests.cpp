@@ -61,7 +61,7 @@ std::array<double, kLines> offsetsNow (const Modulation& m, int length)
 }
 } // namespace
 
-TEST_CASE ("the pitch moves as far as Depth and no further, within 20 ms and a quarter of the line", "[modulation]")
+TEST_CASE ("the pitch moves as far as Depth and no further, within 20 ms and a quarter of the line", "[modulation][slow]")
 {
     for (const double rate : { 44100.0, 192000.0 })
         for (const double cents : { 1.0, 8.0, 50.0 })
